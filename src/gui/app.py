@@ -51,6 +51,7 @@ class MainWindow(QMainWindow):
             box = QVBoxLayout(card)
             value = QLabel('—')
             value.setWordWrap(True)
+            value.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
             value.setStyleSheet('font-size: 15pt; font-weight: 600;')
             box.addWidget(value)
             top.addWidget(card, 1)
@@ -112,6 +113,7 @@ class MainWindow(QMainWindow):
         for field, label in self.answer_labels.items():
             value = answers.get(field)
             label.setText((value + ('\n[EN · brak tłumaczenia]' if polish else '')) if value else 'Brak wyniku')
+            self.retry_buttons[field].setVisible(not bool(value))
             self.retry_buttons[field].setEnabled(not bool(value) and self.analyze_btn.isEnabled())
         bpm = r['tempo']['bpm']['value']
         meter = r['meter']['value']

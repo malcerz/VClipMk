@@ -16,7 +16,7 @@ QUESTIONS = {
     "vocals": ("Describe the vocal style, delivery, intensity and emotional expression.", 128),
     "production": ("Describe the recording style, sound texture, distortion, production and overall sonic character.", 144),
     "dynamics": ("Describe how musical intensity, energy and rhythm change throughout the track.", 144),
-    "summary": ("Describe this music recording in one concise paragraph.", 256),
+    "summary": ("Describe this music recording in one concise paragraph of at most 45 words. Cover only the sound and overall feel. Omit lyrics, artist guesses, and scene history.", 256),
 }
 PROFILES = {
     "official": {},

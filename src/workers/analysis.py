@@ -43,7 +43,7 @@ class AnalysisWorker(QThread):
                 except Exception as e:warnings.append(f'SongFormer unavailable: {e}')
                 self.clear_model();self.check_cancel()
             if 'Music Flamingo' in self.engines:
-                self.progress.emit('Music Flamingo 2601 — cache / inferencja',72);config={'model':'nvidia/music-flamingo-2601-hf','revision':'main','precision':self.precision,'prompt_version':3}
+                self.progress.emit('Music Flamingo 2601 — cache / inferencja',72);config={'model':'nvidia/music-flamingo-2601-hf','revision':'main','precision':self.precision,'prompt_version':4}
                 try:
                     from src.analyzers.music_flamingo.analyzer import analyze
                     hit=False
