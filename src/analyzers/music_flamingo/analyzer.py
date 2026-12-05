@@ -16,7 +16,7 @@ QUESTIONS = {
     "vocals": ("Describe the vocal style, delivery, intensity and emotional expression.", 128),
     "production": ("Describe the recording style, sound texture, distortion, production and overall sonic character.", 144),
     "dynamics": ("Describe how musical intensity, energy and rhythm change throughout the track.", 144),
-    "summary": ("Describe this music recording in one concise paragraph of at most 45 words. Cover only the sound and overall feel. Omit lyrics, artist guesses, and scene history.", 256),
+    "summary": ("Describe this music recording in one concise sentence of at most 45 words. Cover only the sound and overall feel. Omit lyrics, artist guesses, and scene history.", 256),
 }
 PROFILES = {
     "official": {},
@@ -27,10 +27,11 @@ PROFILES = {
 
 
 class StopGeneration(StoppingCriteria):
-    def __init__(self, offset, cancelled):
+    def __init__(self, offset, cancelled, sentence_decoder=None):
         self.offset = offset
         self.cancelled = cancelled
         self.reason = None
+        self.sentence_decoder = sentence_decoder
 
     def __call__(self, input_ids, scores, **kwargs):
         if self.cancelled():
@@ -40,6 +41,10 @@ class StopGeneration(StoppingCriteria):
         for size in range(1, min(12, len(tail) // 4) + 1):
             if tail[-4 * size:] == tail[-size:] * 4:
                 self.reason = "repeated_tokens"
+                return True
+        if self.sentence_decoder and input_ids.shape[1] - self.offset >= 20:
+            text = self.sentence_decoder(input_ids[:, self.offset:])[0].strip()
+            if re.search(r"\w{3,}[.!?]$", text) and not re.search(r"\b(e\.g|i\.e|etc)\.$", text, re.I):
                 return True
         return False
 
@@ -113,7 +118,10 @@ def analyze(audio, precision="auto", fields=None, cancelled=lambda: False,
             prefix = inputs.input_ids.shape[1]
             attempts[field] = []
             for profile in profiles:
-                stopper = StopGeneration(prefix, cancelled)
+                decoder = None
+                if field == "summary":
+                    decoder = lambda ids: processor.batch_decode(ids, skip_special_tokens=True)
+                stopper = StopGeneration(prefix, cancelled, decoder)
                 before = time.perf_counter()
                 if cuda:
                     torch.cuda.reset_peak_memory_stats()
