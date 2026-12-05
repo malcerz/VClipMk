@@ -1,4 +1,5 @@
-import time,gc,traceback,copy
+import time,gc,traceback
+import numpy as np
 from pathlib import Path
 from PySide6.QtCore import QThread,Signal
 from src.audio.io import decode_audio
@@ -72,6 +73,13 @@ class AnalysisWorker(QThread):
             result=build(audio,dsp,beat,song,music,bench,warnings);status=result['model_metadata']
             for name,key,value in [('Librosa','Librosa',dsp),('Beat This!','Beat This!',beat),('SongFormer','SongFormer',song),('Music Flamingo','Music Flamingo 2601',music)]:
                 status[key]['status']='skipped' if name not in self.engines else (value.get('status','success') if value else 'failed')
+            step=max(1,(len(audio.samples)+4999)//5000)
+            starts=np.arange(0,len(audio.samples),step)
+            result['_waveform']={
+                'seconds':(starts/audio.sr).tolist(),
+                'low':np.minimum.reduceat(audio.samples,starts).tolist(),
+                'high':np.maximum.reduceat(audio.samples,starts).tolist(),
+            }
             result['_dsp_runtime']=dsp;result['_beat_runtime']=beat;result['_song_runtime']=song;result['_music_runtime']=music
             self.progress.emit('Gotowe',100);self.finished_result.emit(result)
         except InterruptedError as e:self.failed.emit(str(e))

@@ -199,7 +199,7 @@ class MainWindow(QMainWindow):
                 channels=metadata['channels'], sha256=metadata['sha256'])
             r = build(audio, previous['_dsp_runtime'], previous['_beat_runtime'], previous['_song_runtime'],
                       merged, {**previous['benchmark'], **r['benchmark']}, r['warnings'])
-            for key in ('_dsp_runtime','_beat_runtime','_song_runtime'):
+            for key in ('_dsp_runtime','_beat_runtime','_song_runtime','_waveform'):
                 r[key] = previous[key]
             r['model_metadata'] = previous['model_metadata']
             r['model_metadata']['Music Flamingo 2601']['status'] = merged['status']
@@ -217,9 +217,21 @@ class MainWindow(QMainWindow):
     def render(self,r):
         self.refresh_summary();self.draw_rhythm(r);self.draw_structure(r);self.draw_dsp(r);self.bench_box.setPlainText(json.dumps(r.get('benchmark',{}),indent=2,ensure_ascii=False)+'\n\n'+ '\n'.join(r.get('warnings',[])))
     def draw_rhythm(self,r):
-        d=r['_dsp_runtime'];t=d.get('time_axis',[]);y=d.get('rms',[]);self.rhythm.clear();self.rhythm.plot(t,y,pen=pg.mkPen('#69b5ff',width=1),name='RMS')
-        if r.get('beats',{}).get('items'):
-            b=r['beats']['items'];self.rhythm.addItem(pg.ScatterPlotItem(b,[max(y or [0])*.9]*len(b),symbol='|',size=10,pen=pg.mkPen('#ffb14d'),name='Beat'))
+        self.rhythm.clear()
+        wave = r.get('_waveform')
+        if wave:
+            top = self.rhythm.plot(wave['seconds'],wave['high'],pen='#69b5ff')
+            bottom = self.rhythm.plot(wave['seconds'],wave['low'],pen='#69b5ff')
+            self.rhythm.addItem(pg.FillBetweenItem(top,bottom,brush=(105,181,255,90)))
+            peak = max(wave['high'],default=1)
+        else:
+            d=r['_dsp_runtime']
+            self.rhythm.plot(d['time_axis'],d['rms'],pen='#69b5ff')
+            peak=max(d['rms'],default=1)
+        beats = r['beats']['items'] or []
+        if beats:
+            self.rhythm.addItem(pg.ScatterPlotItem(beats,[peak*.9]*len(beats),symbol='|',
+                                size=10,pen=pg.mkPen('#ffb14d'),name='Beat'))
         for x in r.get('downbeats',{}).get('items') or []:self.rhythm.addLine(x= x,pen=pg.mkPen('#ef5c75',width=2))
         self.playhead=self.rhythm.addLine(x=self.player.position()/1000,pen=pg.mkPen("#ffffff",width=2));self.toggle_metro(self.metro.isChecked())
     def seek_plot(self,event):
