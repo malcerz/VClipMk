@@ -1,0 +1,27 @@
+.venv*/
+environments/*/
+!environments/.gitkeep
+models/**
+!models/.gitkeep
+cache/**
+!cache/.gitkeep
+temp/**
+!temp/.gitkeep
+projects/**
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+__pycache__/
+*.py[cod]
+
+# Local evidence from user-supplied audio
+reports/P1_1_BASELINE.json
+reports/P1_1_GENERATION.json
+reports/p1_1_evidence/

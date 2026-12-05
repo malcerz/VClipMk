@@ -1,0 +1,15 @@
+PySide6==6.12.1
+pyqtgraph==0.14.0
+numpy
+scipy
+librosa
+soundfile
+soxr
+psutil
+huggingface_hub
+transformers
+accelerate
+einops
+rotary-embedding-torch
+beat-this
+bitsandbytes
