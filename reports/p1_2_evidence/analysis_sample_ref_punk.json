@@ -1,0 +1,1616 @@
+{
+  "schema_version": "1.1.0",
+  "application_version": "0.1.2",
+  "created_at": "2026-12-06T06:44:10.204708+00:00",
+  "audio": {
+    "path": "<ref_punk>",
+    "name": "ref_punk.mp3",
+    "duration_seconds": 164.62666666666667,
+    "sample_rate_original": 44100,
+    "analysis_sample_rate": 22050,
+    "channels": 2,
+    "sha256": "<omitted>"
+  },
+  "genre": {
+    "pl": {
+      "value": "Głównym gatunkiem jest hardcore punk / crossover thrash.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "en": {
+      "value": "The primary genre is Hardcore Punk / Crossover Thrash.",
+      "source": "Music Flamingo"
+    },
+    "subgenres_pl": {
+      "value": null,
+      "source": "Music Flamingo",
+      "status": "unavailable"
+    },
+    "subgenres_en": {
+      "value": null,
+      "source": "Music Flamingo",
+      "status": "unavailable"
+    }
+  },
+  "mood": {
+    "pl": {
+      "value": "Nastroj muzyczny jest agresywny, buntowniczy i intensywny, wyrażający gniew oraz przekorę. Utwór zachowuje wysoką energię przez cały czas trwania, bez istotnych zmian dynamiki.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "en": {
+      "value": "The musical mood is aggressive, rebellious, and intense, conveying anger and defiance. The track maintains high energy throughout, with no significant shifts in dynamics.",
+      "source": "Music Flamingo"
+    },
+    "emotional_changes_pl": {
+      "value": null,
+      "source": "Music Flamingo",
+      "status": "unavailable"
+    },
+    "emotional_changes_en": {
+      "value": null,
+      "source": "Music Flamingo",
+      "status": "unavailable"
+    }
+  },
+  "instrumentation": {
+    "pl": {
+      "value": "Utwór charakteryzuje się mocno przesterowanymi gitarami elektrycznymi (rytm i prowadząca), potężną podwójną stopą oraz napędzającą linią basu. Wokal również jest obecny w postaci męskich, surowych krzyków/grawlow.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "en": {
+      "value": "The track features heavily distorted electric guitars (rhythm and lead), powerful double-kick drums, and a driving bass guitar. The vocals are also present as male harsh screams/growls.",
+      "source": "Music Flamingo"
+    },
+    "production_style_pl": {
+      "value": "Utwór jest surowy i nieprzetworzony, kładąc nacisk na jego agresywną energię. Panorama stereo obejmuje szeroko rozmieszczone gitary i bębny, podczas gdy wokale i bas pozostają w centrum. Przesterowanie jest wyraźne na wszystkich instrumentach, przyczyniając się do gęstej estetyki ściany dźwięku. Decyzje produkcyjne sprzyjają wysokim poziomom głośności i minimalnej zmienności dynamiki, tworząc nieprzerwaną intensywność.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "production_style_en": {
+      "value": "The track is raw and unpolished, emphasizing its aggressive energy. The stereo field features wide-panned guitars and drums, while vocals and bass remain central. Distortion is prominent on all instruments, contributing to a dense wall-of-sound aesthetic. Production choices favor high volume levels and minimal dynamic variation, creating a relentless intensity.",
+      "source": "Music Flamingo"
+    }
+  },
+  "vocals": {
+    "pl": {
+      "value": "Męskie wokale są wykonywane w języku polskim w stylu surowego, agresywnego wykrzykiwania/krzyczenia, wyrażającym intensywny gniew i przekorę. Barwa jest chropowata i potężna, często granicząca z krzykiem, przy minimalnej obróbce poza pewnym stopniem przesterowania/chropowatością wynikającą z siłowej manierze wyrażania.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "en": {
+      "value": "The male vocals are delivered in Polish with a raw, aggressive shouting/screaming style, conveying intense anger and defiance. The timbre is harsh and powerful, often bordering on screaming, with minimal processing beyond some distortion/grit from its forceful delivery.",
+      "source": "Music Flamingo"
+    }
+  },
+  "dynamics_description": {
+    "pl": {
+      "value": "Utwór zachowuje stale wysokie poziomy głośności i intensywną dynamikę od początku do końca, napędzane przez szybkie bębny i przesterowane gitary. Odczuwalny rytm jest nieprzerwany i napędzający, charakterystyczny dla hardcore punk.",
+      "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+    },
+    "en": {
+      "value": "The track maintains consistently high volume levels and intense dynamics from start to finish, driven by fast drums and distorted guitars. The rhythmic feel is relentless and driving, characteristic of hardcore punk.",
+      "source": "Music Flamingo"
+    }
+  },
+  "tempo": {
+    "bpm": {
+      "value": 130.4347826086954,
+      "source": "Beat This! (mediana odstępów)"
+    },
+    "local_bpm": [
+      {
+        "start_seconds": 0,
+        "end_seconds": 10,
+        "bpm": 130.43478260869566
+      },
+      {
+        "start_seconds": 10,
+        "end_seconds": 20,
+        "bpm": 130.4347826086954
+      },
+      {
+        "start_seconds": 20,
+        "end_seconds": 30,
+        "bpm": 130.4347826086954
+      },
+      "... (14 more items omitted in sample)"
+    ],
+    "bpm_alternative": {
+      "value": 129.19921875,
+      "source": "Librosa"
+    }
+  },
+  "meter": {
+    "value": {
+      "value": null,
+      "status": "ambiguous_or_unavailable"
+    },
+    "source": "Beat This!"
+  },
+  "musical_key": {
+    "value": "A major",
+    "source": "Librosa"
+  },
+  "beats": {
+    "items": [
+      0.18,
+      0.64,
+      1.08,
+      "... (381 more items omitted in sample)"
+    ],
+    "source": "Beat This!",
+    "status": "available"
+  },
+  "downbeats": {
+    "items": [
+      0.18,
+      1.08,
+      1.98,
+      "... (131 more items omitted in sample)"
+    ],
+    "source": "Beat This!",
+    "status": "available"
+  },
+  "strong_accents": [
+    {
+      "time": 149.56,
+      "strength": 17.730674743652344,
+      "source": "Librosa"
+    },
+    {
+      "time": 153.112,
+      "strength": 14.557576179504395,
+      "source": "Librosa"
+    },
+    {
+      "time": 152.393,
+      "strength": 11.976348876953125,
+      "source": "Librosa"
+    },
+    "... (297 more items omitted in sample)"
+  ],
+  "sections": {
+    "items": [
+      {
+        "index": 1,
+        "start": 0.0,
+        "end": 14.640585623424936,
+        "duration": 14.640585623424936,
+        "label": "intro",
+        "confidence": null,
+        "source": "SongFormer"
+      },
+      {
+        "index": 2,
+        "start": 14.640585623424936,
+        "end": 29.52118084723389,
+        "duration": 14.880595223808953,
+        "label": "intro",
+        "confidence": null,
+        "source": "SongFormer"
+      },
+      {
+        "index": 3,
+        "start": 29.52118084723389,
+        "end": 44.28177127085083,
+        "duration": 14.760590423616943,
+        "label": "verse",
+        "confidence": null,
+        "source": "SongFormer"
+      },
+      "... (9 more items omitted in sample)"
+    ],
+    "source": "SongFormer",
+    "status": "available"
+  },
+  "segments_detailed": {
+    "items": [
+      {
+        "id": "S01",
+        "index": 1,
+        "start": 0.0,
+        "end": 14.641,
+        "duration": 14.641,
+        "type": "intro",
+        "type_source": "SongFormer",
+        "local_bpm": 130.43,
+        "local_bpm_source": "Beat This! (mediana odstępów w segmencie)",
+        "meter": 2,
+        "meter_status": "beats_per_bar_from_downbeats (93% zgodnych taktów)",
+        "beat_count": 33,
+        "bar_count": 16,
+        "energy_mean_rms": 0.36104,
+        "energy_max_rms": 0.53376,
+        "energy_mean_relative": 0.71,
+        "energy_max_relative": 1.05,
+        "dynamics_range_db": 5.11,
+        "intensity_change_db": 0.09,
+        "intensity_trend": "stable",
+        "strong_accents": [
+          {
+            "time": 6.734,
+            "relative_strength": 0.922
+          },
+          {
+            "time": 0.163,
+            "relative_strength": 0.899
+          },
+          {
+            "time": 14.118,
+            "relative_strength": 0.783
+          },
+          "... (5 more items omitted in sample)"
+        ],
+        "silent": false,
+        "inference_window": {
+          "start": 0.0,
+          "end": 14.641,
+          "segment_start": 0.0,
+          "segment_end": 14.641,
+          "context_before_seconds": 0.0,
+          "context_after_seconds": 0.0,
+          "context_added": false
+        },
+        "music_flamingo": {
+          "status": "success",
+          "answers_en": {
+            "mood": "The musical segment is instrumental with a dominant guitar presence, delivering a raw, energetic feel typical of punk rock. It exudes an aggressive atmosphere, resonating with feelings of rebellion and defiance. The fast-paced rhythm complements the intensity, making it suitable for scenarios depicting high-energy activities like sports or action sequences in movies.",
+            "vocals": "No discernible vocals are present in this short excerpt. The focus remains entirely on the aggressive instrumentation typical of hardcore punk/metalcore.",
+            "instruments": "The prominent instruments include heavily distorted electric guitars (playing power chords), a driving bass guitar providing rhythmic foundation, and energetic drums featuring fast kick patterns and snare hits.",
+            "intensity": "The track maintains consistently high intensity and energy throughout, without significant dynamic shifts in this short excerpt.",
+            "description": "This instrumental track is categorized under rock and alternative genres, exuding an energetic mood through its dynamic chord progression."
+          },
+          "inference_audio_range": {
+            "start_seconds": 0.0,
+            "end_seconds": 14.641,
+            "samples": 234256,
+            "sample_rate": 16000
+          },
+          "requested_window": {
+            "start": 0.0,
+            "end": 14.641,
+            "segment_start": 0.0,
+            "segment_end": 14.641,
+            "context_before_seconds": 0.0,
+            "context_after_seconds": 0.0,
+            "context_added": false
+          },
+          "precision": "NF4",
+          "prompt_version": 1,
+          "seconds": 10.162,
+          "cache_hit": true,
+          "attempts_per_field": {
+            "mood": 1,
+            "vocals": 1,
+            "instruments": 1,
+            "intensity": 1,
+            "description": 1
+          },
+          "auto_retries_used": 0,
+          "claims_vs_measurement": []
+        },
+        "translation_pl": {
+          "mood": "Ten fragment instrumentalny charakteryzuje się dominującą obecnością gitary, dostarczając surowego, energetycznego odczucia typowego dla rocka punkowego. Wydaje się agresywna atmosfera, rezonująca z uczuciami buntu i przekory. Szybki rytm dopełnia intensywność, czyniąc go odpowiednim dla scenariuszy przedstawiających wysokointensywne aktywności, takie jak sport lub sekwencje akcji w filmach.",
+          "vocals": "W tym krótkim fragmencie nie wykrywa się żadnych wokali. Uwaga pozostaje całkowicie skupiona na agresywnym instrumentarium typowym dla hardcore punk/metalcore.",
+          "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne (grające power chords), basowa gitara zapewniająca rytmiczną podstawę oraz energetyczne perkusje charakteryzujące się szybkimi wzorcami stopa i uderzeniami werbla.",
+          "intensity": "Układ muzyczny utrzymuje stale wysoką intensywność i energię przez cały czas, bez znaczących zmian dynamicznych w tym krótkim fragmencie.",
+          "description": "Ten instrumentalny utwór jest zaliczany do gatunków rock i alternatywa, emanując energetycznym nastrojem poprzez swoją dynamiczną progresję akordów."
+        },
+        "creative_suggestion_ref": "S01"
+      },
+      {
+        "id": "S02",
+        "index": 2,
+        "start": 14.641,
+        "end": 29.521,
+        "duration": 14.88,
+        "type": "intro",
+        "type_source": "SongFormer",
+        "local_bpm": 130.43,
+        "local_bpm_source": "Beat This! (mediana odstępów w segmencie)",
+        "meter": 2,
+        "meter_status": "beats_per_bar_from_downbeats (75% zgodnych taktów)",
+        "beat_count": 32,
+        "bar_count": 13,
+        "energy_mean_rms": 0.37763,
+        "energy_max_rms": 0.52883,
+        "energy_mean_relative": 0.743,
+        "energy_max_relative": 1.04,
+        "dynamics_range_db": 4.86,
+        "intensity_change_db": -0.08,
+        "intensity_trend": "stable",
+        "strong_accents": [
+          {
+            "time": 20.689,
+            "relative_strength": 1.0
+          },
+          {
+            "time": 19.76,
+            "relative_strength": 1.0
+          },
+          {
+            "time": 16.997,
+            "relative_strength": 1.0
+          },
+          "... (5 more items omitted in sample)"
+        ],
+        "silent": false,
+        "inference_window": {
+          "start": 14.641,
+          "end": 29.521,
+          "segment_start": 14.641,
+          "segment_end": 29.521,
+          "context_before_seconds": 0.0,
+          "context_after_seconds": 0.0,
+          "context_added": false
+        },
+        "music_flamingo": {
+          "status": "success",
+          "answers_en": {
+            "mood": "The instrumental rock track is energetic and melodic, featuring drums, bass guitar, electric guitars, and synthesizer sounds that create an upbeat yet slightly melancholic atmosphere suitable for a road trip scene in a movie. Key: A minor. BPM: 130.43.",
+            "vocals": "No discernible vocals are present in this short excerpt. The focus remains entirely on the aggressive instrumentation typical of hardcore punk.",
+            "instruments": "The prominent instruments include heavily distorted electric guitars (playing power chords), a driving bass guitar providing rhythmic foundation, and energetic drums featuring fast kick patterns and cymbal crashes.",
+            "intensity": "The excerpt maintains a consistently high intensity and energy level throughout, with no significant changes.",
+            "description": "This instrumental track is categorized under rock and alternative genres, exuding an energetic mood through its dynamic chord progression that includes A major, E major, D major, C major, B minor, G major, F# major, and E minor."
+          },
+          "inference_audio_range": {
+            "start_seconds": 14.641,
+            "end_seconds": 29.521,
+            "samples": 238080,
+            "sample_rate": 16000
+          },
+          "requested_window": {
+            "start": 14.641,
+            "end": 29.521,
+            "segment_start": 14.641,
+            "segment_end": 29.521,
+            "context_before_seconds": 0.0,
+            "context_after_seconds": 0.0,
+            "context_added": false
+          },
+          "precision": "NF4",
+          "prompt_version": 1,
+          "seconds": 16.231,
+          "cache_hit": true,
+          "attempts_per_field": {
+            "mood": 1,
+            "vocals": 1,
+            "instruments": 1,
+            "intensity": 2,
+            "description": 1
+          },
+          "auto_retries_used": 0,
+          "claims_vs_measurement": []
+        },
+        "translation_pl": {
+          "mood": "Instrumentalna kompozycja rockowa o wysokim poziomie energii i melodyjności, zawierająca perkusję, gitarę basową, przesterowane gitary elektryczne oraz dźwięki syntezatora, tworzące wesołą, lecz nieco melancholijną atmosferę odpowiednią do sceny podróży samochodem w filmie. Tonacja: a-moll. Tempo: 130.43 BPM.",
+          "vocals": "W tym krótkim fragmencie nie ma słyszalnego wokalu. Uwaga skupia się wyłącznie na agresywnej instrumentacji typowej dla hardcore punku.",
+          "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne (grające power chords), napędzająca linia basu zapewniająca rytmiczną podstawę oraz energiczna perkusja z szybkimi wzorcami na stopie i uderzeniami w talerze crash.",
+          "intensity": "Fragment utrzymuje stale wysoki poziom intensywności i energii przez cały czas, bez znaczących zmian.",
+          "description": "Ta instrumentalna ścieżka muzyczna jest zaliczana do gatunków rock i alternatywa, emanując energicznym nastrojem dzięki dynamicznemu przebiegowi akordów obejmującym A-dur, E-dur, D-dur, C-dur, h-moll, G-dur, F#-dur oraz e-moll."
+        },
+        "creative_suggestion_ref": "S02"
+      },
+      {
+        "id": "S03",
+        "index": 3,
+        "start": 29.521,
+        "end": 44.282,
+        "duration": 14.761,
+        "type": "verse",
+        "type_source": "SongFormer",
+        "local_bpm": 130.43,
+        "local_bpm_source": "Beat This! (mediana odstępów w segmencie)",
+        "meter": 2,
+        "meter_status": "beats_per_bar_from_downbeats (86% zgodnych taktów)",
+        "beat_count": 33,
+        "bar_count": 15,
+        "energy_mean_rms": 0.39079,
+        "energy_max_rms": 0.57504,
+        "energy_mean_relative": 0.769,
+        "energy_max_relative": 1.131,
+        "dynamics_range_db": 5.25,
+        "intensity_change_db": -0.21,
+        "intensity_trend": "stable",
+        "strong_accents": [
+          {
+            "time": 36.362,
+            "relative_strength": 1.0
+          },
+          {
+            "time": 35.434,
+            "relative_strength": 0.982
+          },
+          {
+            "time": 37.291,
+            "relative_strength": 0.97
+          },
+          "... (5 more items omitted in sample)"
+        ],
+        "silent": false,
+        "inference_window": {
+          "start": 29.521,
+          "end": 44.282,
+          "segment_start": 29.521,
+          "segment_end": 44.282,
+          "context_before_seconds": 0.0,
+          "context_after_seconds": 0.0,
+          "context_added": false
+        },
+        "music_flamingo": {
+          "status": "success",
+          "answers_en": {
+            "mood": "The musical segment is characterized by its aggressive instrumentation including electric guitar, bass guitar, drums, and vocals that convey a rebellious atmosphere typical of punk rock. The overall mood evoked is one of defiance and non-conformity, aligning well with themes often associated with punk culture such as rebellion against authority and societal norms. This type of music would be fitting for scenes depicting youthful revolt or intense confrontations within urban settings.",
+            "vocals": "The excerpt features a single male lead vocal. His timbre is harsh, guttural, and raw, delivered with an aggressive, shouted style. The vocal delivery is extremely intense and forceful.",
+            "instruments": "The prominent instruments include heavily distorted electric guitars (rhythm and lead), powerful drums, and a driving bass guitar. The guitars provide aggressive riffs and melodic leads, while the drums deliver relentless double-kick patterns and cymbal crashes, and the bass underpins the low end with a thick foundation.",
+            "intensity": "The track maintains consistently high volume levels and intense dynamics throughout, without significant changes in intensity or energy.",
+            "description": "This track is a high‑energy Hardcore Punk piece that blends raw punk aggression with melodic elements typical of the genre."
+          },
+          "inference_audio_range": {
+            "start_seconds": 29.521,
+            "end_seconds": 44.282,
+            "samples": 236176,
+            "sample_rate": 16000
+          },
+          "requested_window": {
+            "start": 29.521,
+            "end": 44.282,
+            "segment_start": 29.521,
+            "segment_end": 44.282,
+            "context_before_seconds": 0.0,
+            "context_after_seconds": 0.0,
+            "context_added": false
+          },
+          "precision": "NF4",
+          "prompt_version": 1,
+          "seconds": 18.828,
+          "cache_hit": true,
+          "attempts_per_field": {
+            "mood": 1,
+            "vocals": 2,
+            "instruments": 1,
+            "intensity": 1,
+            "description": 1
+          },
+          "auto_retries_used": 0,
+          "claims_vs_measurement": []
+        },
+        "translation_pl": {
+          "mood": "Odcinek muzyczny charakteryzuje się agresywną instrumentacją, w tym elektryczną gitarą, basową gitarą, perkusją i wokalem, które oddają buntowniczą atmosferę typową dla punk rocka. Całkowity nastrój wywoływany jest jednym z buntu i nieprzystosowania, co dobrze koresponduje z tematami często kojarzonymi z kulturą punku, takimi jak bunt przeciwko autorytetowi i normom społecznym. Tego typu muzyka byłaby odpowiednia dla scen przedstawiających młodzieżowy bunt lub intensywne konfrontacje w środowisku miejskim.",
+          "vocals": "Fragment zawiera pojedynczy męski wokal prowadzący. Jego barwa jest chropowata, głuchawa i surowa, podawana z agresywnym, wykrzykiwanym stylem. Wykonanie wokalne jest niezwykle intensywne i dosadne.",
+          "instruments": "Głównymi instrumentami są mocno przesterowane elektryczne gitary (rytm i prowadzenie), potężna perkusja oraz napędzająca linia basu. Gitary dostarczają agresywnych riffów i melodyjnych prowadzących, podczas gdy perkusja realizuje nieustanne wzorce podwójnej stopy i uderzenia w talerze crash, a bas stanowi grube fundamenty niskiego rejestru.",
+          "intensity": "Utwór utrzymuje stale wysokie poziomy głośności i intensywne dynamiki przez cały czas trwania, bez znaczących zmian w intensywności lub energii.",
+          "description": "Ten utwór to energetyczny Hardcore Punk łączący surową agresję punku z elementami melodyjnymi typowymi dla tego gatunku."
+        },
+        "creative_suggestion_ref": "S03"
+      },
+      "... (9 more items omitted in sample)"
+    ],
+    "basis": "SongFormer",
+    "description": "Wartości liczbowe zmierzone (Librosa/Beat This!); opisy z Music Flamingo dla rzeczywistego fragmentu audio (inference_audio_range)."
+  },
+  "rhythm_verification": {
+    "source": "Beat This! + Librosa (weryfikacja)",
+    "beat_count": 384,
+    "downbeat_count": 134,
+    "duration_seconds": 164.62666666666667,
+    "intervals": {
+      "median_seconds": 0.46,
+      "mean_seconds": 0.4226,
+      "std_seconds": 0.0867,
+      "min_seconds": 0.2,
+      "max_seconds": 0.48,
+      "p05_seconds": 0.22,
+      "p95_seconds": 0.48,
+      "resolution_note": "Beat This! zwraca czasy w siatce 20 ms (50 klatek/s); pojedynczy odstęp ma niepewność ±20 ms."
+    },
+    "bpm": {
+      "from_median_interval": 130.43,
+      "from_mean_interval": 141.97,
+      "from_beat_count_over_span": 141.97,
+      "from_beat_count_over_duration": 139.95,
+      "beat_this_reported": 130.4347826086954,
+      "librosa_beat_track": 129.19921875
+    },
+    "interval_classes": {
+      "regular_0_8_to_1_25x": 319,
+      "half_period_0_35_to_0_65x": 64,
+      "double_period_1_6_to_2_4x": 0,
+      "longer_gaps_over_2_4x": 0,
+      "other": 0
+    },
+    "double_time_runs": [
+      {
+        "start": 7.04,
+        "end": 7.52,
+        "intervals": 2,
+        "bpm_in_run": 250.0
+      },
+      {
+        "start": 31.96,
+        "end": 32.42,
+        "intervals": 2,
+        "bpm_in_run": 260.9
+      },
+      {
+        "start": 59.66,
+        "end": 68.42,
+        "intervals": 38,
+        "bpm_in_run": 260.9
+      },
+      "... (6 more items omitted in sample)"
+    ],
+    "possible_extra_detections": [
+      {
+        "start": 7.04,
+        "end": 7.52,
+        "intervals": 2,
+        "bpm_in_run": 250.0
+      },
+      {
+        "start": 31.96,
+        "end": 32.42,
+        "intervals": 2,
+        "bpm_in_run": 260.9
+      },
+      {
+        "start": 73.48,
+        "end": 73.94,
+        "intervals": 2,
+        "bpm_in_run": 260.9
+      },
+      {
+        "start": 114.98,
+        "end": 115.44,
+        "intervals": 2,
+        "bpm_in_run": 260.9
+      },
+      {
+        "start": 118.68,
+        "end": 119.14,
+        "intervals": 2,
+        "bpm_in_run": 260.9
+      }
+    ],
+    "possible_missed_detections": [],
+    "local_bpm_8_beat_windows": [
+      {
+        "time": 0.18,
+        "bpm_median_8": 130.4,
+        "bpm_mean_8": 131.1
+      },
+      {
+        "time": 1.98,
+        "bpm_median_8": 130.4,
+        "bpm_mean_8": 129.7
+      },
+      {
+        "time": 3.84,
+        "bpm_median_8": 133.3,
+        "bpm_mean_8": 139.5
+      },
+      "... (91 more items omitted in sample)"
+    ],
+    "local_bpm_summary": {
+      "min": 127.7,
+      "max": 272.7,
+      "p10": 130.4,
+      "p90": 250.0
+    },
+    "tempo_octave_check": {
+      "half_time": {
+        "bpm": 65.2,
+        "onset_autocorrelation": 0.534
+      },
+      "detected": {
+        "bpm": 130.4,
+        "onset_autocorrelation": 0.54
+      },
+      "double_time": {
+        "bpm": 260.9,
+        "onset_autocorrelation": 0.454
+      }
+    },
+    "onset_agreement": {
+      "librosa_onsets": 626,
+      "median_abs_offset_ms": 38.0,
+      "median_signed_offset_ms": 27.0,
+      "within_30ms_share": 0.323,
+      "within_50ms_share": 0.641,
+      "within_70ms_share": 0.674,
+      "note": "Librosa onset (hop 512 @ 22,05 kHz = 23,2 ms) i Beat This! (20 ms) mają różną rozdzielczość; pojedyncze odchylenia ±25 ms są w granicach siatek."
+    },
+    "beats_per_bar_histogram": {
+      "2": 75,
+      "3": 5,
+      "4": 50,
+      "5": 1,
+      "6": 1,
+      "7": 1
+    },
+    "explanation_pl": [
+      "Średnia odstępów daje 142.0 BPM, a mediana 130.4 BPM. Różnicę tworzy 64 odstępów o długości ok. połowy okresu (fragmenty w podwójnym tempie lub podwójne detekcje) i 0 dłuższych przerw. Mediana jest odporna na te odstępy, średnia nie.",
+      "4 ciągłych odcinków z odstępami o połowie okresu (łącznie 54 odstępów) wskazuje na fragmenty grane w podwójnym tempie albo na zmianę poziomu metrycznego trackera; nie są to pojedyncze błędne detekcje.",
+      "5 izolowanych krótkich odstępów może oznaczać dodatkowe detekcje.",
+      "Librosa beat_track: 129.2 BPM — zgodne z medianą Beat This!. Librosa używa jednego globalnego tempa z autokorelacji, bez modelu downbeatów."
+    ],
+    "status": "verified"
+  },
+  "analysis_facts": {
+    "duration_seconds": 164.63,
+    "bpm_median_interval": 130.43,
+    "bpm_beat_this": 130.4347826086954,
+    "meter_beats_per_bar": null,
+    "key_estimate_dsp": "A major",
+    "beat_seconds": 0.46,
+    "bar_seconds": 1.84,
+    "double_time_passages": [
+      [
+        59.66,
+        68.42
+      ],
+      [
+        69.32,
+        70.26
+      ],
+      [
+        87.32,
+        88.7
+      ],
+      [
+        115.92,
+        117.3
+      ]
+    ]
+  },
+  "energy_curve": {
+    "source": "Librosa",
+    "time_seconds": [
+      0.0,
+      0.023219954648526078,
+      0.046439909297052155,
+      "... (7087 more items omitted in sample)"
+    ],
+    "rms": [
+      0.020702499896287918,
+      0.02686239220201969,
+      0.032760802656412125,
+      "... (7087 more items omitted in sample)"
+    ],
+    "relative_energy": [
+      0.0004285935137886554,
+      0.0007215880905278027,
+      0.0010732702212408185,
+      "... (7087 more items omitted in sample)"
+    ],
+    "windows": [
+      {
+        "time": 0.0,
+        "rms": 0.3573327958583832,
+        "energy": 0.13545441627502441,
+        "onset_strength": 1.1378121376037598,
+        "spectral_centroid_hz": 2249.5147191467845
+      },
+      {
+        "time": 4.992,
+        "rms": 0.36107489466667175,
+        "energy": 0.1342247724533081,
+        "onset_strength": 1.094763159751892,
+        "spectral_centroid_hz": 2316.515641477708
+      },
+      {
+        "time": 9.985,
+        "rms": 0.36735522747039795,
+        "energy": 0.1392900049686432,
+        "onset_strength": 1.1149277687072754,
+        "spectral_centroid_hz": 2229.9826373183873
+      },
+      "... (30 more items omitted in sample)"
+    ]
+  },
+  "frequency_analysis": {
+    "source": "Librosa",
+    "band_share": {
+      "low": 0.7051686644554138,
+      "mid": 0.28983789682388306,
+      "high": 0.004986842628568411
+    },
+    "spectral_centroid_hz": [
+      2084.142874052114,
+      2199.744067217279,
+      2357.807282081732,
+      "... (7087 more items omitted in sample)"
+    ],
+    "spectral_flux": [
+      0.0914362296462059,
+      0.03617024049162865,
+      0.03662460669875145,
+      "... (7086 more items omitted in sample)"
+    ],
+    "chroma": [
+      0.4167346656322479,
+      0.4270339012145996,
+      0.42609524726867676,
+      "... (9 more items omitted in sample)"
+    ],
+    "mel_spectrogram_db": [
+      [
+        -63.110137939453125,
+        -58.755306243896484,
+        -57.16093826293945,
+        "... (7087 more items omitted in sample)"
+      ],
+      [
+        -59.69862365722656,
+        -50.532073974609375,
+        -48.60664367675781,
+        "... (7087 more items omitted in sample)"
+      ],
+      [
+        -53.828224182128906,
+        -49.996437072753906,
+        -50.00578308105469,
+        "... (7087 more items omitted in sample)"
+      ],
+      "... (125 more items omitted in sample)"
+    ]
+  },
+  "musical_description_pl": {
+    "value": "Ten utwór to wysokiej energii kompozycja w gatunku hardcore punk, która skłania się ku melodic hardcore, łącząc nieustanną szybkość z krótkimi motywami melodyjnymi.",
+    "source": "Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)"
+  },
+  "musical_description_en": {
+    "value": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory, blending relentless speed with brief melodic hooks.",
+    "source": "Music Flamingo"
+  },
+  "visual_recommendations": {
+    "aesthetic_pl": {
+      "value": "Estetyka wizualna powinna być surowa, industrialna i nasycona energią, oddająca chropowatość (grit) dźwięku. Paleta kolorów: #FF0000 (czerwień – symbol gniewu i agresji jako dominujący motyw), #1A1A1D (czarny – tło industrialne i surowa produkcja), #4A5568 (szary – neutralny kontrast dla elementów technicznych), #F6E05E (żółty – punkty akcentu na momentach breakdown lub podwójnej szybkości), #2D3748 (ciemny granat – pogłębianie nastroju buntu). Tempo montażu musi być bardzo szybkie, zsynchronizowane z bitami (0,46 s) i taktem (1,84 s), przy czym w odcinkach double-time (np. 59,66–68,42 s; 115,92–117,3 s) ujęcia powinny być krótsze i szybciej przycinać. Zakres długości ujęć: standardowo od 0,4 do 0,6 sekundy (zgodnie z beat_seconds), a w momentach intensyfikacji dźwięku (distorted guitar, cymbal crash) – szybkie cięcia na granicy 0,3 s. Oświetlenie powinno być niskim kluczem (low-key) z ostrymi cieniami, tworzącym dramatyczną atmosferę, z nagłymi migawkami synchronizowanymi z uderzeniami w talerze crash. Ruch kamery powinien być dynamiczny i niestabilny (handheld lub szybkie zoomy), oddający chaos i siłę 'ściany dźwięku', unikając płynnych ruchów stabilizowanych.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "aesthetic_en": {
+      "value": "The visual aesthetic should be raw, industrial, and energy-saturated, reflecting the grit of the sound. Color palette: #FF0000 (red – symbolizing anger and aggression as the dominant motif), #1A1A1D (black – industrial background and raw production), #4A5568 (gray – neutral contrast for technical elements), #F6E05E (yellow – accent points during breakdown or double-time passages), #2D3748 (dark navy – deepening the mood of defiance). Editing tempo must be very fast, synchronized with beats (0.46 s) and bars (1.84 s); in double-time sections (e.g., 59.66–68.42 s; 115.92–117.3 s), shots should be shorter and cut faster. Shot duration range: standardly from 0.4 to 0.6 seconds (aligned with beat_seconds), while during sound intensification moments (distorted guitar, cymbal crash) – rapid cuts near 0.3 s. Lighting should be low-key with sharp shadows, creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes. Camera movement should be dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "color_palette": {
+      "value": [
+        {
+          "hex": "#FF0000",
+          "name_pl": "Czerwień",
+          "name_en": "Red",
+          "role_pl": "Dominujący motyw symbolizujący gniew, agresję i bunt; używany w momentach największej intensywności dźwięku (chorus, distorted guitar). Role: Dominant motif symbolizing anger, aggression, and defiance; used during moments of highest sound intensity (chorus, distorted guitar). Use cases: Wybuchy emocji wokalisty, wizje ognia lub krwi na tle przemysłowym. Emotional outbursts of the vocalist, visions of fire or blood against an industrial background."
+        },
+        {
+          "hex": "#1A1A1D",
+          "name_pl": "Czarny",
+          "name_en": "Black",
+          "role_pl": "Tło przemysłowe i surowa produkcja; tworzy przestrzeń dla innych kolorów i oddaje ciemny, mroczny klimat. Role: Industrial background and raw production; creates space for other colors and conveys a dark, gloomy atmosphere. Use cases: Ciemne fabryczne wnętrza, betonowe ściany, cienie na twarzach muzyków. Dark factory interiors, concrete walls, shadows on musicians' faces."
+        },
+        {
+          "hex": "#4A5568",
+          "name_pl": "Szary",
+          "name_en": "Gray",
+          "role_pl": "Neutralny kontrast dla elementów technicznych i interfejsów; dodaje chłodnego, mechanicznego charakteru. Role: Neutral contrast for technical elements and interfaces; adds a cold, mechanical character. Use cases: Teksty na ekranie, linie graficzne, metalowe elementy scenografii. On-screen text, graphic lines, metallic stage elements."
+        },
+        {
+          "hex": "#F6E05E",
+          "name_pl": "Żółty",
+          "name_en": "Yellow",
+          "role_pl": "Punkty akcentu na momentach breakdown lub podwójnej szybkości; symbolizuje ostrzeżenie i elektryczność. Role: Accent points during breakdown or double-time passages; symbolizes warning and electricity. Use cases: Iskrzenie przy uderzeniach w talerz, błyski lampy błyskowej, neonowe znaki. Sparks from cymbal crashes, camera flash flashes, neon signs."
+        },
+        {
+          "hex": "#2D3748",
+          "name_pl": "Ciemny granat",
+          "name_en": "Dark Navy",
+          "role_pl": "Pogłębianie nastroju buntu i tajemnicy; używany w przejściach między zwórkami lub podczas instrumentalnych fragmentów. Role: Deepening the mood of defiance and mystery; used during transitions between verses or instrumental sections. Use cases: Ciemne obłoki, mgła na ulicy, cienie rzucane przez latarnie. Dark clouds, fog on the street, shadows cast by streetlights."
+        }
+      ],
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "editing_pace_pl": {
+      "value": "Bardzo szybkie, zsynchronizowane z bitami (0,46 s) i taktem (1,84 s). W odcinkach double-time (np. 59,66–68,42 s; 115,92–117,3 s) tempo przycinania musi wzrosnąć, aby oddać podwójną szybkość.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "editing_pace_en": {
+      "value": "Very fast, synchronized with beats (0.46 s) and bars (1.84 s). In double-time sections (e.g., 59.66–68.42 s; 115.92–117.3 s), the cutting tempo must increase to reflect the doubled speed.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "shot_length_seconds": {
+      "value": {
+        "min": 0.3,
+        "max": 0.6
+      },
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "lighting_pl": {
+      "value": "Niskie klucze (low-key) z ostrymi cieniami, tworzące dramatyczną atmosferę, z nagłymi migawkami synchronizowanymi z uderzeniami w talerze crash.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "lighting_en": {
+      "value": "Low-key lighting with sharp shadows, creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "camera_movement_pl": {
+      "value": "Dynamiczny i niestabilny (handheld lub szybkie zoomy), oddający chaos i siłę 'ściany dźwięku', unikając płynnych ruchów stabilizowanych.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "camera_movement_en": {
+      "value": "Dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+      "source": "Qwen3.5 9B (sugestia kreatywna)"
+    },
+    "note": "Kopia skrócona z creative_suggestions.track; nie jest wynikiem analizy audio."
+  },
+  "translations_pl": {
+    "model": "qwen3.5:9b-q4_K_M",
+    "track": {
+      "genre": "Głównym gatunkiem jest hardcore punk / crossover thrash.",
+      "mood": "Nastroj muzyczny jest agresywny, buntowniczy i intensywny, wyrażający gniew oraz przekorę. Utwór zachowuje wysoką energię przez cały czas trwania, bez istotnych zmian dynamiki.",
+      "instruments": "Utwór charakteryzuje się mocno przesterowanymi gitarami elektrycznymi (rytm i prowadząca), potężną podwójną stopą oraz napędzającą linią basu. Wokal również jest obecny w postaci męskich, surowych krzyków/grawlow.",
+      "vocals": "Męskie wokale są wykonywane w języku polskim w stylu surowego, agresywnego wykrzykiwania/krzyczenia, wyrażającym intensywny gniew i przekorę. Barwa jest chropowata i potężna, często granicząca z krzykiem, przy minimalnej obróbce poza pewnym stopniem przesterowania/chropowatością wynikającą z siłowej manierze wyrażania.",
+      "production": "Utwór jest surowy i nieprzetworzony, kładąc nacisk na jego agresywną energię. Panorama stereo obejmuje szeroko rozmieszczone gitary i bębny, podczas gdy wokale i bas pozostają w centrum. Przesterowanie jest wyraźne na wszystkich instrumentach, przyczyniając się do gęstej estetyki ściany dźwięku. Decyzje produkcyjne sprzyjają wysokim poziomom głośności i minimalnej zmienności dynamiki, tworząc nieprzerwaną intensywność.",
+      "dynamics": "Utwór zachowuje stale wysokie poziomy głośności i intensywną dynamikę od początku do końca, napędzane przez szybkie bębny i przesterowane gitary. Odczuwalny rytm jest nieprzerwany i napędzający, charakterystyczny dla hardcore punk.",
+      "summary": "Ten utwór to wysokiej energii kompozycja w gatunku hardcore punk, która skłania się ku melodic hardcore, łącząc nieustanną szybkość z krótkimi motywami melodyjnymi."
+    },
+    "segments": {
+      "S01": {
+        "mood": "Ten fragment instrumentalny charakteryzuje się dominującą obecnością gitary, dostarczając surowego, energetycznego odczucia typowego dla rocka punkowego. Wydaje się agresywna atmosfera, rezonująca z uczuciami buntu i przekory. Szybki rytm dopełnia intensywność, czyniąc go odpowiednim dla scenariuszy przedstawiających wysokointensywne aktywności, takie jak sport lub sekwencje akcji w filmach.",
+        "vocals": "W tym krótkim fragmencie nie wykrywa się żadnych wokali. Uwaga pozostaje całkowicie skupiona na agresywnym instrumentarium typowym dla hardcore punk/metalcore.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne (grające power chords), basowa gitara zapewniająca rytmiczną podstawę oraz energetyczne perkusje charakteryzujące się szybkimi wzorcami stopa i uderzeniami werbla.",
+        "intensity": "Układ muzyczny utrzymuje stale wysoką intensywność i energię przez cały czas, bez znaczących zmian dynamicznych w tym krótkim fragmencie.",
+        "description": "Ten instrumentalny utwór jest zaliczany do gatunków rock i alternatywa, emanując energetycznym nastrojem poprzez swoją dynamiczną progresję akordów."
+      },
+      "S03": {
+        "mood": "Odcinek muzyczny charakteryzuje się agresywną instrumentacją, w tym elektryczną gitarą, basową gitarą, perkusją i wokalem, które oddają buntowniczą atmosferę typową dla punk rocka. Całkowity nastrój wywoływany jest jednym z buntu i nieprzystosowania, co dobrze koresponduje z tematami często kojarzonymi z kulturą punku, takimi jak bunt przeciwko autorytetowi i normom społecznym. Tego typu muzyka byłaby odpowiednia dla scen przedstawiających młodzieżowy bunt lub intensywne konfrontacje w środowisku miejskim.",
+        "vocals": "Fragment zawiera pojedynczy męski wokal prowadzący. Jego barwa jest chropowata, głuchawa i surowa, podawana z agresywnym, wykrzykiwanym stylem. Wykonanie wokalne jest niezwykle intensywne i dosadne.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane elektryczne gitary (rytm i prowadzenie), potężna perkusja oraz napędzająca linia basu. Gitary dostarczają agresywnych riffów i melodyjnych prowadzących, podczas gdy perkusja realizuje nieustanne wzorce podwójnej stopy i uderzenia w talerze crash, a bas stanowi grube fundamenty niskiego rejestru.",
+        "intensity": "Utwór utrzymuje stale wysokie poziomy głośności i intensywne dynamiki przez cały czas trwania, bez znaczących zmian w intensywności lub energii.",
+        "description": "Ten utwór to energetyczny Hardcore Punk łączący surową agresję punku z elementami melodyjnymi typowymi dla tego gatunku."
+      },
+      "S04": {
+        "mood": "Ten odcinek muzyczny charakteryzuje się wysokim poziomem energii i intensywnością, wywołującymi uczucia ekscytacji i agresji. Prawdopodobnie kojarzy się z tematami jak bunt lub przekora ze względu na szybkie tempo i dosadną instrumentację. Tonacja F-dur przyczynia się do jasnego, ale ostrych tonu, podczas gdy metrum 4/4 zapewnia stabilne podłoże rytmiczne wspierające dynamiczny przebieg utworu. Ta kombinacja tworzy atmosferę odpowiednią dla intensywnych scen lub momentów wymagających silnego wpływu emocjonalnego.",
+        "vocals": "Fragment przedstawia solowego wokalistę męskiego wydającego agresywne, wykrzykiwane wokalnie teksty po polsku. Styl jest surowy i potężny, typowy dla hardcore punku, z wysokoprzebiegową, konfrontacyjną realizacją.",
+        "instruments": "Dominującymi instrumentami są mocno przesterowane gitary elektryczne (rytm i prowadzenie), potężne perkusja oraz napędzający bas. Gitary dostarczają agresywnych riffów i solówek, podczas gdy perkusja realizuje nieustanne wzorce podwójnej stopy oraz uderzenia w talerze crash, a bas stanowi grube fundamenty niskiego rejestru.",
+        "intensity": "Utwór utrzymuje stale wysokie poziomy głośności przez cały czas, tworząc nieustępną i intensywną atmosferę bez znaczących zmian dynamicznych w tym krótkim fragmencie. Agresywna instrumentacja i napędzający rytm przyczyniają się do utrzymującego się poczucia pilności i mocy od początku do końca.",
+        "description": "Ten utwór to wysokiej energii Hardcore Punk, który łączy surową agresję punku z elementami melodycznymi typowymi dla nowoczesnego hardcore'u."
+      },
+      "S05": {
+        "mood": "Muzyka oddaje agresywną i energetyczną atmosferę typową dla gatunku punk, wyrażając poczucie buntu i intensywności.",
+        "vocals": "W tym krótkim fragmencie nie wykrywa się wyraźnego wokalu. Uwaga skupia się na agresywnym instrumentarium charakterystycznym dla hardcore punku.",
+        "instruments": "Główne instrumenty to mocno przesterowane gitary elektryczne (wygrywające akordy power), basowa gitara zapewniająca rytmiczną podstawę oraz energetyczna perkusja z szybkimi wzorcami stopy i uderzeniami werbla.",
+        "intensity": "Fragment utrzymuje stale wysoki poziom intensywności i energii bez znaczących zmian dynamicznych. Napędzający rytm, potężne riffy gitary oraz dosadna perkusja utrzymują nieustępną i energetyczną atmosferę od początku do końca.",
+        "description": "Ten instrumentalny utwór jest zaklasyfikowany pod gatunki rocka i alternatywy, oddając energiczny nastroj poprzez dynamiczną progresję akordów."
+      },
+      "S06": {
+        "mood": "Muzyka emanuje agresywną i energetyczną atmosferę typową dla gatunku punk. Charakteryzuje się szybkim tempem z dynamiczną grą perkusji oraz napędzającą linią basu, która podkreśla intensywność. Progresja akordów jest prosta, ale potężna, przyczyniając się do surowego i niepolerowanego brzmienia, które oddaje esencję muzyki punkowej. Ogólny nastrój to bunt i pilność, odzwierciedlające korzenie gatunku w kulturze kontrastycznej i komentarzach społecznych.",
+        "vocals": "Utwór zawiera męskie wokale prowadzące wykrzykiwane w języku angielskim w stylu typowym dla hardcore punk. Barwa jest chropowata i potężna, przekazującą intensywny gniew i przekorę. W refrenach słychać również krzyki grupy (gang shouts) od głosów wspierających, co dodaje atmosfery konfrontacyjnej. Ze względu na silne zniekształcenia i szybkie tempo nie można zidentyfikować konkretnych tekstów. Ogólne cechy wokalu to wysoka energia, agresja i ton przekory.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne grające akordy power, basowa gitara zapewniająca rytmiczną podstawę oraz energetyczna perkusja (stopa, werbel, talerze) utrzymująca wysoką energię.",
+        "intensity": "Utwór zachowuje stale wysoką intensywność i energię przez cały czas, napędzany bezlitosną grą perkusji oraz riffami przesterowanych gitar bez znaczących zmian dynamiki w tym krótkim segmencie.",
+        "description": "Ten instrumentalny utwór jest zaklasyfikowany pod gatunki rock i alternatywny, emanując energetycznym nastrojem dzięki dynamicznemu progresowi akordów."
+      },
+      "S07": {
+        "mood": "Ten segment muzyczny emanuje agresywną i buntowniczą atmosferą, typową dla gatunku punk rock. Charakteryzuje się szybkim tempem (136,36 BPM), napędzającym rytmem 4/4 oraz surową energią idealnie pasującą do motywów buntu i niekonformizmu często spotykanych w muzyce punkowej. Tonacja a-moll dodatkowo wzmacnia mroczny, intensywny charakter utworu.",
+        "vocals": "Męski wokalista prowadzący wykonuje surowe, agresywne wykrzykiwania i krzyczenie przez cały utwór. Barwa głosu jest chropowata i potężna, przekazującą intensywny gniew i bunt. Zakres wokalny mieści się między średnim a wysokim rejestrze, realizowany jako wykrzykiwane/gruźliwe eksplozje. Efekty obejmują przesterowanie/overdrive oraz reverb, które wzmacniają chropowaty charakter.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne (rytm i prowadzenie), potężna perkusja oraz napędzająca linia basu. Gitary dostarczają agresywnych riffów i melodyjnych prowadzących, podczas gdy perkusja realizuje nieustanne wzorce na podwójnej stopie oraz uderzenia w talerze crash, które napędzają rytm do przodu. Bas stanowi fundament niskich częstotliwości, wzmacniając podstawę rytmiczną i dodając głębi całej teksturze ściany dźwięku.",
+        "intensity": "Utrzymuje się na stale wysokim poziomie głośności przez cały czas, tworząc nieustanną i intensywną atmosferę bez znaczących zmian dynamiki w tym krótkim fragmencie.",
+        "description": "Ten utwór to energetyczny Hardcore Punk łączący surową agresję uliczną z podtekstem melodycznym typowym dla polskiej sceny punkowej z początku lat 2000."
+      },
+      "S08": {
+        "mood": "Odcinek muzyczny charakteryzuje się wysoką energią i intensywnością, wywołującymi uczucia ekscytacji i agresji. Jest prawdopodobnie powiązany z tematami takimi jak bunt lub konflikt ze względu na szybkie tempo i mocne instrumentarium. Używane instrumenty to gitara elektryczna, basowa gitara, perkusja oraz wokale, które wnoszą wkład do ogólnie potężnej i dynamicznej atmosfery utworu.",
+        "vocals": "Fragment przedstawia pojedynczego wokalistę męskiego wydającego agresywne, wykrzykiwane wokale w języku polskim. Styl jest surowy i potężny, typowy dla hardcore punk, z wysokoprzebiegową, konfrontacyjną realizacją.",
+        "instruments": "Dominującymi instrumentami są mocno przesterowane gitary elektryczne (rytm i prowadzenie), potężna perkusja oraz napędzająca linia basu. Gitary dostarczają agresywnych riffów i solówek, podczas gdy perkusja realizuje nieustanne podwójne stopę, a bas stanowi gęste fundamenty niskiego rejestru.",
+        "intensity": "Utwór utrzymuje stale wysokie poziomy głośności przez cały czas, tworząc nieprzerwaną i intensywną atmosferę bez znaczących zmian dynamicznych w tym krótkim fragmencie. Agresywne instrumentarium i szybka realizacja wokalu przyczyniają się do utrzymania poczucia pilności i mocy od początku do końca.",
+        "description": "Ten utwór to agresywna mieszanka hardcore punk i thrash metal, charakteryzująca się szybkimi, przesterowanymi gitarami elektrycznymi, uderzającą perkusją oraz surowymi, wykrzykiwanymi wokalami, które tworzą chaotyczną, wysokoprzebiegową atmosferę typową dla podziemnych scen ekstremalnej muzyki polskiej."
+      },
+      "S09": {
+        "mood": "Muzyka oddaje agresywną i intensywną atmosferę, charakteryzującą się nieustannym napędem i wysokim poziomem energii. Wyraża nastroje gniewu i buntu, typowe dla gatunku punk.",
+        "vocals": "W tym krótkim fragmencie nie wykryto wyraźnego wokalu. Uwaga skupia się wyłącznie na agresywnym instrumentarium, w którym przesterowane gitary elektryczne grają szybkie, chugging riffy, potężna podwójna stopa zapewnia nieustanny napęd, a linie basu wspierają niskie tony. Produkcja kładzie nacisk na surową moc i wysoką energię, tworząc intensywne doświadczenie dźwiękowe pozbawione elementów wokalu.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne grające akordy mocy (rytm), szybka podwójna stopa zapewniająca nieustanny napęd oraz gruba gitara basowa wspierająca niskie tony.",
+        "intensity": "Fragment utrzymuje stały wysoki poziom intensywności i energii przez cały czas, bez istotnych zmian.",
+        "description": "Ten instrumentalny utwór zalicza się do gatunków rock i alternatywa, oddając energiczny nastrój poprzez dynamiczną progresję akordów obejmującą D-dur, A#-dur, g-moll, F-dur, C-dur, E-dur, B-dur oraz a-moll."
+      },
+      "S10": {
+        "mood": "Muzyka emanuje agresywnym i buntowniczym nastrojem, typowym dla punk rocka, z surowym i energetycznym charakterem.",
+        "vocals": "Fragment przedstawia solowego męskiego wokalistę. Jego barwa jest surowa, agresywna i potężna, wyrażona w stylu krzyczącym/zawojującym z mocnym i buntowniczym tonem. Wokal wykonywany jest po polsku.",
+        "instruments": "Prominentnymi instrumentami są mocno przesterowane gitary elektryczne (rytm i prowadzenie), potężna perkusja oraz napędzający bas. Gitary dostarczają agresywnych riffów i melodyjnych prowadzących, podczas gdy perkusja realizuje nieustanne wzorce z podwójną stopą i uderzenia w talerze crash, a bas stanowi gruby fundament niskich częstotliwości.",
+        "intensity": "Utrzymuje się stale wysokie poziomy głośności i intensywne dynamiki przez cały utwór, bez znaczących zmian w intensywności lub energii.",
+        "description": "Ten utwór to energetyczny Hardcore Punk łączący surową agresję punka z elementami melodyjnymi typowymi dla podziemnych scen polskiego undergroundu."
+      },
+      "S11": {
+        "mood": "Ten odcinek muzyczny charakteryzuje się agresywną instrumentacją, w tym przesterowanymi gitarami elektrycznymi, ciężkimi liniami basu i szybkimi perkusjami, które tworzą atmosferę wysokiej energii typową dla hardcore punk rock. Ogólny nastrój przekazywany przez te elementy jest intensywny, buntowniczy i surowy, odzwierciedląc tematy często kojarzone z kulturą punku, takie jak bunt przeciwko władzy i normom społecznym. Ten konkretny utwór wydaje się zaprojektowany tak, aby wywoływać silne emocje, takie jak gniew lub ekscytacja, zachowując nieustępną tempa przez cały czas.",
+        "vocals": "Fragment ten przedstawia pojedynczego wokalistę męskiego wydającego agresywne, krzyczane i mocno przesterowane śpiewy. Styl jest charakterystyczny dla hardcore punk lub metalcore, z surowym, chropowatym barwą i ekstremalną intensywnością. Wokale są silnie przetworzone, co sprawia, że brzmią prawie ludzko i przyczyniają się do chaotycznej, wrogiej atmosfery. Wykonanie jest konfrontacyjne i intensywne, pasujące do instrumentalnej agresji.",
+        "instruments": "Dominującymi instrumentami są mocno przesterowane gitary elektryczne (rytm i prowadzenie), potężna perkusja oraz napędzająca linia basu. Gitary dostarczają agresywnych riffów i solówek, podczas gdy perkusja realizuje nieustępną podwójną stopę i uderzenia w talerze crash, a bas stanowi gruby fundament niskiego rejestru.",
+        "intensity": "Utrzymuje się stale wysokie poziomy głośności przez cały utwór, tworząc nieustępną i intensywną atmosferę bez znaczących zmian dynamicznych w tym krótkim fragmencie.",
+        "description": "Ten utwór to agresywna mieszanka hardcore punk i thrash metal, zawierająca szybkoprzebiegowe przesterowane gitary elektryczne, uderzającą perkusję oraz surowe wokale wykrzykiwane, które tworzą chaotyczną atmosferę wysokiej energii typową dla podziemnych scen muzyki ekstremalnej w Polsce."
+      },
+      "S12": {},
+      "S02": {
+        "mood": "Instrumentalna kompozycja rockowa o wysokim poziomie energii i melodyjności, zawierająca perkusję, gitarę basową, przesterowane gitary elektryczne oraz dźwięki syntezatora, tworzące wesołą, lecz nieco melancholijną atmosferę odpowiednią do sceny podróży samochodem w filmie. Tonacja: a-moll. Tempo: 130.43 BPM.",
+        "vocals": "W tym krótkim fragmencie nie ma słyszalnego wokalu. Uwaga skupia się wyłącznie na agresywnej instrumentacji typowej dla hardcore punku.",
+        "instruments": "Głównymi instrumentami są mocno przesterowane gitary elektryczne (grające power chords), napędzająca linia basu zapewniająca rytmiczną podstawę oraz energiczna perkusja z szybkimi wzorcami na stopie i uderzeniami w talerze crash.",
+        "intensity": "Fragment utrzymuje stale wysoki poziom intensywności i energii przez cały czas, bez znaczących zmian.",
+        "description": "Ta instrumentalna ścieżka muzyczna jest zaliczana do gatunków rock i alternatywa, emanując energicznym nastrojem dzięki dynamicznemu przebiegowi akordów obejmującym A-dur, E-dur, D-dur, C-dur, h-moll, G-dur, F#-dur oraz e-moll."
+      }
+    },
+    "note": "Tłumaczenie maszynowe wyników Music Flamingo; oryginał EN pozostaje źródłem.",
+    "track_status": "valid"
+  },
+  "creative_suggestions": {
+    "model": "qwen3.5:9b-q4_K_M",
+    "status": "available",
+    "track": {
+      "track_character_pl": "Utwór to agresywna i buntownicza kompozycja w stylu Hardcore Punk / Crossover Thrash, utrzymana w stałym tempie 130 BPM z charakterystycznymi momentami podwójnej szybkości (double-time) osiągającymi 250 BPM. Całość opiera się na ciężkim dźwięku przesterowanych gitar, mocnym basie i wykrzykiwanym męskim wokale, który przenosi energię buntu i gniewu przez cały utwór bez znaczących zmian dynamiki.",
+      "track_character_en": "The track is an aggressive and rebellious composition in the style of Hardcore Punk / Crossover Thrash, maintained at a steady tempo of 130 BPM with characteristic double-time passages reaching 250 BPM. The whole piece relies on heavy distorted guitars, powerful bass, and shouted male vocals that convey the energy of defiance and anger throughout the song without significant dynamic changes.",
+      "aesthetic_pl": "Estetyka wizualna powinna być surowa, industrialna i nasycona energią, oddająca chropowatość (grit) dźwięku. Paleta kolorów: #FF0000 (czerwień – symbol gniewu i agresji jako dominujący motyw), #1A1A1D (czarny – tło industrialne i surowa produkcja), #4A5568 (szary – neutralny kontrast dla elementów technicznych), #F6E05E (żółty – punkty akcentu na momentach breakdown lub podwójnej szybkości), #2D3748 (ciemny granat – pogłębianie nastroju buntu). Tempo montażu musi być bardzo szybkie, zsynchronizowane z bitami (0,46 s) i taktem (1,84 s), przy czym w odcinkach double-time (np. 59,66–68,42 s; 115,92–117,3 s) ujęcia powinny być krótsze i szybciej przycinać. Zakres długości ujęć: standardowo od 0,4 do 0,6 sekundy (zgodnie z beat_seconds), a w momentach intensyfikacji dźwięku (distorted guitar, cymbal crash) – szybkie cięcia na granicy 0,3 s. Oświetlenie powinno być niskim kluczem (low-key) z ostrymi cieniami, tworzącym dramatyczną atmosferę, z nagłymi migawkami synchronizowanymi z uderzeniami w talerze crash. Ruch kamery powinien być dynamiczny i niestabilny (handheld lub szybkie zoomy), oddający chaos i siłę 'ściany dźwięku', unikając płynnych ruchów stabilizowanych.",
+      "aesthetic_en": "The visual aesthetic should be raw, industrial, and energy-saturated, reflecting the grit of the sound. Color palette: #FF0000 (red – symbolizing anger and aggression as the dominant motif), #1A1A1D (black – industrial background and raw production), #4A5568 (gray – neutral contrast for technical elements), #F6E05E (yellow – accent points during breakdown or double-time passages), #2D3748 (dark navy – deepening the mood of defiance). Editing tempo must be very fast, synchronized with beats (0.46 s) and bars (1.84 s); in double-time sections (e.g., 59.66–68.42 s; 115.92–117.3 s), shots should be shorter and cut faster. Shot duration range: standardly from 0.4 to 0.6 seconds (aligned with beat_seconds), while during sound intensification moments (distorted guitar, cymbal crash) – rapid cuts near 0.3 s. Lighting should be low-key with sharp shadows, creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes. Camera movement should be dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+      "palette": [
+        {
+          "hex": "#FF0000",
+          "name_pl": "Czerwień",
+          "name_en": "Red",
+          "role_pl": "Dominujący motyw symbolizujący gniew, agresję i bunt; używany w momentach największej intensywności dźwięku (chorus, distorted guitar). Role: Dominant motif symbolizing anger, aggression, and defiance; used during moments of highest sound intensity (chorus, distorted guitar). Use cases: Wybuchy emocji wokalisty, wizje ognia lub krwi na tle przemysłowym. Emotional outbursts of the vocalist, visions of fire or blood against an industrial background."
+        },
+        {
+          "hex": "#1A1A1D",
+          "name_pl": "Czarny",
+          "name_en": "Black",
+          "role_pl": "Tło przemysłowe i surowa produkcja; tworzy przestrzeń dla innych kolorów i oddaje ciemny, mroczny klimat. Role: Industrial background and raw production; creates space for other colors and conveys a dark, gloomy atmosphere. Use cases: Ciemne fabryczne wnętrza, betonowe ściany, cienie na twarzach muzyków. Dark factory interiors, concrete walls, shadows on musicians' faces."
+        },
+        {
+          "hex": "#4A5568",
+          "name_pl": "Szary",
+          "name_en": "Gray",
+          "role_pl": "Neutralny kontrast dla elementów technicznych i interfejsów; dodaje chłodnego, mechanicznego charakteru. Role: Neutral contrast for technical elements and interfaces; adds a cold, mechanical character. Use cases: Teksty na ekranie, linie graficzne, metalowe elementy scenografii. On-screen text, graphic lines, metallic stage elements."
+        },
+        {
+          "hex": "#F6E05E",
+          "name_pl": "Żółty",
+          "name_en": "Yellow",
+          "role_pl": "Punkty akcentu na momentach breakdown lub podwójnej szybkości; symbolizuje ostrzeżenie i elektryczność. Role: Accent points during breakdown or double-time passages; symbolizes warning and electricity. Use cases: Iskrzenie przy uderzeniach w talerz, błyski lampy błyskowej, neonowe znaki. Sparks from cymbal crashes, camera flash flashes, neon signs."
+        },
+        {
+          "hex": "#2D3748",
+          "name_pl": "Ciemny granat",
+          "name_en": "Dark Navy",
+          "role_pl": "Pogłębianie nastroju buntu i tajemnicy; używany w przejściach między zwórkami lub podczas instrumentalnych fragmentów. Role: Deepening the mood of defiance and mystery; used during transitions between verses or instrumental sections. Use cases: Ciemne obłoki, mgła na ulicy, cienie rzucane przez latarnie. Dark clouds, fog on the street, shadows cast by streetlights."
+        }
+      ],
+      "editing_pace_pl": "Bardzo szybkie, zsynchronizowane z bitami (0,46 s) i taktem (1,84 s). W odcinkach double-time (np. 59,66–68,42 s; 115,92–117,3 s) tempo przycinania musi wzrosnąć, aby oddać podwójną szybkość.",
+      "editing_pace_en": "Very fast, synchronized with beats (0.46 s) and bars (1.84 s). In double-time sections (e.g., 59.66–68.42 s; 115.92–117.3 s), the cutting tempo must increase to reflect the doubled speed.",
+      "shot_length_seconds": {
+        "min": 0.3,
+        "max": 0.6
+      },
+      "lighting_pl": "Niskie klucze (low-key) z ostrymi cieniami, tworzące dramatyczną atmosferę, z nagłymi migawkami synchronizowanymi z uderzeniami w talerze crash.",
+      "lighting_en": "Low-key lighting with sharp shadows, creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+      "camera_movement_pl": "Dynamiczny i niestabilny (handheld lub szybkie zoomy), oddający chaos i siłę 'ściany dźwięku', unikając płynnych ruchów stabilizowanych.",
+      "camera_movement_en": "Dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+      "status": "valid"
+    },
+    "segments": {
+      "S01": {
+        "mood_label_pl": "Surowy industrialny punk",
+        "mood_label_en": "Raw Industrial Punk",
+        "visual_pl": "Wstęp w stylu lo-fi z surową produkcją, gdzie przesterowana gitara i napędzający rytm budują atmosferę buntu. Ujęcia są dynamiczne i niestabilne (kamera ręczna lub szybkie przybliżenia), synchronizowane z uderzeniami stopa i werbla, aby oddać chaotyczną siłę 'ściany dźwięku'.",
+        "visual_en": "Intro in lo-fi style with raw production, where distorted guitar and driving rhythm build an atmosphere of defiance. Shots are dynamic and unstable (handheld camera or quick zooms), synchronized with kick and snare hits to convey the chaotic force of the 'wall of sound'.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Ruch kamery dynamiczny i niestabilny (kamera ręczna lub szybkie przybliżenia), oddający chaos i siłę 'ściany dźwięku', bez płynnych stabilizowanych ruchów.",
+        "camera_en": "Dynamic and unstable camera movement (handheld or quick zooms) conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Oświetlenie niskie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłimi migawkami zsynchronizowanymi z uderzeniami w talerz crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S03": {
+        "mood_label_pl": "Punkowy bunt i agresja",
+        "mood_label_en": "Punk rebellion and aggression",
+        "visual_pl": "Surowa, przemysłowa estetyka z niskim oświetleniem i ostrymi cieniami; dynamiczna, niestabilna kamera (ręczny uchwyt lub szybkie przybliżenia) synchronizowana z szybkimi cięciami w rytmie podwójnej stopy, aby oddać chaos 'ściany dźwięku' i siłę wykrzykiwanego wokalu.",
+        "visual_en": "Raw industrial aesthetic with low-key lighting and sharp shadows; dynamic, unstable camera (handheld or quick zooms) synchronized with rapid cuts to the double-kick rhythm to convey the chaos of the 'wall of sound' and the force of shouted vocals.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczna i niestabilna (ręczny uchwyt lub szybkie przybliżenia), oddająca chaos i siłę 'ściany dźwięku', bez gładkich, stabilizowanych ruchów.",
+        "camera_en": "Dynamic and unstable (handheld or quick zooms), conveying the chaos and force of the 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Niskie oświetlenie z ostrymi cieniami tworzące dramatyczną atmosferę; nagłe migawki zsynchronizowane z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S04": {
+        "mood_label_pl": "Bunt i agresja",
+        "mood_label_en": "Rebellion and Aggression",
+        "visual_pl": "Klimat wizualny musi być chaotyczny i zniekształcony, oddając surowość produkcji. Użyj dynamicznych ujęć z szybkim przybliżeniem, trzęsącą się kamerą oraz nagłymi ruchami zsynchronizowanymi z podwójną stopą (0,46 s). W akcelerowanych fragmentach stosuj krótsze kadry (0,2–0,3 s), a w standardowych – dłuższe (0,5–0,8 s). Oświetlenie niskie o ostrej cieniach buduje napiętą atmosferę.",
+        "visual_en": "The visual aesthetic must be chaotic and distorted, reflecting the raw production. Use dynamic shots with fast zooms, shaky cam, and sudden movements synchronized with the double-kick (0.46 s). In accelerated passages use shorter frames (approx. 0.2–0.3 s), while in standard sections use longer ones (0.5–0.8 s). Lighting should be low-key with sharp shadows to create a tense atmosphere.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1A",
+          "#8B0000"
+        ],
+        "shot_length_seconds": {
+          "min": 0.2,
+          "max": 0.8
+        },
+        "camera_pl": "Dynamiczna: szybkie przybliżenia, ujęcia z trzęsącą się kamerą oraz nagłe ruchy w rytmie bitów.",
+        "camera_en": "Dynamic: fast zooms, shaky shots, and sudden movements in time with the beats.",
+        "lighting_pl": "Oświetlenie niskie (low-key) z ostrymi cieniami tworzące napiętą atmosferę.",
+        "lighting_en": "Lighting should use low-key with sharp shadows to create a tense atmosphere.",
+        "status": "valid"
+      },
+      "S05": {
+        "mood_label_pl": "Agresywna energia punku",
+        "mood_label_en": "Aggressive punk energy",
+        "visual_pl": "Surowe, przemysłowe ujęcia z niestabilną kamerą (ręczny trzymak lub szybkie przybliżenia), synchronizowane z szybkim tempem montażu (0,3–0,4 s) i błyskami światła na uderzenia talerzy. Oświetlenie niskie z ostrymi cieniami buduje dramatyczną atmosferę buntu.",
+        "visual_en": "Raw industrial shots with unstable camera (handheld or quick zooms), synchronized to fast editing tempo (0.3–0.4 s) and light flashes on cymbal crashes. Low-key lighting with sharp shadows creates a dramatic defiance atmosphere.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#F6E05E"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczna i niestabilna (ręczny trzymak lub szybkie przybliżenia), oddająca chaos i siłę 'ściany dźwięku', unikając gładkich, stabilizowanych ruchów.",
+        "camera_en": "Dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Niskie oświetlenie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłymi błyskami zsynchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S06": {
+        "mood_label_pl": "Agresywny punk",
+        "mood_label_en": "Aggressive Punk",
+        "visual_pl": "Surowa, przemysłowa estetyka z niskim oświetleniem i ostrymi cieniami; dynamiczne, niestabilne ruchy kamery (kamera ręczna lub szybkie przybliżenia) synchronizowane z uderzeniami w talerze crash oraz momentami intensyfikacji dźwięku. Oświetlenie powinno zawierać nagłe błyski odpowiadające uderzeniom w talerze, tworząc dramatyczną atmosferę chaosu i siły 'ściany dźwięku'.",
+        "visual_en": "Raw industrial aesthetic with low-key lighting and sharp shadows; dynamic, unstable camera movements (handheld or quick zooms) synchronized with cymbal crashes and sound intensification moments. Lighting should include sudden flashes matching cymbal crashes to create a dramatic atmosphere of chaos and the force of the 'wall of sound'.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczne i niestabilne ruchy (kamera ręczna lub szybkie przybliżenia), oddające chaos i siłę 'ściany dźwięku', unikając gładkich, stabilizowanych pociągnięć.",
+        "camera_en": "Dynamic and unstable movements (handheld or quick zooms) conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Niskie oświetlenie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłymi błyskami zsynchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S07": {
+        "mood_label_pl": "Agresywny bunt",
+        "mood_label_en": "Aggressive defiance",
+        "visual_pl": "Dynamiczne ujęcia z szybkim przybliżeniem i trzęsącą się kamerą synchronizowane z podwójną stopą; oświetlenie niskie z ostrymi cieniami budujące napiętą atmosferę.",
+        "visual_en": "Dynamic shots with fast zooms and shaky camera synchronized to the double-kick; low-key lighting with sharp shadows creating a tense atmosphere.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1A",
+          "#8B0000"
+        ],
+        "shot_length_seconds": {
+          "min": 0.2,
+          "max": 0.3
+        },
+        "camera_pl": "Szybkie przybliżenia, ujęcia z trzęsącą się kamerą i nagłe ruchy w rytmie bitów.",
+        "camera_en": "Fast zooms, shaky shots, and sudden movements in time with the beats.",
+        "lighting_pl": "Oświetlenie niskie (low-key) z ostrymi cieniami dla napiętej atmosfery.",
+        "lighting_en": "Low-key lighting with sharp shadows to create a tense atmosphere.",
+        "status": "valid"
+      },
+      "S08": {
+        "mood_label_pl": "Agresywny bunt",
+        "mood_label_en": "Aggressive defiance",
+        "visual_pl": "Zdjęcia w stylu lo-fi z surową, przemysłową estetyką; dynamiczne ruchy kamery (ręczne ujęcia lub szybkie przybliżenia) oddające chaos i siłę 'ściany dźwięku'; oświetlenie niskie z ostrymi cieniami oraz nagłe migawki zsynchronizowane z uderzeniami w talerze crash.",
+        "visual_en": "Lo-fi shots with raw industrial aesthetic; dynamic camera movements (handheld or quick zooms) conveying chaos and the force of a 'wall of sound'; low-key lighting with sharp shadows and sudden flashes synced to cymbal crashes.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczny i niestabilny ruch kamery (ręczne ujęcia lub szybkie przybliżenia), oddający chaos i siłę 'ściany dźwięku', unikając gładkich, stabilizowanych ruchów.",
+        "camera_en": "Dynamic and unstable camera movement (handheld or quick zooms) conveying chaos and the force of a 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Oświetlenie niskie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłymi migawkami zsynchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized to cymbal crashes.",
+        "status": "valid"
+      },
+      "S09": {
+        "mood_label_pl": "Agresywna i intensywna atmosfera pełna gniewu i buntu",
+        "mood_label_en": "Aggressive and intense atmosphere of anger and rebellion",
+        "visual_pl": "Chaotyczne ujęcia z dynamicznym zoomem i trzęsącą się kamerą synchronizowane z podwójną stopą; oświetlenie niskie z ostrymi cieniami tworzące napiętą atmosferę.",
+        "visual_en": "Chaotic shots with dynamic zooms and shaky camera synchronized to the double-kick; low-key lighting with sharp shadows creating a tense atmosphere.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1A",
+          "#8B0000"
+        ],
+        "shot_length_seconds": {
+          "min": 0.2,
+          "max": 0.3
+        },
+        "camera_pl": "Dynamiczna: szybkie przybliżenia, niestabilne kadry i nagłe ruchy w rytmie uderzeń.",
+        "camera_en": "Dynamic: fast zooms, shaky shots, and sudden movements in time with the beats.",
+        "lighting_pl": "Niskie oświetlenie (low-key) z ostrymi cieniami dla napiętej atmosfery.",
+        "lighting_en": "Low-key lighting with sharp shadows to create a tense atmosphere.",
+        "status": "valid"
+      },
+      "S10": {
+        "mood_label_pl": "Agresywny bunt",
+        "mood_label_en": "Aggressive defiance",
+        "visual_pl": "Surowa, przemysłowa estetyka z niskim oświetleniem i ostrymi cieniem; dynamiczne, niestabilne ruchy kamery (ręczne lub szybkie przybliżenia) synchronizowane z uderzeniami w talerze crash, tworzące chaos i siłę 'ściany dźwięku'.",
+        "visual_en": "Raw industrial aesthetic with low-key lighting and sharp shadows; dynamic unstable camera movements (handheld or quick zooms) synchronized with cymbal crashes to convey chaos and the force of a 'wall of sound'.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczne i niestabilne ruchy kamery (ręczne lub szybkie przybliżenia), oddające chaos i siłę 'ściany dźwięku', unikając gładkich stabilizowanych ujęć.",
+        "camera_en": "Dynamic and unstable camera movements (handheld or quick zooms) conveying chaos and the force of a 'wall of sound', avoiding smooth stabilized shots.",
+        "lighting_pl": "Niskie oświetlenie z ostrymi cieniem, tworzące dramatyczną atmosferę, z nagłymi migawkami zsynchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S11": {
+        "mood_label_pl": "Agresywny bunt punkowy",
+        "mood_label_en": "Aggressive punk defiance",
+        "visual_pl": "Surowa, przemysłowa estetyka z niskim oświetleniem i ostrymi cieniami; dynamiczne, niestabilne ruchy kamery (ręczne ujęcia lub szybkie zoomy) synchronizowane z szybkimi cięciami w momentach intensyfikacji dźwięku.",
+        "visual_en": "Raw industrial aesthetic with low-key lighting and sharp shadows; dynamic unstable camera movements (handheld or quick zooms) synced to rapid cuts during sound intensification moments.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczne i niestabilne (ręczne ujęcia lub szybkie zoomy), oddające chaos i siłę 'ściany dźwięku', unikając gładkich stabilizowanych ruchów.",
+        "camera_en": "Dynamic and unstable (handheld or quick zooms), conveying chaos and the force of the 'wall of sound', avoiding smooth stabilized movements.",
+        "lighting_pl": "Niskie oświetlenie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłymi błyskami zsynchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      },
+      "S12": {
+        "mood_label_pl": "cisza",
+        "mood_label_en": "silence",
+        "visual_pl": "W tym krótkim odcinku ciszy zastosuj statyczne ujęcia lub bardzo powolne przybliżenia, aby podkreślić nagłe wyciszenie po intensywnym fragmencie; unikaj dynamicznych ruchów kamery, które były charakterystyczne dla poprzednich sekcji.",
+        "visual_en": "Use static shots or very slow zooms in this brief silence to emphasize the sudden drop in intensity after the previous intense section; avoid the dynamic camera movements that characterized earlier segments.",
+        "palette": [
+          "#1A1A1D",
+          "#4A5568",
+          "#2D3748"
+        ],
+        "shot_length_seconds": {
+          "min": 0.6,
+          "max": 1.92
+        },
+        "camera_pl": "Stabilna kamera bez ruchu (statyczna lub powolne przybliżenie), tworząca przestrzeń dla ciszy.",
+        "camera_en": "Stable camera with no movement (static or slow zoom), creating space for the silence.",
+        "lighting_pl": "Niskie klucowanie z ostrymi cieniami, utrzymana dramatyczna atmosfera bez nagłych migawek synchronizowanych z uderzeniami w talerz, które były obecne wcześniej.",
+        "lighting_en": "Low-key lighting with sharp shadows, maintaining a dramatic atmosphere without sudden flashes synchronized with cymbal crashes that were present earlier.",
+        "status": "valid"
+      },
+      "S02": {
+        "mood_label_pl": "Energetyczny rock alternatywny z nutą melancholii",
+        "mood_label_en": "Energetic alternative rock with a touch of melancholy",
+        "visual_pl": "Surowa, przemysłowa estetyka nasycona energią, oddająca chropowatość dźwięku. Ujęcia są dynamiczne i niestabilne (kamera ręczna lub szybkie przybliżenia), tworząc chaos i siłę 'ściany dźwięku'. Oświetlenie niskie z ostrymi cieniami i nagłimi błyskami synchronizowanymi z uderzeniami w talerze crash. Unikaj płynnych, stabilizowanych ruchów.",
+        "visual_en": "Raw, industrial aesthetic saturated with energy, reflecting the grit of the sound. Shots are dynamic and unstable (handheld camera or quick zooms), conveying chaos and the force of the 'wall of sound'. Low-key lighting with sharp shadows and sudden flashes synchronized with cymbal crashes. Avoid smooth stabilized movements.",
+        "palette": [
+          "#FF0000",
+          "#1A1A1D",
+          "#4A5568"
+        ],
+        "shot_length_seconds": {
+          "min": 0.3,
+          "max": 0.6
+        },
+        "camera_pl": "Dynamiczny i niestabilny ruch kamery (kamera ręczna lub szybkie przybliżenia), oddający chaos i siłę 'ściany dźwięku'.",
+        "camera_en": "Dynamic and unstable camera movement (handheld or quick zooms), conveying chaos and the force of the 'wall of sound'.",
+        "lighting_pl": "Oświetlenie niskie z ostrymi cieniami tworzące dramatyczną atmosferę, z nagłimi błyskami synchronizowanymi z uderzeniami w talerze crash.",
+        "lighting_en": "Low-key lighting with sharp shadows creating a dramatic atmosphere, with sudden flashes synchronized with cymbal crashes.",
+        "status": "valid"
+      }
+    },
+    "disclaimer_pl": "Sugestie kreatywne modelu językowego, nie wynik analizy audio.",
+    "disclaimer_en": "Creative suggestions from a language model, not audio-analysis results."
+  },
+  "model_metadata": {
+    "Librosa": {
+      "status": "success"
+    },
+    "Beat This!": {
+      "status": "success"
+    },
+    "SongFormer": {
+      "status": "success"
+    },
+    "Music Flamingo 2601": {
+      "status": "success",
+      "license": "NVIDIA OneWay Noncommercial"
+    },
+    "Qwen3.5 9B": {
+      "status": "available",
+      "license": "Apache-2.0 (Qwen3.5)",
+      "runtime": "Ollama, Q4_K_M"
+    }
+  },
+  "music_flamingo": {
+    "source": "Music Flamingo 2601",
+    "status": "success",
+    "answers": {
+      "genre": "The primary genre is Hardcore Punk / Crossover Thrash.",
+      "mood": "The musical mood is aggressive, rebellious, and intense, conveying anger and defiance. The track maintains high energy throughout, with no significant shifts in dynamics.",
+      "instruments": "The track features heavily distorted electric guitars (rhythm and lead), powerful double-kick drums, and a driving bass guitar. The vocals are also present as male harsh screams/growls.",
+      "vocals": "The male vocals are delivered in Polish with a raw, aggressive shouting/screaming style, conveying intense anger and defiance. The timbre is harsh and powerful, often bordering on screaming, with minimal processing beyond some distortion/grit from its forceful delivery.",
+      "production": "The track is raw and unpolished, emphasizing its aggressive energy. The stereo field features wide-panned guitars and drums, while vocals and bass remain central. Distortion is prominent on all instruments, contributing to a dense wall-of-sound aesthetic. Production choices favor high volume levels and minimal dynamic variation, creating a relentless intensity.",
+      "dynamics": "The track maintains consistently high volume levels and intense dynamics from start to finish, driven by fast drums and distorted guitars. The rhythmic feel is relentless and driving, characteristic of hardcore punk.",
+      "summary": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory, blending relentless speed with brief melodic hooks."
+    },
+    "attempts": {
+      "genre": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The primary genre is Hardcore Punk / Crossover Thrash.",
+          "tokens": 13,
+          "error": null,
+          "seconds": 2.355,
+          "ram_rss_bytes": 2230046720,
+          "peak_vram_bytes": 6822867968
+        }
+      ],
+      "mood": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The musical mood is aggressive, rebellious, and intense, conveying anger and defiance. The track maintains high energy throughout, with no significant shifts in dynamics.",
+          "tokens": 32,
+          "error": null,
+          "seconds": 2.605,
+          "ram_rss_bytes": 2271789056,
+          "peak_vram_bytes": 6822230528
+        }
+      ],
+      "instruments": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The track features heavily distorted electric guitars (rhythm and lead), powerful double-kick drums, and a driving bass guitar. The vocals are also present as male harsh screams/growls.",
+          "tokens": 39,
+          "error": null,
+          "seconds": 3.495,
+          "ram_rss_bytes": 2245246976,
+          "peak_vram_bytes": 6822032896
+        }
+      ],
+      "vocals": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The male vocals are delivered in Polish with a raw, aggressive shouting/screaming style, conveying intense anger and defiance. The timbre is harsh and powerful, often bordering on screaming, with minimal processing beyond some distortion/grit from its forceful delivery.",
+          "tokens": 53,
+          "error": null,
+          "seconds": 4.345,
+          "ram_rss_bytes": 2274361344,
+          "peak_vram_bytes": 6821835776
+        }
+      ],
+      "production": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The track is raw and unpolished, emphasizing its aggressive energy. The stereo field features wide-panned guitars and drums, while vocals and bass remain central. Distortion is prominent on all instruments, contributing to a dense wall-of-sound aesthetic. Production choices favor high volume levels and minimal dynamic variation, creating a relentless intensity.",
+          "tokens": 68,
+          "error": null,
+          "seconds": 4.612,
+          "ram_rss_bytes": 2245406720,
+          "peak_vram_bytes": 6822625280
+        }
+      ],
+      "dynamics": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "The track maintains consistently high volume levels and intense dynamics from start to finish, driven by fast drums and distorted guitars. The rhythmic feel is relentless and driving, characteristic of hardcore punk.",
+          "tokens": 38,
+          "error": null,
+          "seconds": 2.938,
+          "ram_rss_bytes": 2245275648,
+          "peak_vram_bytes": 6822032896
+        }
+      ],
+      "summary": [
+        {
+          "profile": "penalty",
+          "auto_retry": false,
+          "seed": null,
+          "answer": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory, blending relentless speed with brief melodic hooks.",
+          "tokens": 27,
+          "error": null,
+          "seconds": 2.426,
+          "ram_rss_bytes": 2274385920,
+          "peak_vram_bytes": 6827440128
+        }
+      ]
+    },
+    "audio_seconds": 164.6266875,
+    "audio_offset_seconds": 0.0,
+    "benchmark": {
+      "load_seconds": 21.36142010000185,
+      "inference_seconds": 23.094507199999498,
+      "device": "cuda",
+      "precision": "NF4",
+      "eos_token_id": 151645,
+      "auto_retry_draws": 2
+    },
+    "claims_vs_measurement": []
+  },
+  "benchmark": {
+    "gpu_memory": {
+      "Qwen": {
+        "server": {
+          "started_here": true,
+          "version": "0.40.21",
+          "pid": 47844,
+          "models_dir": "J:\\VClipMk\\models\\ollama"
+        },
+        "sampler": {
+          "peak_process_tree_rss_bytes": 1418932224,
+          "peak_global_vram_bytes": 8760020992,
+          "peak_process_vram_nvml_bytes": null,
+          "samples": 62
+        },
+        "loaded_models_before_unload": [
+          {
+            "name": "qwen3.5:9b-q4_K_M",
+            "model": "qwen3.5:9b-q4_K_M",
+            "size": 5862210928,
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "qwen35",
+              "families": [
+                "qwen35"
+              ],
+              "parameter_size": "9.0B",
+              "quantization_level": "Q4_K_M"
+            },
+            "expires_at": "2026-12-06T07:54:09.989367+01:00",
+            "size_vram": 5862210928,
+            "context_length": 8192,
+            "runner": "llamacpp"
+          }
+        ],
+        "unloaded": true,
+        "stopped_pids": [
+          31796,
+          47844
+        ],
+        "vram_release": {
+          "pid": 47844,
+          "baseline_used_bytes": 1713881088,
+          "pid_listed_by_nvml": false,
+          "used_after_bytes": 1713815552,
+          "delta_vs_baseline_bytes": -65536,
+          "tolerance_bytes": 268435456,
+          "released": true,
+          "nvml_available": true,
+          "wait_seconds": 0.002
+        },
+        "global_vram_before_bytes": 1713881088
+      }
+    },
+    "global_vram_at_start_bytes": 1749270528,
+    "Librosa": {
+      "cache_hit": true,
+      "total_seconds": 0.28358960000332445
+    },
+    "SongFormer": {
+      "load_seconds": 56.982918569000006,
+      "inference_seconds": 13.005523094999987,
+      "device": "cuda:0",
+      "precision": "torch.float32",
+      "peak_vram_bytes": 6401255424,
+      "torch_allocated_peak_bytes": 6401255424,
+      "torch_reserved_peak_bytes": 8776581120,
+      "peak_process_rss_bytes": 3767386112,
+      "process": {
+        "phase_file": "J:\\VClipMk\\temp\\songformer_9f32c8fda8.pid.phase",
+        "wall_seconds": 104.681,
+        "exit_code": 0,
+        "vram_release_global": {
+          "pid": -1,
+          "baseline_used_bytes": 2485923840,
+          "pid_listed_by_nvml": false,
+          "used_after_bytes": 2489163776,
+          "delta_vs_baseline_bytes": 3239936,
+          "tolerance_bytes": 268435456,
+          "released": true,
+          "nvml_available": true,
+          "wait_seconds": 0.002
+        },
+        "cancel": null,
+        "global_vram_before_bytes": 2485923840,
+        "note": "Proces WSL2 nie jest widoczny w NVML hosta per PID; zwolnienie oceniane globalnym VRAM."
+      },
+      "cache_hit": true
+    },
+    "Beat This!": {
+      "load_seconds": 0.4227843999979086,
+      "inference_seconds": 1.0951156000010087,
+      "peak_vram_bytes": 191313920,
+      "device": "cuda",
+      "precision": "model default",
+      "torch_allocated_peak_bytes": 191313920,
+      "torch_reserved_peak_bytes": 285212672,
+      "process": {
+        "label": "Beat This!",
+        "pid": 43808,
+        "exit_code": 0,
+        "wall_seconds": 3.944,
+        "cancel_requested": false,
+        "cancel_to_exit_seconds": null,
+        "killed_after_grace": false,
+        "parent_sampler": {
+          "peak_process_tree_rss_bytes": 1620553728,
+          "peak_global_vram_bytes": 3048157184,
+          "peak_process_vram_nvml_bytes": null,
+          "samples": 32
+        },
+        "child_sampler": {
+          "pid": 41316,
+          "wall_seconds": 3.407808300002216,
+          "peak_process_tree_rss_bytes": 1503059968,
+          "peak_global_vram_bytes": 3048157184,
+          "peak_process_vram_nvml_bytes": null,
+          "samples": 15
+        },
+        "global_vram_before_bytes": 2489163776,
+        "vram_release": {
+          "pid": 43808,
+          "baseline_used_bytes": 2489163776,
+          "pid_listed_by_nvml": false,
+          "used_after_bytes": 2489163776,
+          "delta_vs_baseline_bytes": 0,
+          "tolerance_bytes": 268435456,
+          "released": true,
+          "nvml_available": true,
+          "wait_seconds": 0.002
+        },
+        "worker_log": "logs\\worker_beat_this_ed69ad3131ca.log"
+      },
+      "cache_hit": true
+    },
+    "Music Flamingo": {
+      "cache_hit_track": true,
+      "segments_cached": 11,
+      "segments_skipped_silent": 1,
+      "segments_run": 0
+    },
+    "Qwen": {
+      "model": "qwen3.5:9b-q4_K_M",
+      "runtime": "Ollama (dedykowany serwer VClipMk)",
+      "cache_hits": 13,
+      "wall_seconds": 33.364,
+      "calls": 1
+    },
+    "Qwen_calls": [
+      {
+        "kind": "segment",
+        "segment_id": "S02",
+        "status": "valid",
+        "attempts": [
+          {
+            "temperature": 0.3,
+            "issues": [],
+            "eval_count": 790,
+            "eval_seconds": 7.092525,
+            "prompt_tokens": 1355,
+            "wall_seconds": 13.483,
+            "load_seconds": 5.7638817
+          }
+        ]
+      }
+    ],
+    "total_seconds": 40.83603829999629,
+    "gui_process_ram_at_end_bytes": 862724096,
+    "timeline": [
+      {
+        "t": 0.029,
+        "label": "Dekodowanie audio przez FFmpeg"
+      },
+      {
+        "t": 0.302,
+        "label": "Librosa — cache / DSP całego utworu"
+      },
+      {
+        "t": 0.585,
+        "label": "SongFormer (WSL2) — cache / inferencja"
+      },
+      "... (4 more items omitted in sample)"
+    ]
+  },
+  "warnings": [],
+  "manual_corrections": {
+    "sections": []
+  },
+  "dsp": {
+    "source": "Librosa",
+    "onset_strength": [
+      0.0,
+      0.0,
+      0.0,
+      "... (7087 more items omitted in sample)"
+    ],
+    "silence_regions": [
+      {
+        "start": 162.377,
+        "end": 164.606
+      }
+    ],
+    "fade_out_detected": true
+  },
+  "cut_candidates": {
+    "items": [
+      {
+        "time": 0.07,
+        "kind": "strong_accent",
+        "relative_strength": 0.753,
+        "source": "Librosa onset peak",
+        "segment_id": "S01"
+      },
+      {
+        "time": 0.163,
+        "kind": "strong_accent",
+        "relative_strength": 0.899,
+        "source": "Librosa onset peak",
+        "segment_id": "S01"
+      },
+      {
+        "time": 0.18,
+        "kind": "beat",
+        "relative_strength": 1.0,
+        "source": "Beat This! (siła: obwiednia onset Librosa)",
+        "segment_id": "S01"
+      },
+      "... (836 more items omitted in sample)"
+    ],
+    "counts": {
+      "beat": 384,
+      "downbeat": 134,
+      "strong_accent": 300,
+      "segment_boundary": 11,
+      "dynamic_change": 2,
+      "character_change": 8
+    },
+    "schema": [
+      "time",
+      "kind",
+      "relative_strength",
+      "source",
+      "segment_id"
+    ],
+    "description": "Kandydaci na punkty cięcia przyszłego teledysku. Wykrycie zdarzenia muzycznego, nie decyzja montażowa."
+  }
+}

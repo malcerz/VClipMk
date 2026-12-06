@@ -1,0 +1,188 @@
+{
+  "cancel_music_flamingo": {
+    "baseline_global_vram_mb": 1670.5,
+    "message": "Analiza anulowana przez użytkownika.",
+    "cancel_to_exception_seconds": 1.194,
+    "label_at_cancel": "Music Flamingo — segment S02 (2/11), audio 14.64–29.52 s",
+    "vram_at_cancel_mb": 7851.3,
+    "vram_after_mb": 1628.4,
+    "vram_delta_vs_baseline_mb": -42.1,
+    "process_report": {
+      "label": "Music Flamingo",
+      "pid": 21476,
+      "exit_code": 3,
+      "wall_seconds": 42.284,
+      "cancel_requested": true,
+      "cancel_to_exit_seconds": 1.194,
+      "killed_after_grace": false,
+      "parent_sampler": {
+        "peak_process_tree_rss_bytes": 3286687744,
+        "peak_global_vram_bytes": 8233308160,
+        "peak_process_vram_nvml_bytes": null,
+        "samples": 338
+      },
+      "child_sampler": {
+        "pid": 38584,
+        "peak_process_tree_rss_bytes": 3274129408,
+        "peak_global_vram_bytes": 8233308160,
+        "peak_process_vram_nvml_bytes": null,
+        "samples": 164
+      },
+      "global_vram_before_bytes": 1708703744,
+      "vram_release": {
+        "pid": 21476,
+        "baseline_used_bytes": 1708703744,
+        "pid_listed_by_nvml": false,
+        "used_after_bytes": 1707327488,
+        "delta_vs_baseline_bytes": -1376256,
+        "tolerance_bytes": 268435456,
+        "released": true,
+        "nvml_available": true,
+        "wait_seconds": 0.001
+      },
+      "worker_log": "logs\\worker_music_flamingo_b7938c2b9103.log"
+    },
+    "status": "PASS"
+  },
+  "cancel_songformer_wsl": {
+    "baseline_global_vram_mb": 1628.4,
+    "message": "Analiza anulowana przez użytkownika (SongFormer/WSL2).",
+    "cancel_to_exception_seconds": 2.314,
+    "label_at_cancel": "SongFormer (WSL2) — cache / inferencja",
+    "vram_at_cancel_mb": 4538.7,
+    "vram_after_mb": 1666.8,
+    "vram_delta_vs_baseline_mb": 38.4,
+    "process_report": {
+      "phase_file": "J:\\VClipMk\\temp\\songformer_9b2e23d34d.pid.phase",
+      "wall_seconds": 88.316,
+      "exit_code": 15,
+      "vram_release_global": {
+        "pid": -1,
+        "baseline_used_bytes": 1741844480,
+        "pid_listed_by_nvml": false,
+        "used_after_bytes": 1752788992,
+        "delta_vs_baseline_bytes": 10944512,
+        "tolerance_bytes": 268435456,
+        "released": true,
+        "nvml_available": true,
+        "wait_seconds": 0.002
+      },
+      "cancel": {
+        "phase_at_cancel": "inference",
+        "linux_pid": 551,
+        "linux_process_alive_after_cancel": false,
+        "cancel_seconds": 2.312,
+        "cancelled_after_seconds": 86.002
+      },
+      "global_vram_before_bytes": 1741844480,
+      "note": "Proces WSL2 nie jest widoczny w NVML hosta per PID; zwolnienie oceniane globalnym VRAM."
+    },
+    "status": "PASS"
+  },
+  "cancel_qwen": {
+    "baseline_global_vram_mb": 1666.8,
+    "message": "Analiza anulowana (Qwen przerwany w trakcie generowania).",
+    "cancel_to_exception_seconds": 4.197,
+    "label_at_cancel": "Qwen3.5 9B — tłumaczenie i rekomendacje wizualne (po zwolnieniu GPU przez Music Flamingo)",
+    "vram_at_cancel_mb": 8347.6,
+    "vram_after_mb": 1628.5,
+    "vram_delta_vs_baseline_mb": -38.3,
+    "process_report": {
+      "model": "qwen3.5:9b-q4_K_M",
+      "runtime": "Ollama (dedykowany serwer VClipMk)",
+      "calls": [],
+      "cache_hits": 0,
+      "global_vram_before_bytes": 1747808256,
+      "server": {
+        "started_here": true,
+        "version": "0.40.21",
+        "pid": 51428,
+        "models_dir": "J:\\VClipMk\\models\\ollama"
+      },
+      "cancelled_after_seconds": 36.092,
+      "sampler": {
+        "peak_process_tree_rss_bytes": 1366466560,
+        "peak_global_vram_bytes": 8753139712,
+        "peak_process_vram_nvml_bytes": null,
+        "samples": 70
+      },
+      "loaded_models_before_unload": [],
+      "unloaded": true,
+      "stopped_pids": [
+        38204,
+        3316,
+        45388,
+        51428
+      ],
+      "vram_release": {
+        "pid": 51428,
+        "baseline_used_bytes": 1747808256,
+        "pid_listed_by_nvml": false,
+        "used_after_bytes": 1707655168,
+        "delta_vs_baseline_bytes": -40153088,
+        "tolerance_bytes": 268435456,
+        "released": true,
+        "nvml_available": true,
+        "wait_seconds": 0.002
+      },
+      "wall_seconds": 40.104
+    },
+    "status": "PASS"
+  },
+  "precision": [
+    {
+      "precision": "auto",
+      "status": "success",
+      "answers": {
+        "genre": "The primary genre is Hardcore Punk / Crossover Thrash.",
+        "summary": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory, blending relentless speed with brief melodic hooks."
+      },
+      "load_seconds": 23.3,
+      "inference_seconds": 5.5,
+      "process_wall_seconds": 37.015,
+      "torch_allocated_peak_mb": 6511.2,
+      "torch_reserved_peak_mb": 6794.0,
+      "global_vram_peak_mb": 8674.3,
+      "process_rss_peak_mb": 3133.4,
+      "vram_released": true,
+      "pid_listed_after_exit": false,
+      "wall_seconds": 37.0
+    },
+    {
+      "precision": "8-bit",
+      "status": "success",
+      "answers": {
+        "genre": "The track is primarily Punk Rock / Hardcore Punk.",
+        "summary": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory, blending relentless speed with melodic chord work."
+      },
+      "load_seconds": 17.4,
+      "inference_seconds": 9.7,
+      "process_wall_seconds": 34.113,
+      "torch_allocated_peak_mb": 10162.0,
+      "torch_reserved_peak_mb": 10736.0,
+      "global_vram_peak_mb": 12626.2,
+      "process_rss_peak_mb": 3077.4,
+      "vram_released": true,
+      "pid_listed_after_exit": false,
+      "wall_seconds": 34.1
+    },
+    {
+      "precision": "bf16",
+      "status": "success",
+      "answers": {
+        "genre": "The primary genre is Hardcore Punk / Crossover Thrash, with elements of Polish Punk Rock.",
+        "summary": "This track is a high‑energy Hardcore Punk piece that leans into Melodic Hardcore territory while borrowing the speed and aggression of Thrash Metal."
+      },
+      "load_seconds": 10.2,
+      "inference_seconds": 21.4,
+      "process_wall_seconds": 38.318,
+      "torch_allocated_peak_mb": 13841.9,
+      "torch_reserved_peak_mb": 14102.0,
+      "global_vram_peak_mb": 15975.9,
+      "process_rss_peak_mb": 5346.5,
+      "vram_released": true,
+      "pid_listed_after_exit": false,
+      "wall_seconds": 38.3
+    }
+  ]
+}

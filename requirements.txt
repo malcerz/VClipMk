@@ -13,3 +13,5 @@ einops
 rotary-embedding-torch
 beat-this
 bitsandbytes
+nvidia-ml-py
+soundcard

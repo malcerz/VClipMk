@@ -1,0 +1,95 @@
+{
+  "decoder": {
+    "beat_this_loader_sample_rate": 44100,
+    "ffmpeg_vs_beat_this_offset_ms": 0.0,
+    "correlation": 1.0,
+    "lengths_seconds": [
+      164.627,
+      164.627
+    ],
+    "interpretation": "dodatni = ścieżka FFmpeg opóźniona względem timeline Beat This!"
+  },
+  "pcm": {
+    "metronome": {
+      "wav": "metronome-4fea2c9ef8de.wav",
+      "events": 384,
+      "checked": 384,
+      "max_abs_error_samples": 0,
+      "mean_abs_error_samples": 0.0,
+      "sample_rate": 44100
+    },
+    "beats": {
+      "wav": "beats-4aa77ec55875.wav",
+      "events": 384,
+      "checked": 384,
+      "max_abs_error_samples": 0,
+      "mean_abs_error_samples": 0.0,
+      "sample_rate": 44100
+    },
+    "downbeats": {
+      "wav": "downbeats-8c4889d8fc47.wav",
+      "events": 134,
+      "checked": 134,
+      "max_abs_error_samples": 0,
+      "mean_abs_error_samples": 0.0,
+      "sample_rate": 44100
+    },
+    "accents": {
+      "wav": "accents-6fa3e25511d0.wav",
+      "events": 300,
+      "checked": 300,
+      "max_abs_error_samples": 0,
+      "mean_abs_error_samples": 0.0,
+      "sample_rate": 44100
+    }
+  },
+  "playback_loopback": {
+    "loopback_device": "LG ULTRAFINE (NVIDIA High Definition Audio)",
+    "sample_rate": 48000,
+    "played_from_seconds": 30.0,
+    "recorded_seconds": 9.5,
+    "music_alignment_correlation": 0.835,
+    "click_alignment_correlation": 0.27,
+    "click_minus_music_offset_ms_global_xcorr": 0.0,
+    "per_click_offset_ms": {
+      "clicks_detected": 22,
+      "median": 0.0,
+      "mean_abs": 1.528,
+      "max_abs": 15.0,
+      "values": [
+        12.917,
+        0.0,
+        0.042,
+        -0.021,
+        0.083,
+        0.0,
+        0.042,
+        -0.042,
+        0.0,
+        0.042,
+        0.0,
+        -0.062,
+        0.0,
+        0.104,
+        0.021,
+        0.0,
+        -0.021,
+        0.0,
+        -0.042,
+        4.583,
+        -15.0,
+        0.604
+      ]
+    },
+    "recording_start_in_file_seconds": 29.6124,
+    "player_volume": 0.3,
+    "player_position_samples": 380,
+    "position_rate_vs_wall_clock": 1.00044,
+    "audible_minus_player_position_ms_median": 42.9,
+    "audible_minus_player_position_ms_p05_p95": [
+      -5.7,
+      92.5
+    ],
+    "note": "Wartość opisuje opóźnienie kursora GUI względem słyszalnego dźwięku (bufor urządzenia + ziarnistość positionChanged); nie wpływa na zgodność klików z muzyką, bo są w tym samym strumieniu PCM."
+  }
+}
