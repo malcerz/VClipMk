@@ -1,0 +1,518 @@
+{
+ "label": "p2_sync_fresh_gui",
+ "started": "2026-12-06 16:12:35",
+ "seconds": 298.6,
+ "events": 2047,
+ "overflows": 0,
+ "classes": {
+  "noise": 2045,
+  "unclassified": 2
+ },
+ "groups": [
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\MSI\\MSI Center\\Log\\CC_Engine",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 474,
+    "added": 217,
+    "removed": 216,
+    "renamed_from": 14,
+    "renamed_to": 14
+   },
+   "count": 935
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 230,
+    "added": 22,
+    "removed": 22,
+    "renamed_from": 20,
+    "renamed_to": 20
+   },
+   "count": 314
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 190,
+    "added": 27,
+    "removed": 25,
+    "renamed_from": 19,
+    "renamed_to": 19
+   },
+   "count": 280
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\History",
+   "actions": {
+    "modified": 75,
+    "removed": 25,
+    "added": 25
+   },
+   "count": 125
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 101
+   },
+   "count": 101
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 64
+   },
+   "count": 64
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+   "actions": {
+    "modified": 22,
+    "added": 6,
+    "removed": 4,
+    "renamed_from": 5,
+    "renamed_to": 5
+   },
+   "count": 42
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA Corporation",
+   "actions": {
+    "modified": 16,
+    "added": 4,
+    "removed": 4,
+    "renamed_from": 4,
+    "renamed_to": 4
+   },
+   "count": 32
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\ReadyFor",
+   "actions": {
+    "modified": 22,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 30
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TASKLIST.EXE-F58BCF08.pf",
+   "actions": {
+    "modified": 18
+   },
+   "count": 18
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\cache\\model-catalog",
+   "actions": {
+    "added": 1,
+    "modified": 3,
+    "removed": 1,
+    "renamed_from": 1,
+    "renamed_to": 1
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DATE.EXE-E704ED44.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\AWK.EXE-76871DD5.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\nvtopps\\nvtopps.db3-journal",
+   "actions": {
+    "added": 1,
+    "modified": 3,
+    "removed": 1
+   },
+   "count": 5
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\models_cache.json",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TIMEOUT.EXE-37517719.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT.EXE-DA7EFDD1.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Support\\MPLog-20261106-152332.log",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.chk",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\com.adobe.crashreporter",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\MOUSOCOREWORKER.EXE-3EF8346A.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-9A28EB78.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-FE109B5E.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GREP.EXE-DEE64834.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SLEEP.EXE-96C701B3.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FIND.EXE-2846A9D3.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Hyper-V-VmSwitch-Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA45.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA3D.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SED.EXE-DF1B1FA2.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CAT.EXE-6EB40FAE.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WC.EXE-277A1F68.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\POWERSHELL.EXE-CA1AE517.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHCP.COM-2CF9B15C.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-A8E85271.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT-REMOTE-HTTPS.EXE-C1AFB266.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DU.EXE-FC02D53B.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\setupact.log",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic\\waasmedic.20261206_151234_646.etl",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.jfm",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Windows PowerShell.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Storage-Storport%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-StateRepository%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Kernel-Cache%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Known Folders API Service.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Security-LessPrivilegedAppContainer%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-PowerShell%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\nvtopps",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\nvtopps\\nvtopps.db3",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {
+  "C:\\Program Files (x86)\\MSI\\MSI Center\\Log\\CC_Engine": [
+   {
+    "t": 294.41,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\MSI\\MSI Center\\Log\\CC_Engine\\CC_Engine_2026_12_05.txt"
+   },
+   {
+    "t": 296.42,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\MSI\\MSI Center\\Log\\CC_Engine\\CC_Engine_2026_12_05.txt"
+   }
+  ]
+ },
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\run_lyrics_gui_checks.py J:\\VClipMk\\temp\\p3_0\\regression\\Rxbyn_-_Bad_Side.mp3 J:\\VClipMk\\datasets\\jamendolyrics\\lyrics\\Rxbyn_-_Bad_Side.txt --out temp\\p3_0\\regression\\p2_gui --analysis J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_24090af9\\analysis.json --fresh",
+ "exit_code": 0,
+ "write_guard_log": []
+}

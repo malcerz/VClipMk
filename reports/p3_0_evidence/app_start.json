@@ -1,0 +1,220 @@
+{
+ "label": "app_start",
+ "started": "2026-12-06 15:53:04",
+ "seconds": 35.8,
+ "events": 127,
+ "overflows": 0,
+ "classes": {
+  "noise": 127
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 35,
+    "added": 4,
+    "removed": 4,
+    "renamed_from": 4,
+    "renamed_to": 4
+   },
+   "count": 51
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA Corporation",
+   "actions": {
+    "modified": 8,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 16
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local",
+   "actions": {
+    "removed": 1,
+    "modified": 3,
+    "renamed_from": 1,
+    "renamed_to": 1,
+    "added": 1
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\Tasks\\Microsoft\\Windows",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA3D.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\StateRepository-Deployment.srd-shm",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\apppatch\\MergeSdbFiles\\01DA54B25CE0D000.sysmain.sdb",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\apppatch\\MergeSdbFiles\\01DA54B25CE0D000.msimain.sdb",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\AggregatorStorage\\MissionControlAggregator$",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SDBINST.EXE-49E8B208.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-852EC587.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA45.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Support\\MPLog-20261106-152332.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\EventStore.db-wal",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-AppXDeploymentServer%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-GroupPolicy%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Diagnosis-PCW%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic\\waasmedic.20261206_145238_422.etl",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Application.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\p3_0_component_checks.py app_start",
+ "exit_code": 0,
+ "write_guard_log": []
+}

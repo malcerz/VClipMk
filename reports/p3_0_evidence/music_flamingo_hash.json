@@ -1,0 +1,15 @@
+{
+ "home_shared_blob": {
+  "path": "J:\\VClipMk\\cache\\huggingface\\blobs\\cc\\cc233b058ea08d15e4f2e269e3d69e33cfa75f667f676a99c2ee7fc67a092ebe",
+  "size": 16534531504,
+  "sha256": "4da26452d3978503fb064023a69f7867a1f235a2a5a89d3d9146ebf2e04eb15b",
+  "ino": 1407374884795529
+ },
+ "hub_snapshot": {
+  "path": "J:\\VClipMk\\cache\\huggingface\\hub\\models--nvidia--music-flamingo-2601-hf\\snapshots\\6b5be086d52f65a1e204cb0faf70bf54e2741ecd\\model.safetensors",
+  "size": 16534531504,
+  "sha256": "4da26452d3978503fb064023a69f7867a1f235a2a5a89d3d9146ebf2e04eb15b",
+  "ino": 1407374884795462
+ },
+ "hub_shared_blob_ino": 1407374884795462
+}

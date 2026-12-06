@@ -1,0 +1,68 @@
+{
+ "label": "p2_units",
+ "started": "2026-12-06 16:17:58",
+ "seconds": 3.4,
+ "events": 57,
+ "overflows": 0,
+ "classes": {
+  "noise": 57
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 33,
+    "added": 4,
+    "removed": 4,
+    "renamed_from": 4,
+    "renamed_to": 4
+   },
+   "count": 49
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.chk",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.jfm",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\test_lyrics_units.py",
+ "exit_code": 0,
+ "write_guard_log": []
+}

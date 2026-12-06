@@ -1,0 +1,316 @@
+{
+ "label": "qwen",
+ "started": "2026-12-06 15:53:39",
+ "seconds": 125.8,
+ "events": 512,
+ "overflows": 0,
+ "classes": {
+  "noise": 512
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 121,
+    "added": 52,
+    "removed": 52,
+    "renamed_from": 6,
+    "renamed_to": 6
+   },
+   "count": 237
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 68,
+    "added": 10,
+    "removed": 10,
+    "renamed_from": 6,
+    "renamed_to": 6
+   },
+   "count": 100
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 68,
+    "added": 4,
+    "removed": 4,
+    "renamed_from": 4,
+    "renamed_to": 4
+   },
+   "count": 84
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 9
+   },
+   "count": 9
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT.EXE-52A8D03B.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\NvTelemetry\\events.dat-wal",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\Microsoft",
+   "actions": {
+    "modified": 7
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT.EXE-DA7EFDD1.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\systemprofile\\AppData",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\ShadowPlay\\CaptureCore.log",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\com.adobe.crashreporter",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\LLAMA-SERVER.EXE-A903F5E8.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\OLLAMA.EXE-BD6B899E.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\AggregatorStorage\\UpdateReboot$",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT-REMOTE-HTTPS.EXE-C1AFB266.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TR.EXE-1928B97C.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\models_cache.json",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\MICROSOFTEDGEUPDATE.EXE-7A595326.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\AggregatorStorage\\AdoptionHeartbeat$",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\EventStore.db-wal",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-PushNotification-Platform%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\BBI.LOG2",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-UniversalTelemetryClient%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-AppXDeploymentServer%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-StateRepository%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-AppxPackaging%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Windows Defender%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Known Folders API Service.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\EdgeUpdate\\Log\\MicrosoftEdgeUpdate.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Security-LessPrivilegedAppContainer%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\p3_0_component_checks.py qwen",
+ "exit_code": 0,
+ "write_guard_log": []
+}

@@ -1,0 +1,1716 @@
+{
+ "label": "p1_full_gui",
+ "started": "2026-12-06 15:56:26",
+ "seconds": 968.4,
+ "events": 4666,
+ "overflows": 0,
+ "classes": {
+  "noise": 4591,
+  "unclassified": 50,
+  "suspect": 25
+ },
+ "groups": [
+  {
+   "class": "suspect",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Temp",
+   "actions": {
+    "added": 2,
+    "modified": 21,
+    "removed": 2
+   },
+   "count": 25
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log",
+   "actions": {
+    "modified": 14
+   },
+   "count": 14
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl",
+   "actions": {
+    "modified": 11
+   },
+   "count": 11
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater",
+   "actions": {
+    "modified": 5
+   },
+   "count": 5
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp",
+   "actions": {
+    "added": 1,
+    "removed": 2,
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 5
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp",
+   "actions": {
+    "added": 1,
+    "modified": 2,
+    "renamed_from": 1
+   },
+   "count": 4
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json",
+   "actions": {
+    "renamed_from": 1,
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 3
+  },
+  {
+   "class": "unclassified",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Temp",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "unclassified",
+   "dir": "C:\\Users\\Public",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 944,
+    "added": 374,
+    "removed": 376,
+    "renamed_from": 47,
+    "renamed_to": 47
+   },
+   "count": 1788
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "added": 67,
+    "modified": 697,
+    "removed": 67,
+    "renamed_from": 64,
+    "renamed_to": 64
+   },
+   "count": 959
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 531,
+    "added": 65,
+    "removed": 67,
+    "renamed_from": 47,
+    "renamed_to": 47
+   },
+   "count": 757
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 113
+   },
+   "count": 113
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA Corporation",
+   "actions": {
+    "modified": 53,
+    "added": 12,
+    "removed": 12,
+    "renamed_from": 12,
+    "renamed_to": 12
+   },
+   "count": 101
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 63
+   },
+   "count": 63
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Perplexity",
+   "actions": {
+    "modified": 39,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 47
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore\\store.db-journal",
+   "actions": {
+    "added": 10,
+    "modified": 24,
+    "removed": 10
+   },
+   "count": 44
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUtmp.log",
+   "actions": {
+    "modified": 18,
+    "renamed_from": 12,
+    "renamed_to": 5,
+    "added": 7
+   },
+   "count": 42
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+   "actions": {
+    "modified": 29,
+    "removed": 3,
+    "added": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 38
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru",
+   "actions": {
+    "modified": 35
+   },
+   "count": 35
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local",
+   "actions": {
+    "modified": 19,
+    "added": 8,
+    "removed": 7
+   },
+   "count": 34
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.log",
+   "actions": {
+    "modified": 4,
+    "renamed_from": 12,
+    "renamed_to": 12
+   },
+   "count": 28
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\ReadyFor",
+   "actions": {
+    "modified": 28
+   },
+   "count": 28
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\Tasks\\Microsoft\\Windows",
+   "actions": {
+    "modified": 24
+   },
+   "count": 24
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\Packages",
+   "actions": {
+    "modified": 21
+   },
+   "count": 21
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\AggregatorStorage\\Triggers",
+   "actions": {
+    "removed": 6,
+    "modified": 9,
+    "added": 6
+   },
+   "count": 21
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\NvTelemetry\\events.dat-wal",
+   "actions": {
+    "modified": 16
+   },
+   "count": 16
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\com.adobe.crashreporter",
+   "actions": {
+    "modified": 15
+   },
+   "count": 15
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.chk",
+   "actions": {
+    "modified": 14
+   },
+   "count": 14
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\BASH.EXE-0E4A06BC.pf",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore\\store.db",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TAIL.EXE-7CBF5018.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA3D.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CMD.EXE-0BD30981.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-A8E85271.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\UPDATER.EXE-975C1AB5.pf",
+   "actions": {
+    "modified": 8
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFPROBE.EXE-D0998E1C.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFPROBE.EXE-8953C652.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\HEAD.EXE-AAC251C0.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\BASH.EXE-589E2166.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFMPEG.EXE-ED04D601.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFMPEG.EXE-67D30B27.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA45.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\models_cache.json",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\StateRepository-Deployment.srd-shm",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-2559C63C.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\UPDATER.EXE-F74EB7B8.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\StateRepository-Deployment.srd-wal",
+   "actions": {
+    "modified": 5
+   },
+   "count": 5
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GREP.EXE-DEE64834.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TR.EXE-1928B97C.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.jfm",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Hyper-V-Worker-Admin.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WMIPRVSE.EXE-E8B8DD29.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Hyper-V-Compute-Operational.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Hyper-V-Hypervisor-Operational.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-VHDMP-Operational.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Host-Network-Service-Operational.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Host-Network-Service-Admin.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Windows Firewall With Advanced Security%4Firewall.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-StateRepository%4Operational.evtx",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-852EC587.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\RUNTIMEBROKER.EXE-2C5A250C.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT.EXE-52A8D03B.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT.EXE-DA7EFDD1.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DATE.EXE-E704ED44.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\LS.EXE-00EAEA19.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\LLAMA-SERVER.EXE-A903F5E8.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\OLLAMA.EXE-BD6B899E.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\ShadowPlay\\CaptureCore.log",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TIMEOUT.EXE-37517719.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-AppxPackaging%4Operational.evtx",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11648.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1,
+    "renamed_from": 1
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11649.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1,
+    "renamed_from": 1
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CAT.EXE-6EB40FAE.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WSL.EXE-1B26B53B.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WSL.EXE-56DBE6B7.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\VMWP.EXE-956F1D87.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DLLHOST.EXE-15786782.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DLLHOST.EXE-21D25A03.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WSLRELAY.EXE-5D59E070.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\WSLHOST.EXE-106C1545.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-DxgKrnl-Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Diagnosis-PCW%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\System.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-WMI-Activity%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Kernel-EventTracing%4Admin.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-TerminalServices-RDPClient%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\DRIVERS",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\POWERSHELL.EXE-CA1AE517.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHCP.COM-2CF9B15C.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Known Folders API Service.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Security-LessPrivilegedAppContainer%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Temp\\APPX.6_36d8d8vx670uvce7unakxmh.tmp",
+   "actions": {
+    "added": 1,
+    "removed": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Temp\\APPX.kfps0t0q5_o4da0i7y1rxw9jg.tmp",
+   "actions": {
+    "added": 1,
+    "removed": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Temp\\APPX.9ftd4zeubrjg6sfkawgdyxyjg.tmp",
+   "actions": {
+    "added": 1,
+    "removed": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\StateRepository-Machine.srd-wal",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DLLHOST.EXE-6F625E57.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-EBBF67E6.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\RUNTIMEBROKER.EXE-B2BB82C3.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-SMBClient%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-SmbClient%4Connectivity.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\UPDATE.EXE-8CE1D396.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\DownloadedSettings\\TELEMETRY.ASM-WINDOWSSQ.json.new",
+   "actions": {
+    "added": 1,
+    "removed": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\DownloadedSettings\\telemetry.ASM-WindowsDefault.json.new",
+   "actions": {
+    "added": 1,
+    "removed": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-3CF81F86.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\BACKGROUNDTASKHOST.EXE-CAD1DF16.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-GroupPolicy%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Ntfs%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GIT-REMOTE-HTTPS.EXE-C1AFB266.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Storage-Storport%4Operational.evtx",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic\\waasmedic.20261206_150711_026.etl",
+   "actions": {
+    "added": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\MOUSOCOREWORKER.EXE-3EF8346A.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\MICROSOFTEDGEUPDATE.EXE-7A595326.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-9A28EB78.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SED.EXE-DF1B1FA2.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TWINKLE TRAY.EXE-2C4B14D9.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\AUDIODG.EXE-AB22E9A6.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164A.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164B.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164C.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164D.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164E.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU1164F.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11650.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11651.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11652.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11653.log",
+   "actions": {
+    "renamed_to": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Application.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-PushNotification-Platform%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-UniversalTelemetryClient%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\claude-cli-nodejs",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Windows Defender%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11645.log",
+   "actions": {
+    "renamed_from": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Temp",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\BBI.LOG1",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\AnthropicClaude",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Windows PowerShell.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-PowerShell%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\StateRepository-Deployment.srd",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Diagnosis\\EventStore.db-wal",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\EdgeUpdate\\Log\\MicrosoftEdgeUpdate.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Support\\MPLog-20261106-152332.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\BBI.LOG2",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Kernel-Cache%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11646.log",
+   "actions": {
+    "renamed_from": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU11647.log",
+   "actions": {
+    "renamed_from": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic\\waasmedic.20261206_151234_646.etl",
+   "actions": {
+    "added": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {
+  "%USERPROFILE%\\AppData\\Local\\Temp": [
+   {
+    "t": 36.62,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp"
+   },
+   {
+    "t": 36.62,
+    "action": "added",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C"
+   },
+   {
+    "t": 37.7,
+    "action": "added",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.7,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.7,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.71,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.77,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 37.78,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 414.65,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 414.65,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 414.65,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 414.65,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 414.65,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 415.28,
+    "action": "removed",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C\\swap.vhdx"
+   },
+   {
+    "t": 415.28,
+    "action": "removed",
+    "path": "%USERPROFILE%\\AppData\\Local\\Temp\\8B4BA77E-F592-409A-80B5-978262EDA63C"
+   }
+  ],
+  "C:\\Users\\Public": [
+   {
+    "t": 39.05,
+    "action": "modified",
+    "path": "C:\\Users\\Public"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log": [
+   {
+    "t": 654.31,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 654.37,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 654.39,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 654.46,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 654.48,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 660.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 660.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 660.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater.log"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl": [
+   {
+    "t": 654.31,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 654.37,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 654.39,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 654.47,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 654.48,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 660.28,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 660.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 670.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 670.29,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\updater_history.jsonl"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad": [
+   {
+    "t": 654.33,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   },
+   {
+    "t": 654.33,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   },
+   {
+    "t": 654.4,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   },
+   {
+    "t": 654.4,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   },
+   {
+    "t": 654.49,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   },
+   {
+    "t": 654.49,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\159.0.8140.0\\Crashpad\\settings.dat"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp": [
+   {
+    "t": 664.55,
+    "action": "added",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp"
+   },
+   {
+    "t": 664.55,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp"
+   },
+   {
+    "t": 664.56,
+    "action": "renamed_from",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json3e65217b-bc21-497f-bf80-b7f62937f285.tmp"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater": [
+   {
+    "t": 664.55,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater"
+   },
+   {
+    "t": 670.3,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp": [
+   {
+    "t": 664.55,
+    "action": "added",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp"
+   },
+   {
+    "t": 664.55,
+    "action": "removed",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp"
+   },
+   {
+    "t": 664.56,
+    "action": "renamed_to",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp"
+   },
+   {
+    "t": 664.56,
+    "action": "removed",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\366b178a-75df-4bb2-9811-86c5c490d50c.tmp"
+   }
+  ],
+  "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json": [
+   {
+    "t": 664.56,
+    "action": "renamed_from",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json"
+   },
+   {
+    "t": 664.56,
+    "action": "renamed_to",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json"
+   },
+   {
+    "t": 664.56,
+    "action": "modified",
+    "path": "C:\\Program Files (x86)\\Google\\GoogleUpdater\\prefs.json"
+   }
+  ]
+ },
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\run_gui_checks.py J:\\VClipMk\\temp\\p3_0\\regression\\Rxbyn_-_Bad_Side.mp3 --out temp\\p3_0\\regression\\p1_gui",
+ "exit_code": 0,
+ "write_guard_log": []
+}

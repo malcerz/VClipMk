@@ -1,0 +1,238 @@
+{
+ "label": "baseline_idle_end",
+ "started": "2026-12-06 16:18:02",
+ "seconds": 180.0,
+ "events": 1025,
+ "overflows": 0,
+ "classes": {
+  "noise": 1025
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 307,
+    "added": 152,
+    "removed": 152,
+    "renamed_from": 11,
+    "renamed_to": 11
+   },
+   "count": 633
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 148,
+    "added": 15,
+    "removed": 14,
+    "renamed_from": 12,
+    "renamed_to": 12
+   },
+   "count": 201
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 68,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 76
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 60
+   },
+   "count": 60
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA Corporation",
+   "actions": {
+    "modified": 8,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 16
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA3D.pf",
+   "actions": {
+    "modified": 4
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\com.adobe.crashreporter",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\HEAD.EXE-AAC251C0.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\BASH.EXE-589E2166.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\CHROME.EXE-AED7BA45.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Realtek.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Audio%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Kernel-PnP%4Device Management.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Known Folders API Service.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-GroupPolicy%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Security-LessPrivilegedAppContainer%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\config\\DRIVERS",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Crypto-NCrypt%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Windows PowerShell.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-Storage-Storport%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\winevt\\Logs\\Microsoft-Windows-PowerShell%4Operational.evtx",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "write_guard_log": []
+}

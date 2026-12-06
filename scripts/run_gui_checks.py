@@ -197,7 +197,7 @@ def main():
     w.manual_sections()
     wait(800)
     nsegs = w.segments()
-    folder = a.audio.parent / (a.audio.stem + "_analysis")
+    folder = w.analysis_folder()  # P3.0: projects/<stem>_<sha8> inside J:\VClipMk
     exported = json.loads((folder / "analysis.json").read_text(encoding="utf-8"))
     bnd = [c for c in w.result["cut_candidates"]["items"] if c["kind"] == "segment_boundary"]
     check("Edycja granic: przeliczenie segmentów, unieważnienie opisów zmienionych segmentów, eksport",

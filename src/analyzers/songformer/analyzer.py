@@ -7,6 +7,7 @@ from pathlib import Path
 
 import soundfile as sf
 
+from src import paths
 from src.audio.io import decode_audio
 from src.gpu.monitor import global_vram, wait_vram_release
 
@@ -17,7 +18,7 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
 def _wsl(cmd, **kw):
-    return subprocess.run(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', cmd], capture_output=True, text=True,
+    return subprocess.run(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + cmd], capture_output=True, text=True,
                           encoding='utf-8', errors='replace', creationflags=NO_WINDOW, **kw)
 
 
@@ -45,7 +46,8 @@ def analyze(audio, cancelled=lambda: False, report=None):
             '/mnt/j/VClipMk/temp/' + pidfile.name]
     baseline = global_vram()
     started = time.perf_counter()
-    proc = subprocess.Popen(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', ' '.join(map(shlex.quote, args))],
+    # P3.0: every Linux cache / temp / pip / CUDA / matplotlib path points to /mnt/j/VClipMk
+    proc = subprocess.Popen(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + ' '.join(map(shlex.quote, args))],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
                             errors='replace', creationflags=NO_WINDOW)
     cancel_info = None

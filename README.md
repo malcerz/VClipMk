@@ -1,13 +1,23 @@
-# VClipMk 0.2.0
+# VClipMk 0.2.1
 
 Lokalna aplikacja desktopowa do analizy muzyki pod kątem montażu teledysku. P1 (analiza muzyki): DSP (Librosa), Beat This!, SongFormer (WSL2), NVIDIA Music Flamingo 2601 (opis całego utworu i szczegółowa analiza segmentów), weryfikacja rytmu, kandydaci cięć, Qwen3.5 9B (polskie tłumaczenie i osobne sugestie wizualne) oraz ograniczenia produkcyjne dla przyszłego modułu scenariusza. P2 (0.2.0): synchronizacja tekstu piosenki z nagraniem (Demucs, faster-whisper + WhisperX, stable-ts). Nie generuje scenariusza, obrazów ani wideo.
 
+## Przechowywanie danych — tylko J:\VClipMk (P3.0)
+
+Wszystkie dane VClipMk są wyłącznie w `J:\VClipMk\`: modele (`models\`), cache Hugging Face / Torch / CUDA / pip / NLTK / matplotlib (`cache\`), środowiska (`.venv310`, `environments\`), pliki tymczasowe (`temp\`), logi (`logs\`), raporty (`reports\`), zbiory testowe (`datasets\`) i wyniki (`projects\<nazwa>_<sha8>\`). Komponenty VClipMk nie zapisują na C:; jedyne wyjątki to mechanizmy systemu (tymczasowy `swap.vhdx` maszyny WSL2 w `%TEMP%`, Prefetch, cache shaderów sterownika) — opis w raporcie P3.0.
+
+- `src/paths.py` ustawia zmienne zapisu (HF, Torch, Ollama, pip, Conda, TEMP/TMP/TMPDIR, XDG, CUDA, Triton, TorchInductor, pycache, matplotlib, numba, NLTK…) tylko dla procesów VClipMk i ich procesów potomnych, nigdy globalnie. Procesy WSL2 dostają odpowiedniki `/mnt/j/VClipMk/…`.
+- Strażnik zapisu (Python audit hook) przerywa każdy zapis poza `J:\VClipMk` błędem `ProjectWriteViolation` i loguje go w `logs\write_guard.log`. `VClipMk.bat` i skrypty instalacyjne sprawdzają lokalizację, zanim cokolwiek uruchomią lub zainstalują. `pip` działa tylko w venv (`PIP_REQUIRE_VIRTUALENV=1`).
+- Dedykowany serwer Ollama dostaje `OLLAMA_MODELS` i własny katalog domowy w `cache\ollama_home`, więc nie zapisuje w `%USERPROFILE%\.ollama`.
+- Weryfikacja: `scripts\monitor_c_writes.py` rejestruje każdą zmianę na C: podczas uruchomienia polecenia i porównuje ją z oknem bazowym. Wynik: `reports/RAPORT_P3_0_DRIVE_C_CLEANUP.md`.
+- Zasady dla agentów: `AGENTS.md`, `.github/copilot-instructions.md`.
+
 ## Uruchomienie
 
-1. Uruchom `setup.ps1` w PowerShell. Projekt tworzy `.venv310` na J: z systemowego Python 3.10.11. Wymaga FFmpeg w PATH.
+1. Uruchom `setup.ps1` w PowerShell. Projekt tworzy `.venv310` w `J:\VClipMk` z istniejącego Python 3.10.11 (`C:\Python`, używany tylko do odczytu). Pip cache i pliki tymczasowe trafiają do `J:\VClipMk`. Wymaga FFmpeg w PATH.
 2. Uruchom `VClipMk.bat`.
 
-Wybierz plik MP3/WAV/FLAC/M4A/OGG, tryb analizy, kliknij Analizuj. Eksporty trafiają do sąsiedniego folderu `<nazwa>_analysis` (`analysis.json`, `analysis.md`, `benchmark.json`, `beats.csv`, `sections.csv`, `cut_candidates.csv`).
+Wybierz plik MP3/WAV/FLAC/M4A/OGG, tryb analizy, kliknij Analizuj. Eksporty trafiają do folderu projektu `J:\VClipMk\projects\<nazwa>_<sha8>\` (`analysis.json`, `analysis.md`, `benchmark.json`, `beats.csv`, `sections.csv`, `cut_candidates.csv`).
 
 Synchronizacja tekstu (zakładka „Tekst piosenki”) wymaga osobnego środowiska: `powershell -ExecutionPolicy Bypass -File scripts\setup_lyrics_env.ps1` (tworzy `environments\lyrics`: torch 2.8 cu128, WhisperX 3.8.6, faster-whisper 1.2.1, stable-ts 2.19.1, Demucs 4.1; środowisko P1 `.venv310` pozostaje bez zmian). Modele pobierają się przy pierwszym użyciu do `cache\` i `models\whisper` projektu.
 
@@ -35,7 +45,7 @@ VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `
 - Wykrywane: brakujące i dodatkowe słowa, niezapisane powtórzenia refrenu, partie instrumentalne (energia wokalu po separacji), halucynacje w ciszy, krzyk/mowa (heurystyki), przeciągnięte sylaby, rozbieżność metod, fragmenty z niepewną detekcją rytmu (P1).
 - Powiązania z P1 (`analysis.json`): segmenty, najbliższy beat/downbeat (bez przyciągania czasów do beatów), ostrzeżenia rytmu.
 - GUI: fala oryginału i wokalu, beaty, segmenty SongFormer, linie na osi czasu (przeciąganie początku/końca), tabela, odtwarzanie i zapętlanie linii, start/koniec z pozycji odtwarzacza, przesunięcie globalne, historia poprawek z cofaniem, „Ponów zaznaczony fragment” (tylko okno jednej linii). Odsłuch: oryginał, sam wokal, same instrumenty, muzyka z metronomem — przełączanie zachowuje pozycję; tryb karaoke z podświetleniem linii i słowa.
-- Wyniki: `<nazwa>_analysis/lyrics/lyrics_alignment.{json,lrc,srt,csv}`; czasy w sekundach od początku oryginalnego audio. Oryginalny plik audio nie jest modyfikowany.
+- Wyniki: `projects/<nazwa>_<sha8>/lyrics/lyrics_alignment.{json,lrc,srt,csv}`; czasy w sekundach od początku oryginalnego audio. Oryginalny plik audio nie jest modyfikowany.
 - Cache `cache/lyrics/<sha>/`: separacja (model), transkrypcja (źródło, precyzja, język), wyrównanie (hash tekstu). Zmiana tekstu nie powtarza separacji ani transkrypcji; korekta linii nie przelicza utworu.
 
 ## Architektura
@@ -49,7 +59,7 @@ VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `
 - Modele P2 (Demucs, faster-whisper, WhisperX, stable-ts) działają sekwencyjnie w procesach roboczych środowiska `environments/lyrics` (`src/workers/lyrics_jobs.py`) z tym samym protokołem, anulowaniem i kontrolą zwolnienia VRAM co P1; podczas synchronizacji system nie usypia się.
 - `analysis.json` (schemat 1.2.0) zawiera `production_constraints`: długość klipu generowanego 4–6 s oddzielnie od długości ujęć w montażu (spokojny 3–8 s, standardowy 2–5 s, dynamiczny 1–3 s), cięcia < 1 s tylko jako akcenty, beaty jako kandydaci (nie wymagania), brak automatycznej rekomendacji stroboskopu; oryginalne sugestie Qwen pozostają bez zmian, a konflikty są oznaczane.
 
-Cache Hugging Face/Torch, modele Ollama i pliki tymczasowe są w katalogu projektu na J:. NVIDIA Music Flamingo jest licencjonowany wyłącznie do użytku niekomercyjnego. Przed zastosowaniem komercyjnym sprawdź licencje każdego modelu i danych.
+Cache, modele, środowiska i pliki tymczasowe są wyłącznie w katalogu projektu na J: (patrz „Przechowywanie danych”). NVIDIA Music Flamingo jest licencjonowany wyłącznie do użytku niekomercyjnego. Przed zastosowaniem komercyjnym sprawdź licencje każdego modelu i danych.
 
 ## Skrypty
 
@@ -61,6 +71,8 @@ Cache Hugging Face/Torch, modele Ollama i pliki tymczasowe są w katalogu projek
 - `scripts/benchmark_lyrics_jamendo.py` – benchmark P2 na JamendoLyrics (adnotacje MIT, utwory CC; pobierz do `datasets/jamendolyrics`).
 - `scripts/test_lyrics_units.py` – testy jednostkowe P2 (bez GPU); `scripts/run_lyrics_gui_checks.py` – test zakładki „Tekst piosenki” offscreen.
 - `scripts/run_technical_checks.py` – CUDA, bitsandbytes, FFmpeg/Librosa, eksporty, GUI, syntetyczne metronomy (`reports/TECHNICAL_CHECKS.json`).
+- `scripts/monitor_c_writes.py run --label X --out temp\monitor -- <polecenie>` / `idle --seconds N` – rejestr zmian na C: (weryfikacja P3.0); `scripts/p3_0_component_checks.py` – scenariusze: start aplikacji, Qwen, pobieranie modelu, pliki tymczasowe, strażnik.
+- `python -m src.pathcheck --check` – kontrola lokalizacji i zmiennych zapisu.
 
 ## Ograniczenia
 

@@ -45,7 +45,7 @@
       "dsp_frames": 3876,
       "key_estimate": "C major",
       "bpm_alternative": 117.45383522727273,
-      "seconds": 9.491
+      "seconds": 7.737
     },
     {
       "name": "MP3/WAV/FLAC/M4A/OGG decode via FFmpeg",
@@ -104,7 +104,7 @@
     {
       "name": "Beat This! final0 pretrained synthetic BPM fixtures",
       "status": "PASS",
-      "model_load_seconds": 0.411,
+      "model_load_seconds": 0.368,
       "fixtures": [
         {
           "target_bpm": 80,
@@ -112,7 +112,7 @@
           "beat_count": 40,
           "downbeat_count": 40,
           "median_abs_beat_error_seconds": 0.004999999999999893,
-          "inference_seconds": 0.718
+          "inference_seconds": 0.641
         },
         {
           "target_bpm": 120,
@@ -120,7 +120,7 @@
           "beat_count": 60,
           "downbeat_count": 60,
           "median_abs_beat_error_seconds": 0.0,
-          "inference_seconds": 0.05
+          "inference_seconds": 0.051
         },
         {
           "target_bpm": 160,
@@ -128,7 +128,7 @@
           "beat_count": 76,
           "downbeat_count": 58,
           "median_abs_beat_error_seconds": 0.005000000000000782,
-          "inference_seconds": 0.072
+          "inference_seconds": 0.049
         }
       ],
       "peak_vram_bytes": 208195072

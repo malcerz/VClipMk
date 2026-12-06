@@ -1,0 +1,147 @@
+{
+ "label": "p1_technical",
+ "started": "2026-12-06 16:17:33",
+ "seconds": 24.5,
+ "events": 187,
+ "overflows": 0,
+ "classes": {
+  "noise": 187
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 46,
+    "added": 18,
+    "removed": 18,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 86
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 31,
+    "added": 4,
+    "removed": 4,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 43
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 13,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 21
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 9
+   },
+   "count": 9
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+   "actions": {
+    "modified": 3,
+    "renamed_from": 1,
+    "renamed_to": 1,
+    "removed": 2
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Local",
+   "actions": {
+    "removed": 1,
+    "modified": 3,
+    "renamed_from": 1,
+    "renamed_to": 1,
+    "added": 1
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DLLHOST.EXE-7D5CE0CA.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FILECOAUTH.EXE-8458DBA2.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFPROBE.EXE-D0998E1C.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\FFPROBE.EXE-8953C652.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-A8E85271.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-3CF81F86.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\run_technical_checks.py",
+ "exit_code": 0,
+ "write_guard_log": []
+}

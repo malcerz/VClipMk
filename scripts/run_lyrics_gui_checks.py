@@ -66,9 +66,10 @@ def main():
     w.resize(1600, 1000)
     w.show()
     audio = Path(a.audio)
-    if a.analysis:  # P1 analysis next to the audio, as the GUI exports it
-        dst = audio.parent / (audio.stem + "_analysis")
-        dst.mkdir(exist_ok=True)
+    if a.analysis:  # P1 analysis in the project folder, as the GUI exports it (P3.0: projects/<stem>_<sha8>)
+        from src.paths import project_dir
+        dst = project_dir(audio)
+        dst.mkdir(parents=True, exist_ok=True)
         if Path(a.analysis).resolve() != (dst / "analysis.json").resolve():
             shutil.copy(a.analysis, dst / "analysis.json")
     if a.fresh:

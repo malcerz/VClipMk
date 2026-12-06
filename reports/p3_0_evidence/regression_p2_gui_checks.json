@@ -1,0 +1,149 @@
+[
+ {
+  "name": "import_txt",
+  "lines": 72,
+  "language": "en",
+  "status": "PASS"
+ },
+ {
+  "name": "cancel_during_sync",
+  "seconds": 15.24,
+  "status": "PASS"
+ },
+ {
+  "name": "sync_completes",
+  "seconds": 165.8,
+  "status": "PASS"
+ },
+ {
+  "name": "table_rows",
+  "rows": 72,
+  "status": "PASS"
+ },
+ {
+  "name": "timeline_regions",
+  "regions": 66,
+  "status": "PASS"
+ },
+ {
+  "name": "auto_export_files",
+  "status": "PASS"
+ },
+ {
+  "name": "p1_linked",
+  "p1": {
+   "analysis_id": "p1-4abbdd4ce47b6216",
+   "schema_version": "1.2.0",
+   "created_at": "2026-12-06T15:11:49.513892+00:00",
+   "audio_sha256_matches": true,
+   "used_fields": [
+    "sections",
+    "segments_detailed",
+    "beats",
+    "downbeats",
+    "strong_accents",
+    "rhythm_verification",
+    "cut_candidates"
+   ]
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "no_vram_leak",
+  "status": "PASS"
+ },
+ {
+  "name": "karaoke_line_and_word",
+  "line": "L002",
+  "status": "PASS"
+ },
+ {
+  "name": "playback_modes_keep_position",
+  "positions": {
+   "vocals": {
+    "before_ms": 9807,
+    "after_ms": 9807,
+    "source": "vocals-0e7d729b210c.wav"
+   },
+   "instruments": {
+    "before_ms": 9807,
+    "after_ms": 9807,
+    "source": "instruments-9f05928d5828.wav"
+   },
+   "metronome": {
+    "before_ms": 9807,
+    "after_ms": 9807,
+    "source": "beats-e428168ce2aa.wav"
+   },
+   "original": {
+    "before_ms": 9807,
+    "after_ms": 9807,
+    "source": "Rxbyn_-_Bad_Side.mp3"
+   }
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "separation_same_length",
+  "original": 3464884,
+  "vocals": 3464884,
+  "status": "PASS"
+ },
+ {
+  "name": "drag_region_manual",
+  "start": 10.057,
+  "status": "PASS"
+ },
+ {
+  "name": "undo_restores",
+  "start": 9.807,
+  "status": "PASS"
+ },
+ {
+  "name": "set_start_at_player",
+  "start": 10.307,
+  "status": "PASS"
+ },
+ {
+  "name": "table_edit_end",
+  "end": 14.26,
+  "status": "PASS"
+ },
+ {
+  "name": "global_offset_exports",
+  "status": "PASS"
+ },
+ {
+  "name": "offset_undo",
+  "status": "PASS"
+ },
+ {
+  "name": "realign_selected_line",
+  "seconds": 30.0,
+  "status": "PASS",
+  "start": 9.008,
+  "previous_start": 9.807
+ },
+ {
+  "name": "realign_does_not_touch_other_lines",
+  "status": "PASS"
+ },
+ {
+  "name": "text_change_reuses_cache",
+  "seconds": 69.8,
+  "stages": {
+   "Demucs": true,
+   "Whisper Large V3 (mix, float16)": true,
+   "WhisperX (mix)": false,
+   "Whisper Large V3 (vocals, float16)": true,
+   "WhisperX (vocals)": false,
+   "stable-ts (vocals, okna A)": false
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "unsung_line_not_synced",
+  "status": "PASS",
+  "start": null
+ }
+]

@@ -1,0 +1,87 @@
+{
+ "label": "guard",
+ "started": "2026-12-06 15:52:56",
+ "seconds": 3.5,
+ "events": 36,
+ "overflows": 0,
+ "classes": {
+  "noise": 36
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 9,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 17
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.chk",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-FE109B5E.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.jfm",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRU.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\p3_0_component_checks.py guard",
+ "exit_code": 0,
+ "write_guard_log": [
+  "2026-12-06 15:52:57\tpid=31208\tenforce\topen\tC:\\Users\\Public\\vclipmk_guard_probe.txt\t\t['-c']",
+  "2026-12-06 15:52:57\tpid=33200\tenforce\topen\tC:\\Users\\Public\\vclipmk_guard_probe.txt\t\t['-c']"
+ ]
+}

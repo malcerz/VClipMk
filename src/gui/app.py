@@ -4,7 +4,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 import pyqtgraph as pg, json, sys, time
 from pathlib import Path
-from src import __version__
+from src import __version__, paths
 from src.audio.io import inspect_audio, SUPPORTED
 from src.audio import metronome
 from src.workers.analysis import AnalysisWorker
@@ -607,7 +607,7 @@ class MainWindow(QMainWindow):
         self.log('Silniki: ' + ', '.join(f"{k}: {STATUS_PL.get(v['status'], v['status'])}" for k, v in r['model_metadata'].items()))
         for wmsg in r['warnings']:
             self.log('Uwaga: ' + wmsg)
-        folder = Path(self.current).parent / (Path(self.current).stem + '_analysis')
+        folder = self.analysis_folder()
         try:
             export(r, folder)
             self.log(f'Automatyczny eksport: {folder}')
@@ -987,7 +987,7 @@ class MainWindow(QMainWindow):
             r['creative_suggestions']['segments'] = new_creative
         r['manual_corrections'] = {'sections': corrections}
         r['cut_candidates'] = cutmod.build(dsp, beat, stats, dsp.get('mel_spectrogram_db'))
-        folder = Path(self.current).parent / (Path(self.current).stem + '_analysis')
+        folder = self.analysis_folder()
         try:
             export(r, folder)
         except Exception as e:
@@ -1186,6 +1186,9 @@ class MainWindow(QMainWindow):
 
     def download_model(self, repo):
         def work():
+            # P3.0: downloads only into the project — verify locations before fetching anything
+            paths.require_env(context='pobieranie modelu')
+            paths.ensure_inside(ROOT / 'cache', 'pobieranie modelu')
             if repo.startswith('beat-this'):
                 import torch
                 torch.hub.load_state_dict_from_url('https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/final0.ckpt',
@@ -1200,7 +1203,10 @@ class MainWindow(QMainWindow):
                     rt.stop()
             else:
                 from huggingface_hub import snapshot_download
-                snapshot_download(repo_id=repo, cache_dir=str(ROOT / 'cache' / 'huggingface'))
+                # SongFormer (WSL worker) reads HF_HOME; transformers models read HF_HUB_CACHE.
+                # Downloading into the wrong one created a second 16.5 GB Music Flamingo copy (removed in P3.0).
+                cache = ROOT / 'cache' / 'huggingface' if repo == 'ASLP-lab/SongFormer' else ROOT / 'cache' / 'huggingface' / 'hub'
+                snapshot_download(repo_id=repo, cache_dir=str(paths.ensure_inside(cache, 'pobieranie modelu')))
             return repo
         job = Job(work)
         job.signals.done.connect(lambda r: (self.log(f'Pobrano: {r}'), self.refresh_models()))
@@ -1229,10 +1235,11 @@ class MainWindow(QMainWindow):
                     rt.stop()
             else:
                 from huggingface_hub import scan_cache_dir
-                info = scan_cache_dir(cache_dir=str(ROOT / 'cache' / 'huggingface'))
-                for item in [x for x in info.repos if x.repo_id == repo]:
-                    if item.revisions:
-                        info.delete_revisions(*[r.commit_hash for r in item.revisions]).execute()
+                for folder in (ROOT / 'cache' / 'huggingface', ROOT / 'cache' / 'huggingface' / 'hub'):
+                    info = scan_cache_dir(cache_dir=str(folder))
+                    for item in [x for x in info.repos if x.repo_id == repo]:
+                        if item.revisions:
+                            info.delete_revisions(*[r.commit_hash for r in item.revisions]).execute()
             self.log('Usunięto: ' + repo)
             self.refresh_models()
         except Exception as e:
@@ -1241,7 +1248,16 @@ class MainWindow(QMainWindow):
     def save_log(self):
         p, _ = QFileDialog.getSaveFileName(self, 'Zapisz log', str(ROOT / 'logs' / 'vclipmk.log'), 'Log (*.log *.txt)')
         if p:
+            try:
+                paths.ensure_inside(p, 'zapis logu')
+            except paths.ProjectWriteViolation as e:
+                QMessageBox.warning(self, 'Zapis poza projektem', str(e))
+                return
             Path(p).write_text(self.log_box.toPlainText(), encoding='utf-8')
+
+    def analysis_folder(self):
+        """Results of the current audio: projects/<stem>_<sha8> inside J:\VClipMk (P3.0)."""
+        return paths.project_dir(self.current)
 
 
 def main():

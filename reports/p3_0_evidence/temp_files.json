@@ -1,0 +1,24 @@
+{
+ "label": "temp_files",
+ "started": "2026-12-06 15:53:00",
+ "seconds": 3.4,
+ "events": 1,
+ "overflows": 0,
+ "classes": {
+  "noise": 1
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "J:\\VClipMk\\.venv310\\Scripts\\python.exe scripts\\p3_0_component_checks.py temp",
+ "exit_code": 0,
+ "write_guard_log": []
+}

@@ -1,0 +1,73 @@
+{
+ "label": "pip_install",
+ "started": "2026-12-06 15:56:10",
+ "seconds": 15.6,
+ "events": 36,
+ "overflows": 0,
+ "classes": {
+  "noise": 36
+ },
+ "groups": [
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\PYTHON.EXE-86CDAA0A.pf",
+   "actions": {
+    "added": 1,
+    "modified": 7
+   },
+   "count": 8
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\POWERSHELL.EXE-CA1AE517.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {},
+ "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File J:\\VClipMk\\temp\\p3_0\\pip_probe.ps1",
+ "exit_code": 1,
+ "write_guard_log": []
+}

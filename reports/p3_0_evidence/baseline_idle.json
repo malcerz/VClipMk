@@ -1,0 +1,389 @@
+{
+ "label": "baseline_idle",
+ "started": "2026-12-06 15:49:56",
+ "seconds": 180.0,
+ "events": 896,
+ "overflows": 0,
+ "classes": {
+  "noise": 893,
+  "suspect": 3
+ },
+ "groups": [
+  {
+   "class": "suspect",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA",
+   "actions": {
+    "added": 1,
+    "removed": 1,
+    "modified": 1
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Packages",
+   "actions": {
+    "modified": 164,
+    "added": 24,
+    "removed": 23,
+    "renamed_from": 15,
+    "renamed_to": 15
+   },
+   "count": 241
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Google",
+   "actions": {
+    "modified": 152,
+    "added": 23,
+    "removed": 23,
+    "renamed_from": 16,
+    "renamed_to": 16
+   },
+   "count": 230
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Roaming\\Claude",
+   "actions": {
+    "modified": 91,
+    "added": 30,
+    "removed": 29,
+    "renamed_from": 6,
+    "renamed_to": 6
+   },
+   "count": 162
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore\\store.db-journal",
+   "actions": {
+    "added": 14,
+    "modified": 36,
+    "removed": 14
+   },
+   "count": 64
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.claude\\projects\\C---DEV-SportCamHUD-generic",
+   "actions": {
+    "modified": 51
+   },
+   "count": 51
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\Tasks\\Microsoft\\Windows",
+   "actions": {
+    "modified": 22
+   },
+   "count": 22
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\NVIDIA Corporation",
+   "actions": {
+    "modified": 8,
+    "added": 2,
+    "removed": 2,
+    "renamed_from": 2,
+    "renamed_to": 2
+   },
+   "count": 16
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore",
+   "actions": {
+    "modified": 14
+   },
+   "count": 14
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\USOPrivate\\UpdateStore\\store.db",
+   "actions": {
+    "modified": 14
+   },
+   "count": 14
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\appcompat\\Programs\\Amcache.hve",
+   "actions": {
+    "modified": 10
+   },
+   "count": 10
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+   "actions": {
+    "modified": 6,
+    "added": 1
+   },
+   "count": 7
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TR.EXE-1928B97C.pf",
+   "actions": {
+    "modified": 6
+   },
+   "count": 6
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-wal",
+   "actions": {
+    "modified": 3,
+    "removed": 1,
+    "added": 1
+   },
+   "count": 5
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite-shm",
+   "actions": {
+    "removed": 1,
+    "added": 1,
+    "modified": 2
+   },
+   "count": 4
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\AppData\\LocalLow\\com.adobe.crashreporter",
+   "actions": {
+    "modified": 3
+   },
+   "count": 3
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\models_cache.json",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive1.dat",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TAIL.EXE-7CBF5018.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\ICONV.EXE-AFE2B541.pf",
+   "actions": {
+    "added": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\LS.EXE-00EAEA19.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SHELLHOST.EXE-C0CC6E3B.pf",
+   "actions": {
+    "added": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\BACKGROUNDTASKHOST.EXE-CAD1DF16.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\TASKHOSTW.EXE-2E5D4B75.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\GREP.EXE-DEE64834.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\HEAD.EXE-AAC251C0.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SED.EXE-DF1B1FA2.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\DATE.EXE-E704ED44.pf",
+   "actions": {
+    "added": 1,
+    "modified": 1
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\MOUSOCOREWORKER.EXE-3EF8346A.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-19B557B1.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\RUNTIMEBROKER.EXE-2C5A250C.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SVCHOST.EXE-9A28EB78.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Prefetch\\SPPSVC.EXE-96070FE0.pf",
+   "actions": {
+    "modified": 2
+   },
+   "count": 2
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\System32\\sru\\SRUDB.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "%USERPROFILE%\\.codex\\logs_2.sqlite",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\ServiceState\\EventLog\\Data\\lastalive0.dat",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\NVIDIA Corporation\\Drs\\nvAppTimestamps",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows\\AppRepository\\Packages",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\Windows\\Logs\\waasmedic\\waasmedic.20261206_145238_422.etl",
+   "actions": {
+    "added": 1
+   },
+   "count": 1
+  },
+  {
+   "class": "noise",
+   "dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Support\\MPLog-20261106-152332.log",
+   "actions": {
+    "modified": 1
+   },
+   "count": 1
+  }
+ ],
+ "non_noise_detail": {
+  "%USERPROFILE%\\AppData\\Local\\NVIDIA": [
+   {
+    "t": 105.65,
+    "action": "added",
+    "path": "%USERPROFILE%\\AppData\\Local\\NVIDIA\\DXCache\\0000000000009ee8.nvph"
+   },
+   {
+    "t": 105.65,
+    "action": "removed",
+    "path": "%USERPROFILE%\\AppData\\Local\\NVIDIA\\DXCache\\0000000000009ee8.nvph"
+   },
+   {
+    "t": 105.66,
+    "action": "modified",
+    "path": "%USERPROFILE%\\AppData\\Local\\NVIDIA\\DXCache"
+   }
+  ]
+ },
+ "write_guard_log": []
+}

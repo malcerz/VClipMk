@@ -16,10 +16,12 @@ from pathlib import Path
 
 import psutil
 
-ROOT = Path(__file__).resolve().parents[2]
+from src import paths
+
+ROOT = paths.ROOT
 MODEL = "qwen3.5:9b-q4_K_M"
 PORT = int(os.environ.get("VCLIPMK_OLLAMA_PORT", "11435"))
-MODELS_DIR = ROOT / "models" / "ollama"
+MODELS_DIR = paths.OLLAMA_MODELS
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -58,10 +60,11 @@ class OllamaRuntime:
         exe = find_ollama()
         if not exe:
             raise RuntimeError("Nie znaleziono ollama.exe (ustaw VCLIPMK_OLLAMA albo dodaj Ollama do PATH).")
+        paths.ensure_inside(MODELS_DIR, "modele Ollama")
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        # P3.0: models, keys and the server's ~/.ollama cache on J: (USERPROFILE/HOME of this process only)
+        env = paths.ollama_env(f"127.0.0.1:{self.port}")
         log = open(ROOT / "logs" / "ollama_server.log", "a", encoding="utf-8", errors="replace")
-        env = {**os.environ, "OLLAMA_HOST": f"127.0.0.1:{self.port}", "OLLAMA_MODELS": str(MODELS_DIR),
-               "OLLAMA_KEEP_ALIVE": "10m"}
         self.proc = subprocess.Popen([exe, "serve"], env=env, stdout=log, stderr=log, creationflags=NO_WINDOW)
         self.started_here = True
         t = time.perf_counter()
@@ -79,6 +82,12 @@ class OllamaRuntime:
             return None
 
     def pull(self, progress=None):
+        # P3.0: pull only through the server VClipMk started with OLLAMA_MODELS on J:
+        if not self.started_here:
+            raise paths.ProjectWriteViolation(
+                f"Pobieranie modelu przez serwer Ollama, którego VClipMk nie uruchomił (port {self.port}), jest zablokowane: "
+                "nie można potwierdzić, że zapisze model na J:.")
+        paths.ensure_inside(MODELS_DIR, "pobieranie modelu Ollama")
         req = urllib.request.Request(self.base + "/api/pull", data=json.dumps({"model": self.model, "stream": True}).encode(),
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=3600) as r:

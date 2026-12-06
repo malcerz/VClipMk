@@ -1,6 +1,7 @@
-import os
-from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
-for key,value in {'HF_HOME':ROOT/'cache'/'huggingface','HF_HUB_CACHE':ROOT/'cache'/'huggingface'/'hub','TRANSFORMERS_CACHE':ROOT/'cache'/'huggingface'/'transformers','TORCH_HOME':ROOT/'cache'/'torch','TEMP':ROOT/'temp','TMP':ROOT/'temp'}.items():
- os.environ[key]=str(value);Path(os.environ[key]).mkdir(parents=True,exist_ok=True)
-__version__='0.2.0'
+# VClipMk: every process that imports ``src`` gets the project-only paths
+# (J:\VClipMk), the environment redirects and the write guard (src/paths.py).
+from src import paths as _paths
+
+_paths.bootstrap()
+ROOT = _paths.ROOT
+__version__ = '0.2.1'

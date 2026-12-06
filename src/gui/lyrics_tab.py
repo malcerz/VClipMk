@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBo
                                QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSplitter, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget, QAbstractItemView, QHeaderView)
 
+from src import paths
 from src.lyrics import methods
 from src.lyrics.export import export_all
 from src.lyrics.pipeline import MODES, SOURCES, LyricsPipeline, environment_status, file_sha256, load_analysis
@@ -285,12 +286,14 @@ class LyricsTab(QWidget):
         r = self.main.result
         if r and Path(r["audio"]["path"]).resolve() == Path(self.main.current).resolve():
             return {k: v for k, v in r.items() if not k.startswith("_")}
-        cand = Path(self.main.current).parent / (Path(self.main.current).stem + "_analysis") / "analysis.json"
-        return load_analysis(cand) if cand.exists() else None
+        for cand in (self.main.analysis_folder() / "analysis.json",
+                     paths.legacy_analysis_dir(self.main.current) / "analysis.json"):  # read-only fallback (<= 0.2.0)
+            if cand.exists():
+                return load_analysis(cand)
+        return None
 
     def out_folder(self):
-        p = Path(self.main.current)
-        return p.parent / (p.stem + "_analysis") / "lyrics"
+        return self.main.analysis_folder() / "lyrics"
 
     def start_sync(self):
         if self.busy:
@@ -379,6 +382,11 @@ class LyricsTab(QWidget):
             return
         d = QFileDialog.getExistingDirectory(self, "Eksport LRC / SRT / CSV / JSON", str(self.out_folder()))
         if d:
+            try:
+                paths.ensure_inside(d, "eksport tekstu")
+            except paths.ProjectWriteViolation as e:
+                QMessageBox.warning(self, "Zapis poza projektem", str(e))
+                return
             files = export_all(self.res, d)
             self.main.log("Tekst: eksport " + ", ".join(files))
 

@@ -1,6 +1,30 @@
 import json,os,sys,time,resource
 from pathlib import Path
 
+ROOT_WSL='/mnt/j/VClipMk'
+
+
+def _guard():
+    """P3.0 write guard inside WSL2: project data only under /mnt/j/VClipMk
+    (the Windows side exports the cache/temp variables, see src/paths.py)."""
+    flags=os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_APPEND|os.O_TRUNC
+    events={'os.mkdir':(0,),'os.remove':(0,),'os.rmdir':(0,),'os.rename':(0,1),'os.replace':(0,1),
+            'shutil.copyfile':(1,),'shutil.copytree':(1,),'shutil.rmtree':(0,),'os.symlink':(1,)}
+    def ok(p):
+        if p is None or isinstance(p,int):return True
+        s=os.path.abspath(os.fsdecode(os.fspath(p)))
+        return s==ROOT_WSL or s.startswith(ROOT_WSL+'/') or s.startswith(('/dev/','/proc/'))
+    def hook(ev,args):
+        if ev=='open':
+            path,mode,fl=(tuple(args)+(None,None,None))[:3]
+            if not ((isinstance(mode,str) and any(c in mode for c in 'wax+')) or (mode is None and isinstance(fl,int) and fl&flags)):return
+            targets=(path,)
+        elif ev in events:targets=tuple(args[i] for i in events[ev] if i<len(args))
+        else:return
+        for t in targets:
+            if not ok(t):raise PermissionError(f'VClipMk: zapis poza {ROOT_WSL} zablokowany ({ev}: {t})')
+    sys.addaudithook(hook)
+
 def main():
     inp=Path(sys.argv[1]);out=Path(sys.argv[2]);root=Path('/mnt/j/VClipMk')
     # PID file first, so the Windows side can cancel by Linux PID even during imports.
@@ -8,6 +32,9 @@ def main():
     if len(sys.argv)>3:Path(sys.argv[3]).write_text(str(os.getpid()))
     phase('loading')
     os.environ.update({'HF_HOME':str(root/'cache'/'huggingface'),'HUGGINGFACE_HUB_CACHE':str(root/'cache'/'huggingface'/'hub'),'TORCH_HOME':str(root/'cache'/'torch'),'TMPDIR':str(root/'temp'),'SONGFORMER_LOCAL_DIR':''})
+    for k in ('XDG_CACHE_HOME','MPLCONFIGDIR','CUDA_CACHE_PATH','PYTORCH_KERNEL_CACHE_PATH','HF_MODULES_CACHE'):
+        if not os.environ.get(k,'').startswith(ROOT_WSL):raise PermissionError(f'VClipMk: {k} nie wskazuje na {ROOT_WSL} (uruchom przez src/analyzers/songformer/analyzer.py)')
+    _guard()
     import torch
     from transformers import AutoModel
     from huggingface_hub import snapshot_download

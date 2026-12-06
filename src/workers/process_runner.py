@@ -10,6 +10,7 @@ from pathlib import Path
 
 import psutil
 
+from src import paths
 from src.gpu.monitor import ResourceSampler, global_vram, wait_vram_release
 from src.workers.model_jobs import PREFIX
 
@@ -49,23 +50,26 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
     Raises InterruptedError on cancel and ModelProcessError on failure.
     ``python``/``module`` select another interpreter (e.g. the isolated
     lyrics environment) and worker module."""
-    work = ROOT / "temp" / "jobs"
+    work = paths.ensure_inside(ROOT / "temp" / "jobs", "katalog zadań")
     work.mkdir(parents=True, exist_ok=True)
     token = uuid.uuid4().hex[:12]
     job = dict(job)
     job["cancel_file"] = str(work / f"{token}.cancel")
     job_path = work / f"{token}.json"
     job_path.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
-    log_path = ROOT / "logs" / f"worker_{job['type']}_{token}.log"
+    log_path = paths.ensure_inside(ROOT / "logs" / f"worker_{job['type']}_{token}.log", "log procesu")
+    interpreter = python or python_executable()
+    paths.ensure_inside(interpreter, "interpreter procesu roboczego (środowisko poza projektem)")
+    env = paths.child_env()  # P3.0: verified redirects (caches, temp, models) for the child
     log_path.parent.mkdir(parents=True, exist_ok=True)
     baseline = global_vram()
     started = time.perf_counter()
     state = {"result": None, "error": None, "cancelled": False, "child": None}
     with open(log_path, "w", encoding="utf-8", errors="replace") as log:
-        proc = subprocess.Popen([python or python_executable(), "-m", module, str(job_path)],
+        proc = subprocess.Popen([interpreter, "-m", module, str(job_path)],
                                 cwd=str(ROOT), stdout=subprocess.PIPE, stderr=log, text=True,
                                 encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
-                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                                env=env)
         sampler = ResourceSampler(pid=proc.pid, interval=0.1)
         sampler.start()
 

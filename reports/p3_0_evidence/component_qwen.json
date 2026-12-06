@@ -1,0 +1,37 @@
+{
+ "start": {
+  "started_here": true,
+  "version": "0.40.21",
+  "pid": 47748,
+  "models_dir": "J:\\VClipMk\\models\\ollama"
+ },
+ "show_ok": true,
+ "answer": "Niebieskie.",
+ "eval_count": 5,
+ "pull_statuses": [
+  "pulling 02d45dc1cf45",
+  "pulling 08f9698c1116",
+  "pulling 50cbab8a892c",
+  "pulling 9371364b27a5",
+  "pulling b507b9c2f6ca",
+  "pulling f836f08f9211",
+  "pulling manifest",
+  "removing unused layers",
+  "success",
+  "verifying sha256 digest"
+ ],
+ "model": "qwen3.5:9b-q4_K_M",
+ "stopped_pids": [
+  9972,
+  32268,
+  3528,
+  47748
+ ],
+ "ollama_home": [
+  ".ollama",
+  ".ollama\\cache",
+  ".ollama\\cache\\model-recommendations.json",
+  ".ollama\\id_ed25519",
+  ".ollama\\id_ed25519.pub"
+ ]
+}
