@@ -1,0 +1,838 @@
+{
+ "schema_version": "1.0.0",
+ "application_version": "0.2.0",
+ "created_at": "2026-12-06T11:02:05.951201+00:00",
+ "time_reference": "Sekundy od początku oryginalnego pliku audio (dekodowanie FFmpeg, ta sama oś co analiza P1).",
+ "audio": {
+  "name": "cc_by_song.mp3",
+  "path": "<folder>/cc_by_song.mp3",
+  "sha256": "beefa48e4520bb290e739faa7c0a91e4e7296fb239577966b2129934ccf86b31",
+  "duration_seconds": 240.56163265306122
+ },
+ "p1_analysis": {
+  "analysis_id": "p1-c2cc6bf0c6360e48",
+  "schema_version": "1.2.0",
+  "created_at": "2026-12-06T09:05:33.520857+00:00",
+  "audio_sha256_matches": true,
+  "used_fields": [
+   "sections",
+   "segments_detailed",
+   "beats",
+   "downbeats",
+   "strong_accents",
+   "rhythm_verification",
+   "cut_candidates"
+  ]
+ },
+ "language": {
+  "value": "en",
+  "source": "text_heuristic",
+  "scores": {
+   "pl": 0.135,
+   "en": 0.479,
+   "de": 0.014,
+   "es": 0.045,
+   "fr": 0.045
+  }
+ },
+ "lyrics": {
+  "format": "txt",
+  "text_sha256": "e065dd05dcdafc080d0d17d8a312b13036fcc62577b3699a959f3d5baf16cf4a",
+  "original_text": "[…] (pełny tekst pominięty w próbce)",
+  "authoritative": "original_text",
+  "note": "Tekst oryginalny jest źródłem nadrzędnym; transkrypcja Whisper służy wyłącznie do umiejscowienia go w czasie."
+ },
+ "transcription": {
+  "source": "vocals",
+  "language_detected": "en",
+  "language_probability": 1,
+  "text": "[…]",
+  "segments": [
+   {
+    "start": 24.599999999999994,
+    "end": 28.42,
+    "text": "[…]",
+    "avg_logprob": -0.39589844942092894,
+    "no_speech_prob": 0.261962890625,
+    "compression_ratio": 0.7777777777777778,
+    "temperature": 0.0,
+    "words": [
+     {
+      "word": "[…]",
+      "start": 24.599999999999994,
+      "end": 25.799999999999997,
+      "probability": 0.08197021484375
+     },
+     {
+      "word": "[…]",
+      "start": 25.799999999999997,
+      "end": 27.0,
+      "probability": 0.93115234375
+     }
+    ]
+   }
+  ]
+ },
+ "method": {
+  "mode": "compare",
+  "mode_label": "Porównanie obu",
+  "source_requested": "auto",
+  "source_selected": "vocals",
+  "source_selection_rule": "Tryb auto: wyizolowany wokal, chyba że miks ma wyraźnie wyższy (> 5 p.p.) odsetek słów tekstu dopasowanych do transkrypcji.",
+  "thresholds": {
+   "A_REFINE_MIN_SCORE": 0.3,
+   "A_REFINE_MAX_SHIFT": 0.6,
+   "A_GAP_MIN_COVER": 0.6,
+   "A_GAP_MIN_MEAN": 0.5,
+   "B_MIN_PROB": 0.35,
+   "B_MIN_DUR": 0.04,
+   "LINE_ALIGNED_RATIO": 0.6,
+   "DISAGREE_SECONDS": 0.5,
+   "SOURCE_MIX_MARGIN": 0.05
+  },
+  "confidence_note": "heuristic_confidence to heurystyka (odsetek dopasowanych słów × średnie prawdopodobieństwo), nie skalibrowane prawdopodobieństwo."
+ },
+ "models": {
+  "separation": {
+   "engine": "Demucs",
+   "model": "htdemucs",
+   "shifts": 1,
+   "torch": "2.8.0+cu128",
+   "license": "MIT",
+   "output": "vocals.wav + accompaniment.wav (FLOAT WAV, pełna długość)"
+  },
+  "A_mix": {
+   "transcription": {
+    "engine": "faster-whisper",
+    "model": "Whisper Large V3",
+    "compute_type": "float16",
+    "ctranslate2": "4.9.2",
+    "vad": false,
+    "license": "MIT"
+   },
+   "alignment": {
+    "engine": "WhisperX",
+    "align_model": "WAV2VEC2_ASR_BASE_960H",
+    "license": "BSD-2-Clause (WhisperX); model wav2vec2: Apache-2.0"
+   }
+  },
+  "A_vocals": {
+   "transcription": {
+    "engine": "faster-whisper",
+    "model": "Whisper Large V3",
+    "compute_type": "float16",
+    "ctranslate2": "4.9.2",
+    "vad": false,
+    "license": "MIT"
+   },
+   "alignment": {
+    "engine": "WhisperX",
+    "align_model": "WAV2VEC2_ASR_BASE_960H",
+    "license": "BSD-2-Clause (WhisperX); model wav2vec2: Apache-2.0"
+   }
+  },
+  "B_whole": {
+   "engine": "stable-ts",
+   "version": "2.19.1",
+   "model": "Whisper Large V3 (openai-whisper)",
+   "license": "MIT",
+   "windowed": false
+  },
+  "B_windows": {
+   "engine": "stable-ts",
+   "version": "2.19.1",
+   "model": "Whisper Large V3 (openai-whisper)",
+   "license": "MIT",
+   "windowed": true
+  }
+ },
+ "separation": {
+  "model": "htdemucs",
+  "shifts": 1,
+  "files": {
+   "vocals": "<cache>/lyrics/<sha>/sep-htdemucs-s1/vocals.wav",
+   "accompaniment": "<cache>/lyrics/<sha>/sep-htdemucs-s1/accompaniment.wav"
+  },
+  "sample_rate": 44100,
+  "samples": 10608768,
+  "note": "Pliki pomocnicze w cache; oryginalne audio nie jest modyfikowane."
+ },
+ "summary": {
+  "lines": 42,
+  "aligned": 35,
+  "uncertain": 6,
+  "unmatched": 1,
+  "manual": 0,
+  "words": 355,
+  "words_timed": 349
+ },
+ "stanzas": [
+  {
+   "id": "T01",
+   "label": null,
+   "kind": "verse_or_unknown",
+   "line_ids": [
+    "L001"
+   ],
+   "repeat_of": null,
+   "explicit_marker": false,
+   "start": null,
+   "end": null,
+   "lines_timed": 0,
+   "lines_total": 1
+  },
+  {
+   "id": "T02",
+   "label": null,
+   "kind": "verse_or_unknown",
+   "line_ids": [
+    "L002",
+    "L003",
+    "L004",
+    "L005",
+    "L006",
+    "L007",
+    "L008"
+   ],
+   "repeat_of": null,
+   "explicit_marker": false,
+   "start": 25.706,
+   "end": 49.839,
+   "lines_timed": 7,
+   "lines_total": 7
+  }
+ ],
+ "lines": [
+  {
+   "id": "L002",
+   "stanza_id": "T02",
+   "index": 2,
+   "text": "please don't stand over here",
+   "repeat_group": null,
+   "occurrence": 1,
+   "repeat_of_line": null,
+   "start": 25.706,
+   "end": 28.739,
+   "status": "uncertain",
+   "words": [
+    {
+     "id": "L002W01",
+     "text": "please",
+     "start": 25.706,
+     "end": 26.611,
+     "timing": "recognized_start+forced_end",
+     "score": 0.758,
+     "match_status": "matched",
+     "hyp": "Please"
+    },
+    {
+     "id": "L002W02",
+     "text": "don't",
+     "start": 26.711,
+     "end": 27.254,
+     "timing": "recognized_start+forced_end",
+     "score": 0.724,
+     "match_status": "matched",
+     "hyp": "don't"
+    },
+    {
+     "id": "L002W03",
+     "text": "stand",
+     "start": 27.354,
+     "end": 27.735,
+     "timing": "recognized_start+forced_end",
+     "score": 0.926,
+     "match_status": "matched",
+     "hyp": "stand"
+    }
+   ],
+   "match_ratio": 1.0,
+   "heuristic_confidence": 0.722,
+   "recognized_text": "Please don't stand over here",
+   "flags": [
+    "refined_in_window",
+    "method_disagreement"
+   ],
+   "method": "auto",
+   "timing_source": "A",
+   "comparison": {
+    "start_diff": 0.6,
+    "end_diff": -0.293,
+    "disagree": true,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "voice": {
+    "spectral_flatness_loud": 0.275,
+    "harmonicity": 0.848,
+    "rms": 0.10467,
+    "shouted_heuristic": false,
+    "spoken_heuristic": false,
+    "thresholds": {
+     "shouted": "flatness > 0.08 and harmonicity < 0.55",
+     "spoken": "harmonicity < 0.35"
+    }
+   },
+   "p1": {
+    "segments": [
+     {
+      "id": "S02",
+      "type": "verse",
+      "overlap_seconds": 3.033
+     }
+    ],
+    "nearest_beat_to_start": {
+     "time": 25.78,
+     "offset_seconds": -0.074
+    },
+    "nearest_downbeat_to_start": {
+     "time": 25.78,
+     "offset_seconds": -0.074
+    },
+    "note": "Odniesienie informacyjne; czasy słów nie są przyciągane do beatów."
+   }
+  },
+  {
+   "id": "L003",
+   "stanza_id": "T02",
+   "index": 3,
+   "text": "act like you care so self aware",
+   "repeat_group": null,
+   "occurrence": 1,
+   "repeat_of_line": null,
+   "start": 29.064,
+   "end": 31.296,
+   "status": "aligned",
+   "words": [
+    {
+     "id": "L003W01",
+     "text": "act",
+     "start": 29.064,
+     "end": 29.227,
+     "timing": "recognized_start+forced_end",
+     "score": 0.904,
+     "match_status": "matched",
+     "hyp": "Act"
+    },
+    {
+     "id": "L003W02",
+     "text": "like",
+     "start": 29.326,
+     "end": 29.528,
+     "timing": "recognized_start+forced_end",
+     "score": 0.835,
+     "match_status": "matched",
+     "hyp": "like"
+    },
+    {
+     "id": "L003W03",
+     "text": "you",
+     "start": 29.568,
+     "end": 29.689,
+     "timing": "recognized_start+forced_end",
+     "score": 0.417,
+     "match_status": "matched",
+     "hyp": "you"
+    }
+   ],
+   "match_ratio": 0.714,
+   "heuristic_confidence": 0.574,
+   "recognized_text": "Act like you care, so self-aware",
+   "flags": [
+    "refined_in_window"
+   ],
+   "method": "auto",
+   "timing_source": "A+B",
+   "comparison": {
+    "start_diff": 0.04,
+    "end_diff": -0.072,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "voice": {
+    "spectral_flatness_loud": 0.3155,
+    "harmonicity": 0.767,
+    "rms": 0.06833,
+    "shouted_heuristic": false,
+    "spoken_heuristic": false,
+    "thresholds": {
+     "shouted": "flatness > 0.08 and harmonicity < 0.55",
+     "spoken": "harmonicity < 0.35"
+    }
+   },
+   "p1": {
+    "segments": [
+     {
+      "id": "S02",
+      "type": "verse",
+      "overlap_seconds": 2.232
+     }
+    ],
+    "nearest_beat_to_start": {
+     "time": 28.98,
+     "offset_seconds": 0.084
+    },
+    "nearest_downbeat_to_start": {
+     "time": 28.98,
+     "offset_seconds": 0.084
+    },
+    "note": "Odniesienie informacyjne; czasy słów nie są przyciągane do beatów."
+   }
+  },
+  {
+   "id": "L004",
+   "stanza_id": "T02",
+   "index": 4,
+   "text": "i know you were not scared",
+   "repeat_group": null,
+   "occurrence": 1,
+   "repeat_of_line": null,
+   "start": 31.802,
+   "end": 34.235,
+   "status": "aligned",
+   "words": [
+    {
+     "id": "L004W01",
+     "text": "i",
+     "start": 31.802,
+     "end": 31.823,
+     "timing": "recognized_match",
+     "score": 0.001,
+     "match_status": "matched",
+     "hyp": "I"
+    },
+    {
+     "id": "L004W02",
+     "text": "know",
+     "start": 33.01,
+     "end": 33.411,
+     "timing": "recognized_start+forced_end",
+     "score": 0.842,
+     "match_status": "matched",
+     "hyp": "know"
+    },
+    {
+     "id": "L004W03",
+     "text": "you",
+     "start": 33.432,
+     "end": 33.493,
+     "timing": "recognized_match",
+     "score": 0.0,
+     "match_status": "matched",
+     "hyp": "you"
+    }
+   ],
+   "match_ratio": 1.0,
+   "heuristic_confidence": 0.335,
+   "recognized_text": "I know you were not scared",
+   "flags": [
+    "refined_in_window"
+   ],
+   "method": "auto",
+   "timing_source": "A+B",
+   "comparison": {
+    "start_diff": 0.44,
+    "end_diff": 0.387,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "voice": {
+    "spectral_flatness_loud": 0.3235,
+    "harmonicity": 0.819,
+    "rms": 0.10904,
+    "shouted_heuristic": false,
+    "spoken_heuristic": false,
+    "thresholds": {
+     "shouted": "flatness > 0.08 and harmonicity < 0.55",
+     "spoken": "harmonicity < 0.35"
+    }
+   },
+   "p1": {
+    "segments": [
+     {
+      "id": "S02",
+      "type": "verse",
+      "overlap_seconds": 2.433
+     }
+    ],
+    "nearest_beat_to_start": {
+     "time": 32.2,
+     "offset_seconds": -0.398
+    },
+    "nearest_downbeat_to_start": {
+     "time": 32.2,
+     "offset_seconds": -0.398
+    },
+    "note": "Odniesienie informacyjne; czasy słów nie są przyciągane do beatów."
+   }
+  }
+ ],
+ "methods": {
+  "A_mix": {
+   "summary": {
+    "lines": 42,
+    "aligned": 39,
+    "uncertain": 2,
+    "unmatched": 1,
+    "manual": 0,
+    "words": 355,
+    "words_timed": 347,
+    "recognition_match": {
+     "reference_words": 355,
+     "matched": 337,
+     "substituted": 10,
+     "missing": 8,
+     "inserted_words": 3,
+     "word_match_ratio": 0.949,
+     "lines_aligned": 39,
+     "lines_uncertain": 2,
+     "lines_unmatched": 1
+    }
+   },
+   "lines": {
+    "L002": {
+     "start": 25.702,
+     "end": 28.718,
+     "status": "aligned",
+     "match_ratio": 1.0,
+     "flags": [
+      "refined_in_window"
+     ]
+    },
+    "L003": {
+     "start": 28.581,
+     "end": 31.296,
+     "status": "aligned",
+     "match_ratio": 0.714,
+     "flags": [
+      "refined_in_window"
+     ]
+    },
+    "L004": {
+     "start": 31.823,
+     "end": 34.237,
+     "status": "aligned",
+     "match_ratio": 1.0,
+     "flags": [
+      "refine_disagreement"
+     ]
+    }
+   }
+  },
+  "A_vocals": {
+   "summary": {
+    "lines": 42,
+    "aligned": 40,
+    "uncertain": 1,
+    "unmatched": 1,
+    "manual": 0,
+    "words": 355,
+    "words_timed": 349,
+    "recognition_match": {
+     "reference_words": 355,
+     "matched": 337,
+     "substituted": 9,
+     "missing": 9,
+     "inserted_words": 3,
+     "word_match_ratio": 0.949,
+     "lines_aligned": 40,
+     "lines_uncertain": 1,
+     "lines_unmatched": 1
+    }
+   },
+   "lines": {
+    "L002": {
+     "start": 25.706,
+     "end": 28.739,
+     "status": "aligned",
+     "match_ratio": 1.0,
+     "flags": [
+      "refined_in_window"
+     ]
+    },
+    "L003": {
+     "start": 29.064,
+     "end": 31.296,
+     "status": "aligned",
+     "match_ratio": 0.714,
+     "flags": [
+      "refined_in_window"
+     ]
+    },
+    "L004": {
+     "start": 31.802,
+     "end": 34.235,
+     "status": "aligned",
+     "match_ratio": 1.0,
+     "flags": [
+      "refined_in_window"
+     ]
+    }
+   }
+  },
+  "B_whole_vocals": {
+   "summary": {
+    "lines": 42,
+    "aligned": 41,
+    "uncertain": 0,
+    "unmatched": 1,
+    "manual": 0,
+    "words": 355,
+    "words_timed": 328
+   },
+   "lines": {
+    "L002": {
+     "start": 25.84,
+     "end": 28.4,
+     "status": "aligned",
+     "match_ratio": 0.8,
+     "flags": []
+    },
+    "L003": {
+     "start": 28.78,
+     "end": 31.34,
+     "status": "aligned",
+     "match_ratio": 0.857,
+     "flags": []
+    },
+    "L004": {
+     "start": 31.86,
+     "end": 34.7,
+     "status": "aligned",
+     "match_ratio": 1.0,
+     "flags": []
+    }
+   }
+  },
+  "B_windows_vocals": {
+   "summary": {
+    "lines": 42,
+    "aligned": 40,
+    "uncertain": 1,
+    "unmatched": 1,
+    "manual": 0,
+    "words": 355,
+    "words_timed": 282
+   },
+   "lines": {
+    "L003": {
+     "start": 29.104,
+     "end": 31.224,
+     "status": "aligned",
+     "match_ratio": 0.714,
+     "flags": []
+    },
+    "L004": {
+     "start": 32.242,
+     "end": 34.622,
+     "status": "aligned",
+     "match_ratio": 0.833,
+     "flags": []
+    },
+    "L005": {
+     "start": 36.001,
+     "end": 37.881,
+     "status": "aligned",
+     "match_ratio": 0.625,
+     "flags": []
+    }
+   }
+  }
+ },
+ "method_comparison": {
+  "A_vs_B_whole": {
+   "L002": {
+    "start_diff": 0.134,
+    "end_diff": -0.339,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "L003": {
+    "start_diff": -0.284,
+    "end_diff": 0.044,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "L004": {
+    "start_diff": 0.058,
+    "end_diff": 0.465,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   }
+  },
+  "A_vs_B_windows": {
+   "L002": {
+    "start_diff": 0.6,
+    "end_diff": -0.293,
+    "disagree": true,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "L003": {
+    "start_diff": 0.04,
+    "end_diff": -0.072,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   },
+   "L004": {
+    "start_diff": 0.44,
+    "end_diff": 0.387,
+    "disagree": false,
+    "status_a": "aligned",
+    "status_b": "aligned"
+   }
+  }
+ },
+ "instrumental_regions": [
+  {
+   "start": 0.0,
+   "end": 19.6
+  },
+  {
+   "start": 100.2,
+   "end": 104.6
+  },
+  {
+   "start": 231.6,
+   "end": 240.55
+  }
+ ],
+ "vocal_activity": {
+  "active_ratio": 0.796,
+  "threshold_rms": 0.012403496503829957,
+  "vocal_p90_rms": 0.15504370629787445,
+  "envelope_hop_seconds": 0.05
+ },
+ "rhythm_unreliable_regions": [
+  {
+   "start": 91.08,
+   "end": 91.48,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 92.02,
+   "end": 92.66,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 93.88,
+   "end": 94.52,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 95.92,
+   "end": 96.5,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 97.94,
+   "end": 98.74,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 105.18,
+   "end": 105.78,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 110.96,
+   "end": 111.58,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 120.98,
+   "end": 121.78,
+   "reason": "double_time_or_extra_detections"
+  },
+  {
+   "start": 96.5,
+   "end": 97.94,
+   "reason": "possible_missed_detections"
+  }
+ ],
+ "unidentified_fragments": [
+  {
+   "start": 121.624,
+   "end": 121.704,
+   "text": "[…]",
+   "word_count": 1,
+   "kind": "extra_words"
+  },
+  {
+   "start": 161.08,
+   "end": 161.304,
+   "text": "[…]",
+   "word_count": 1,
+   "kind": "extra_words"
+  }
+ ],
+ "hallucinations": [],
+ "manual_corrections": [
+  {
+   "line_id": "L002",
+   "type": "drag_on_timeline",
+   "old": {
+    "start": 25.706,
+    "end": 28.739,
+    "status": "uncertain"
+   },
+   "new": {
+    "start": 25.956,
+    "end": 28.989,
+    "status": "manual"
+   },
+   "at": "2026-12-06T12:00:00+00:00",
+   "note": "przykład (format wpisu historii poprawek)"
+  }
+ ],
+ "global_offset_seconds": 0.0,
+ "benchmark": {
+  "stages": {
+   "Demucs": {
+    "cache_hit": true
+   },
+   "Whisper Large V3 (mix, float16)": {
+    "cache_hit": true
+   },
+   "WhisperX (mix)": {
+    "cache_hit": true
+   },
+   "Whisper Large V3 (vocals, float16)": {
+    "cache_hit": true
+   },
+   "WhisperX (vocals)": {
+    "cache_hit": true
+   },
+   "stable-ts (vocals, cały tekst)": {
+    "cache_hit": false,
+    "load_seconds": 10.131380899998476,
+    "inference_seconds": 4.177975800004788,
+    "rtf": 0.017367590529057942,
+    "wall_seconds": 37.874,
+    "peak_global_vram_bytes": 15195643904,
+    "peak_process_vram_bytes": null,
+    "peak_process_tree_rss_bytes": 9827483648,
+    "torch_memory": {
+     "torch_allocated_peak_bytes": 6876127232,
+     "torch_reserved_peak_bytes": 7161774080
+    },
+    "global_vram_before_bytes": 1780154368,
+    "vram_released": false,
+    "exit_code": 0
+   },
+   "stable-ts (vocals, okna A)": {
+    "cache_hit": true
+   }
+  },
+  "sleep_blocked_during_analysis": true,
+  "total_seconds": 38.08512719999999
+ },
+ "warnings": [],
+ "_sample_note": "Próbka skrócona: 3 z 42 linii, pierwsze 3 słowa linii; utwór: Cortez — \"Feel (Stripped)\", Jamendo, licencja CC BY; adnotacje JamendoLyrics (MIT). Pełny tekst i transkrypcja pominięte."
+}

@@ -1,0 +1,149 @@
+[
+ {
+  "name": "import_txt",
+  "lines": 42,
+  "language": "en",
+  "status": "PASS"
+ },
+ {
+  "name": "cancel_during_sync",
+  "seconds": 3.32,
+  "status": "PASS"
+ },
+ {
+  "name": "sync_completes",
+  "seconds": 96.9,
+  "status": "PASS"
+ },
+ {
+  "name": "table_rows",
+  "rows": 42,
+  "status": "PASS"
+ },
+ {
+  "name": "timeline_regions",
+  "regions": 41,
+  "status": "PASS"
+ },
+ {
+  "name": "auto_export_files",
+  "status": "PASS"
+ },
+ {
+  "name": "p1_linked",
+  "p1": {
+   "analysis_id": "p1-c2cc6bf0c6360e48",
+   "schema_version": "1.2.0",
+   "created_at": "2026-12-06T09:05:33.520857+00:00",
+   "audio_sha256_matches": true,
+   "used_fields": [
+    "sections",
+    "segments_detailed",
+    "beats",
+    "downbeats",
+    "strong_accents",
+    "rhythm_verification",
+    "cut_candidates"
+   ]
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "no_vram_leak",
+  "status": "PASS"
+ },
+ {
+  "name": "karaoke_line_and_word",
+  "line": "L002",
+  "status": "PASS"
+ },
+ {
+  "name": "playback_modes_keep_position",
+  "positions": {
+   "vocals": {
+    "before_ms": 25706,
+    "after_ms": 25706,
+    "source": "vocals-763070c456cd.wav"
+   },
+   "instruments": {
+    "before_ms": 25706,
+    "after_ms": 25706,
+    "source": "instruments-0d7318765cfc.wav"
+   },
+   "metronome": {
+    "before_ms": 25706,
+    "after_ms": 25706,
+    "source": "beats-018781b5b15c.wav"
+   },
+   "original": {
+    "before_ms": 25706,
+    "after_ms": 25706,
+    "source": "cc_by_song.mp3"
+   }
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "separation_same_length",
+  "original": 3848986,
+  "vocals": 3848986,
+  "status": "PASS"
+ },
+ {
+  "name": "drag_region_manual",
+  "start": 25.956,
+  "status": "PASS"
+ },
+ {
+  "name": "undo_restores",
+  "start": 25.706,
+  "status": "PASS"
+ },
+ {
+  "name": "set_start_at_player",
+  "start": 26.206,
+  "status": "PASS"
+ },
+ {
+  "name": "table_edit_end",
+  "end": 29.139,
+  "status": "PASS"
+ },
+ {
+  "name": "global_offset_exports",
+  "status": "PASS"
+ },
+ {
+  "name": "offset_undo",
+  "status": "PASS"
+ },
+ {
+  "name": "realign_selected_line",
+  "seconds": 23.9,
+  "status": "PASS",
+  "start": 24.366,
+  "previous_start": 25.706
+ },
+ {
+  "name": "realign_does_not_touch_other_lines",
+  "status": "PASS"
+ },
+ {
+  "name": "text_change_reuses_cache",
+  "seconds": 52.3,
+  "stages": {
+   "Demucs": true,
+   "Whisper Large V3 (mix, float16)": true,
+   "WhisperX (mix)": false,
+   "Whisper Large V3 (vocals, float16)": true,
+   "WhisperX (vocals)": false,
+   "stable-ts (vocals, okna A)": false
+  },
+  "status": "PASS"
+ },
+ {
+  "name": "unsung_line_not_synced",
+  "status": "PASS",
+  "start": null
+ }
+]

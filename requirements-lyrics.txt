@@ -1,0 +1,14 @@
+# Isolated P2 environment: environments/lyrics (Python 3.10, CUDA 12.8 wheels, RTX 50 / sm_120 OK)
+# torch/torchaudio/torchvision from https://download.pytorch.org/whl/cu128 (see scripts/setup_lyrics_env.ps1)
+torch==2.8.0
+torchaudio==2.8.0
+torchvision==0.23.0
+whisperx==3.8.6
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+stable-ts==2.19.1
+openai-whisper==20250625
+demucs==4.1.0
+soundfile
+psutil
+nvidia-ml-py

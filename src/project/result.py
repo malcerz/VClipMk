@@ -3,8 +3,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from src import __version__
+from src.project import production
 
-SCHEMA = '1.1.0'
+SCHEMA = '1.2.0'
 TRACK_NAMES = {"genre": "genre", "mood": "mood", "instruments": "instruments", "vocals": "vocals",
                "production": "production_style", "dynamics": "dynamics", "summary": "musical_description"}
 
@@ -155,6 +156,7 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
         'dsp': {'source': 'Librosa', 'onset_strength': dsp.get('onset_strength'), 'silence_regions': dsp.get('silence_regions'),
                 'fade_out_detected': dsp.get('fade_out_detected')},
         'cut_candidates': cuts,
+        'production_constraints': production.build(creative, facts, segments_detailed(stats, segment_mf, translations, creative)),
     }
 
 

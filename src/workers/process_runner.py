@@ -43,9 +43,12 @@ class ModelProcessError(RuntimeError):
     pass
 
 
-def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, label="model"):
+def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, label="model", python=None,
+            module="src.workers.model_jobs"):
     """Run a model job in a child process. Returns (result, process_report).
-    Raises InterruptedError on cancel and ModelProcessError on failure."""
+    Raises InterruptedError on cancel and ModelProcessError on failure.
+    ``python``/``module`` select another interpreter (e.g. the isolated
+    lyrics environment) and worker module."""
     work = ROOT / "temp" / "jobs"
     work.mkdir(parents=True, exist_ok=True)
     token = uuid.uuid4().hex[:12]
@@ -59,7 +62,7 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
     started = time.perf_counter()
     state = {"result": None, "error": None, "cancelled": False, "child": None}
     with open(log_path, "w", encoding="utf-8", errors="replace") as log:
-        proc = subprocess.Popen([python_executable(), "-m", "src.workers.model_jobs", str(job_path)],
+        proc = subprocess.Popen([python or python_executable(), "-m", module, str(job_path)],
                                 cwd=str(ROOT), stdout=subprocess.PIPE, stderr=log, text=True,
                                 encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
                                 env={**os.environ, "PYTHONIOENCODING": "utf-8"})

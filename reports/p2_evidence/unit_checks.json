@@ -1,0 +1,176 @@
+[
+ {
+  "name": "polish_detected",
+  "status": "PASS",
+  "scores": {
+   "pl": 0.512,
+   "en": 0.0,
+   "de": 0.083,
+   "es": 0.0,
+   "fr": 0.0
+  }
+ },
+ {
+  "name": "polish_chars_and_punctuation_kept",
+  "status": "PASS"
+ },
+ {
+  "name": "stanza_kinds",
+  "status": "PASS",
+  "kinds": [
+   "verse",
+   "chorus",
+   "instrumental",
+   "verse",
+   "chorus",
+   "chorus"
+  ]
+ },
+ {
+  "name": "empty_chorus_marker_repeats_with_new_ids",
+  "status": "PASS"
+ },
+ {
+  "name": "line_x2_two_ids",
+  "status": "PASS"
+ },
+ {
+  "name": "repeat_groups_each_occurrence",
+  "status": "PASS"
+ },
+ {
+  "name": "inline_ref_label",
+  "status": "PASS"
+ },
+ {
+  "name": "fold_polish",
+  "status": "PASS"
+ },
+ {
+  "name": "english_detected",
+  "status": "PASS",
+  "scores": {
+   "pl": 0.042,
+   "en": 0.542,
+   "de": 0.0,
+   "es": 0.0,
+   "fr": 0.0
+  }
+ },
+ {
+  "name": "manual_language_override",
+  "status": "PASS"
+ },
+ {
+  "name": "no_text",
+  "status": "PASS"
+ },
+ {
+  "name": "lrc_import",
+  "status": "PASS"
+ },
+ {
+  "name": "srt_import",
+  "status": "PASS"
+ },
+ {
+  "name": "language_none_for_noise",
+  "status": "PASS"
+ },
+ {
+  "name": "missing_word_untimed",
+  "status": "PASS"
+ },
+ {
+  "name": "line_with_missing_word_still_aligned",
+  "status": "PASS"
+ },
+ {
+  "name": "unwritten_chorus_repeat_detected",
+  "status": "PASS",
+  "kinds": [
+   "unwritten_repeat_candidate",
+   "hallucination_phrase"
+  ]
+ },
+ {
+  "name": "hallucination_phrase_detected",
+  "status": "PASS"
+ },
+ {
+  "name": "unsung_verse_unmatched_no_times",
+  "status": "PASS"
+ },
+ {
+  "name": "finalize_a_keeps_unmatched",
+  "status": "PASS"
+ },
+ {
+  "name": "b_zero_duration_rejected",
+  "status": "PASS"
+ },
+ {
+  "name": "b_low_prob_rejected",
+  "status": "PASS"
+ },
+ {
+  "name": "b_other_lines_unmatched",
+  "status": "PASS"
+ },
+ {
+  "name": "combine_disagreement_uncertain",
+  "status": "PASS"
+ },
+ {
+  "name": "combine_agreement_aligned",
+  "status": "PASS"
+ },
+ {
+  "name": "lrc_offset",
+  "status": "PASS"
+ },
+ {
+  "name": "srt_format",
+  "status": "PASS"
+ },
+ {
+  "name": "export_all_four_files",
+  "status": "PASS"
+ },
+ {
+  "name": "json_utf8_polish",
+  "status": "PASS"
+ },
+ {
+  "name": "untimed_lines_not_in_lrc",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_clip_vs_shot",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_flag_sub_second",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_flag_strobe",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_keep_qwen_original",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_profile_dynamic",
+  "status": "PASS"
+ },
+ {
+  "name": "constraints_profile_calm",
+  "status": "PASS"
+ },
+ {
+  "name": "no_text_raises_clear_error",
+  "status": "PASS"
+ }
+]

@@ -226,6 +226,7 @@ class MainWindow(QMainWindow):
         self.make_summary()
         self.make_rhythm()
         self.make_structure()
+        self.make_lyrics()
         self.make_dsp()
         self.make_models()
         self.make_bench()
@@ -423,6 +424,11 @@ class MainWindow(QMainWindow):
         v.addWidget(split, 1)
         self.tabs.addTab(w, 'Struktura')
 
+    def make_lyrics(self):
+        from src.gui.lyrics_tab import LyricsTab
+        self.lyrics_tab = LyricsTab(self)
+        self.tabs.addTab(self.lyrics_tab, 'Tekst piosenki')
+
     def make_dsp(self):
         w = QWidget()
         v = QVBoxLayout(w)
@@ -521,6 +527,7 @@ class MainWindow(QMainWindow):
         with QSignalBlocker(self.monitor):
             self.monitor.setCurrentIndex(0)
         self.monitor_mode = 'original'
+        self.lyrics_tab.reset_for_file()
         self.player.setSource(QUrl.fromLocalFile(self.current))
         self.sync_cursor(0)
         self.log('Wybrano ' + self.current)
@@ -606,8 +613,26 @@ class MainWindow(QMainWindow):
             self.log(f'Automatyczny eksport: {folder}')
         except Exception as e:
             self.log(f'Błąd eksportu: {e}')
-        if self.monitor_mode != 'original':
+        if self.monitor_mode != 'original' and not self.monitor_mode.startswith('lyrics_'):
             self.change_monitor()
+
+    def constraints_html(self, r):
+        pc = r.get('production_constraints')
+        if not pc:
+            return ''
+        prof = pc.get('suggested_editing_profile') or {}
+        p = pc['editing_profiles'].get(prof.get('value') or '', {})
+        gen = pc['generated_clip_seconds']
+        issues = {f['issue'] for f in pc.get('qwen_conflicts') or []}
+        warn = []
+        if 'sub_second_base_shots' in issues:
+            warn.append('Qwen proponuje ujęcia &lt; 1 s jako tempo bazowe — takie cięcia tylko jako akcenty.')
+        if 'strobe_or_flash_mentioned' in issues:
+            warn.append('Qwen wspomina o błyskach/stroboskopie — nie rekomendowane automatycznie.')
+        return ("<hr><p><b>Ograniczenia produkcyjne (P3):</b> klip generowany "
+                f"{gen['min']:.0f}–{gen['max']:.0f} s; profil montażu: {p.get('label_pl', '—')} "
+                f"({p.get('shot_seconds', {}).get('min', '—')}–{p.get('shot_seconds', {}).get('max', '—')} s, {prof.get('basis', '')}); "
+                "nie każdy beat to cięcie.</p>" + ''.join(f"<p style='color:#e9c46a'>⚠ {w}</p>" for w in warn))
 
     def render(self, r):
         self.refresh_summary()
@@ -671,7 +696,8 @@ class MainWindow(QMainWindow):
             roles = ''.join(f"<li><b>{c.get('hex')}</b> — {c.get('role_pl') if self.lang == 'PL' else c.get('name_en')}</li>"
                             for c in cr.get('palette') or [])
             self.visual_text.setText(''.join(f"<p><b>{k}:</b> {v}</p>" for k, v in rows if v) +
-                                     (f"<p><b>{self.t('palette')}:</b></p><ul>{roles}</ul>" if roles else ''))
+                                     (f"<p><b>{self.t('palette')}:</b></p><ul>{roles}</ul>" if roles else '') +
+                                     self.constraints_html(r))
         else:
             self.character_text.setText(self.t('no_qwen'))
             self.visual_text.setText(self.t('no_qwen'))
@@ -995,10 +1021,10 @@ class MainWindow(QMainWindow):
         pos = self.player.position()
         playing = self.player.playbackState() == QMediaPlayer.PlayingState
         self.monitor_mode = info['mode']
+        self.lyrics_tab.monitor_switched()
+        self.lyrics_tab._pending_seek = (pos, playing)  # re-applied once the new source is loaded
         self.player.setSource(QUrl.fromLocalFile(info['path']))
-        self.player.setPosition(pos)
-        if playing:
-            self.player.play()
+        self.lyrics_tab._apply_pending_seek(self.player.mediaStatus())
         self.status.setText(f"Odsłuch: {metronome.MODES[info['mode']]}" + (f" · {info.get('events')} klików" if info.get('events') else ''))
         self.log(f"Odsłuch: {metronome.MODES[info['mode']]} — {Path(info['path']).name}")
 

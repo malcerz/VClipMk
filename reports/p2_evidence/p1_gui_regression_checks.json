@@ -1,0 +1,153 @@
+{
+  "results": [
+    {
+      "name": "Tryb Pełna zaznacza wszystkie silniki i szczegółową analizę segmentów",
+      "status": "PASS"
+    },
+    {
+      "name": "Domyślna precyzja Music Flamingo = NF4",
+      "status": "PASS",
+      "options": [
+        "NF4 4-bit (domyślna)",
+        "INT8 8-bit",
+        "BF16",
+        "CPU"
+      ]
+    },
+    {
+      "name": "Pełna analiza w GUI zakończona",
+      "status": "PASS",
+      "seconds": 498.9,
+      "error": ""
+    },
+    {
+      "name": "Tabela segmentów wypełniona",
+      "status": "PASS",
+      "rows": 17
+    },
+    {
+      "name": "Podsumowanie: rzeczywista paleta kolorów (próbki HEX)",
+      "status": "PASS",
+      "swatches": 5,
+      "hexes": [
+        "#1A1A2E",
+        "#4A5D75",
+        "#94A3B8",
+        "#F4A261",
+        "#E76F51"
+      ]
+    },
+    {
+      "name": "Przełącznik PL/EN zmienia opisy",
+      "status": "PASS",
+      "en_ok": true,
+      "pl_ok": true
+    },
+    {
+      "name": "Kliknięcie segmentu na osi czasu zaznacza wiersz i ustawia odtwarzacz",
+      "status": "PASS",
+      "selected": "S03",
+      "row": 2,
+      "player_s": 38.522,
+      "segment_start": 38.522
+    },
+    {
+      "name": "Opis wybranego segmentu, klimat, długość ujęć i paleta segmentu widoczne",
+      "status": "PASS",
+      "palette_items": 4
+    },
+    {
+      "name": "Szczegóły segmentu po EN",
+      "status": "PASS"
+    },
+    {
+      "name": "Przycisk odtworzenia segmentu: start od początku segmentu i zatrzymanie na końcu",
+      "status": "PASS",
+      "pos_after_1_5s": 39.785,
+      "stopped": true,
+      "stop_pos": 50.809,
+      "segment_end": 50.762
+    },
+    {
+      "name": "Odsłuch: Muzyka + beaty",
+      "status": "PASS",
+      "file": "beats-018781b5b15c.wav"
+    },
+    {
+      "name": "Odsłuch: Muzyka + początki taktów",
+      "status": "PASS",
+      "file": "downbeats-4dfb83dab37a.wav"
+    },
+    {
+      "name": "Odsłuch: Muzyka + silne akcenty",
+      "status": "PASS",
+      "file": "accents-4402e8dee24f.wav"
+    },
+    {
+      "name": "Odsłuch: Sam metronom",
+      "status": "PASS",
+      "file": "metronome-7eb635dd6232.wav"
+    },
+    {
+      "name": "Powrót do oryginalnej muzyki",
+      "status": "PASS"
+    },
+    {
+      "name": "Brak surowego JSON / słowników Python w GUI",
+      "status": "PASS",
+      "offending": []
+    },
+    {
+      "name": "Edycja granic: przeliczenie segmentów, unieważnienie opisów zmienionych segmentów, eksport",
+      "status": "PASS",
+      "new_boundary": 27.18,
+      "s01_status": "not_analyzed",
+      "s03_status": "success",
+      "s01_beats": 35,
+      "old_s01_beats": 32
+    },
+    {
+      "name": "Ponowna analiza jednego segmentu bez powtarzania całego utworu",
+      "status": "PASS",
+      "seconds": 101.8,
+      "segments_run": 1,
+      "segments_cached": 14,
+      "songformer_cache": true,
+      "beat_cache": true,
+      "qwen_calls": 3,
+      "error": ""
+    },
+    {
+      "name": "Anulowanie w GUI podczas aktywnej inferencji Music Flamingo",
+      "status": "PASS",
+      "inference_seen": true,
+      "cancel_to_ui_ready_s": 1.74,
+      "message": "Analiza anulowana przez użytkownika.",
+      "vram_delta_mb": -1.3
+    },
+    {
+      "name": "Eksport: komplet plików",
+      "status": "PASS",
+      "files": [
+        "analysis.json",
+        "analysis.md",
+        "beats.csv",
+        "benchmark.json",
+        "cut_candidates.csv",
+        "sections.csv"
+      ]
+    }
+  ],
+  "screenshots": {
+    "summary_pl": "gui_summary_pl.png",
+    "summary_en": "gui_summary_en.png",
+    "structure_pl": "gui_structure_pl.png",
+    "structure_en": "gui_structure_en.png",
+    "rhythm": "gui_rhythm.png",
+    "dsp": "gui_dsp.png",
+    "models": "gui_models.png",
+    "benchmark": "gui_benchmark.png",
+    "structure_after_edit": "gui_structure_after_edit.png"
+  },
+  "summary": "PASS"
+}
