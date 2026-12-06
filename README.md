@@ -1,6 +1,6 @@
-# VClipMk 0.2.1
+# VClipMk 0.3.0
 
-Lokalna aplikacja desktopowa do analizy muzyki pod kątem montażu teledysku. P1 (analiza muzyki): DSP (Librosa), Beat This!, SongFormer (WSL2), NVIDIA Music Flamingo 2601 (opis całego utworu i szczegółowa analiza segmentów), weryfikacja rytmu, kandydaci cięć, Qwen3.5 9B (polskie tłumaczenie i osobne sugestie wizualne) oraz ograniczenia produkcyjne dla przyszłego modułu scenariusza. P2 (0.2.0): synchronizacja tekstu piosenki z nagraniem (Demucs, faster-whisper + WhisperX, stable-ts). Nie generuje scenariusza, obrazów ani wideo.
+Lokalna aplikacja desktopowa do analizy muzyki pod kątem montażu teledysku. P1 (analiza muzyki): DSP (Librosa), Beat This!, SongFormer (WSL2), NVIDIA Music Flamingo 2601 (opis całego utworu i szczegółowa analiza segmentów), weryfikacja rytmu, kandydaci cięć, Qwen3.5 9B (polskie tłumaczenie i osobne sugestie wizualne) oraz ograniczenia produkcyjne dla przyszłego modułu scenariusza. P2 (0.2.0): synchronizacja tekstu piosenki z nagraniem (Demucs, faster-whisper + WhisperX, stable-ts). P3 (0.3.0): AI Director — interpretacja utworu, koncepcje, Visual Bible, scenariusz, storyboard, lista ujęć, plan klipów i prompty dla przyszłych generatorów. Nie generuje obrazów ani wideo.
 
 ## Przechowywanie danych — tylko J:\VClipMk (P3.0)
 
@@ -48,6 +48,19 @@ VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `
 - Wyniki: `projects/<nazwa>_<sha8>/lyrics/lyrics_alignment.{json,lrc,srt,csv}`; czasy w sekundach od początku oryginalnego audio. Oryginalny plik audio nie jest modyfikowany.
 - Cache `cache/lyrics/<sha>/`: separacja (model), transkrypcja (źródło, precyzja, język), wyrównanie (hash tekstu). Zmiana tekstu nie powtarza separacji ani transkrypcji; korekta linii nie przelicza utworu.
 
+## Reżyser (P3)
+
+Zakładka „Reżyser” zamienia analizę muzyki (P1, `analysis.json`), synchronizację tekstu (P2, `lyrics_alignment.json`), tekst i wskazówki użytkownika w plan teledysku. Obrazy i wideo nie są generowane — powstaje tylko plan i prompty.
+
+- Model: Qwen3.5 9B (`qwen3.5:9b-q4_K_M`) na dedykowanym serwerze Ollama projektu (port 11435); model nie jest pobierany automatycznie. Backend LLM jest wymienny (`src/director/llm.py`).
+- Etapy (każdy z odpowiedzią w JSON Schema i walidacją): 1. Interpretacja treści, 2. Trzy koncepcje, 3. Visual Bible (postacie, lokacje, rekwizyty, styl), 4. Scenariusz scen, *Montaż* (deterministyczny), 5. Plan ujęć, 6. Prompty klipów, 7. Kontrola spójności. Poprawki dotyczą tylko błędnych fragmentów (jednej koncepcji, jednej sceny, jednego klipu).
+- Czasy pochodzą wyłącznie z P1/P2: linie zsynchronizowane i ręczne są kotwicami, niepewne — przybliżeniem, niedopasowane — tylko znaczeniem (bez wymyślonych czasów). LLM nie podaje czasów. Przesunięcie globalne z P2 jest stosowane raz, a SHA audio jest sprawdzane.
+- Montaż: programowanie dynamiczne na kandydatach cięć (beaty, początki taktów, akcenty, granice segmentów, linie tekstu) z profilem tempa sceny (spokojny 3–8 s, standardowy 2–5 s, dynamiczny 1–3 s); cięcia wyrównane do klatek, bez luk i nakładek. Budżety: test (10 klipów, fragment 30 s), ekonomiczny (30), standardowy (50), wysoki (80), własny. Ponowne użycie klipów (np. refreny) w limicie profilu; konflikty budżetu są raportowane z sugestiami.
+- Prompty: osobny prompt obrazu (kadr statyczny) i wideo (ruch), negatywny, kamera, światło, stan akcji na początku i końcu, odwołania do Visual Bible. Format neutralny oraz adaptery Wan 2.2 TI2V / I2V i LTX-Video (oznaczone jako niezweryfikowane).
+- GUI: 7 podzakładek (Interpretacja, Koncepcja, Postacie i świat, Scenariusz, Storyboard, Prompty, Produkcja), oś czasu z falą, beatami, segmentami, liniami, scenami i ujęciami (klik = odtwarzanie, przeciąganie cięcia), blokady i zatwierdzenia, edycja i ponowne wygenerowanie pojedynczej sceny, postaci lub klipu, oznaczanie elementów wymagających aktualizacji. Postęp etapu, tokeny, tok/s, czas, VRAM; anulowanie i wznowienie (cache wywołań LLM).
+- Wyniki: `projects/<nazwa>_<sha8>/director/versions/v###/` — `interpretation.json`, `concepts.json`, `visual_bible.json`, `screenplay.json`, `screenplay.md`, `storyboard.json`, `generation_queue.json`, `editing_plan.json`, `prompts.csv`; każdy plik ma nagłówek (projekt, wersja, wejścia z SHA, model, ustawienia, status). Stare wersje nie są usuwane. Stan roboczy: `director/work/`.
+- Podczas pracy Reżysera system nie usypia się; serwer Ollama jest zatrzymywany po zakończeniu, co zwalnia VRAM.
+
 ## Architektura
 
 - Modele GPU (Beat This!, Music Flamingo) działają w osobnych procesach (`src/workers/model_jobs.py`); po zakończeniu NVML sprawdza, czy proces zwolnił VRAM. Anulowanie przerywa trwającą inferencję (plik anulowania, potem zabicie drzewa procesów).
@@ -70,10 +83,11 @@ Cache, modele, środowiska i pliki tymczasowe są wyłącznie w katalogu projekt
 - `scripts/run_lyrics.py <audio> <tekst.txt> --mode auto|A|B|compare --source auto|mix|vocals [--analysis analysis.json]` – synchronizacja tekstu bez GUI.
 - `scripts/benchmark_lyrics_jamendo.py` – benchmark P2 na JamendoLyrics (adnotacje MIT, utwory CC; pobierz do `datasets/jamendolyrics`).
 - `scripts/test_lyrics_units.py` – testy jednostkowe P2 (bez GPU); `scripts/run_lyrics_gui_checks.py` – test zakładki „Tekst piosenki” offscreen.
+- `scripts/run_director.py <audio> --analysis analysis.json [--alignment lyrics_alignment.json | --no-lyrics] --profile test|economy|standard|high [--export]` – Reżyser bez GUI; `scripts/test_director_units.py` – testy jednostkowe P3 (atrapa LLM, bez GPU); `scripts/run_director_gui_checks.py <audio> --out <folder> [--screenshots]` – test zakładki „Reżyser” offscreen.
 - `scripts/run_technical_checks.py` – CUDA, bitsandbytes, FFmpeg/Librosa, eksporty, GUI, syntetyczne metronomy (`reports/TECHNICAL_CHECKS.json`).
 - `scripts/monitor_c_writes.py run --label X --out temp\monitor -- <polecenie>` / `idle --seconds N` – rejestr zmian na C: (weryfikacja P3.0); `scripts/p3_0_component_checks.py` – scenariusze: start aplikacji, Qwen, pobieranie modelu, pliki tymczasowe, strażnik.
 - `python -m src.pathcheck --check` – kontrola lokalizacji i zmiennych zapisu.
 
 ## Ograniczenia
 
-Teksty Music Flamingo (8B) bywają nieprecyzyjne (np. tonacja, metrum, etykiety gatunków); są oznaczane jako opis modelu, nie pomiar. Ocena subiektywna wymaga odsłuchu przez człowieka. Szczegóły: `reports/RAPORT_P1_2_MUSIC_ANALYZER_FINAL.md`, `reports/RAPORT_P2_LYRICS_ALIGNMENT.md`.
+Teksty Music Flamingo (8B) bywają nieprecyzyjne (np. tonacja, metrum, etykiety gatunków); są oznaczane jako opis modelu, nie pomiar. Ocena subiektywna wymaga odsłuchu przez człowieka. Szczegóły: `reports/RAPORT_P1_2_MUSIC_ANALYZER_FINAL.md`, `reports/RAPORT_P2_LYRICS_ALIGNMENT.md`, `reports/RAPORT_P3_AI_DIRECTOR_STORYBOARD.md`. Scenariusz i prompty Qwen3.5 9B wymagają przeglądu przez człowieka; adaptery Wan/LTX nie zostały sprawdzone na generatorach.

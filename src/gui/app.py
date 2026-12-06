@@ -227,6 +227,7 @@ class MainWindow(QMainWindow):
         self.make_rhythm()
         self.make_structure()
         self.make_lyrics()
+        self.make_director()
         self.make_dsp()
         self.make_models()
         self.make_bench()
@@ -429,6 +430,13 @@ class MainWindow(QMainWindow):
         self.lyrics_tab = LyricsTab(self)
         self.tabs.addTab(self.lyrics_tab, 'Tekst piosenki')
 
+    def make_director(self):
+        from src.gui.director_tab import DirectorTab
+        self.director_tab = DirectorTab(self)
+        self.tabs.addTab(self.director_tab, 'Reżyser')
+        self.tabs.currentChanged.connect(lambda i: self.director_tab.refresh()
+                                         if self.tabs.widget(i) is self.director_tab and self.current else None)
+
     def make_dsp(self):
         w = QWidget()
         v = QVBoxLayout(w)
@@ -528,6 +536,7 @@ class MainWindow(QMainWindow):
             self.monitor.setCurrentIndex(0)
         self.monitor_mode = 'original'
         self.lyrics_tab.reset_for_file()
+        self.director_tab.audio_changed()
         self.player.setSource(QUrl.fromLocalFile(self.current))
         self.sync_cursor(0)
         self.log('Wybrano ' + self.current)

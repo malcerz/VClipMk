@@ -1,0 +1,319 @@
+{
+ "results": [
+  {
+   "name": "tab_present_and_inputs",
+   "project": "Rxbyn_-_Bad_Side_24090af9",
+   "status": "PASS"
+  },
+  {
+   "name": "cancel",
+   "status": "PASS"
+  },
+  {
+   "name": "pipeline_completes_in_gui",
+   "seconds": 213.8,
+   "stages": {
+    "interpretation": "done",
+    "concepts": "done",
+    "bible": "done",
+    "story": "done",
+    "montage": "done",
+    "shot_plan": "done",
+    "prompts": "done",
+    "consistency": "done"
+   },
+   "status": "PASS"
+  },
+  {
+   "name": "gui_responsive_during_generation",
+   "samples": 3406,
+   "p95_ms": 13.7,
+   "max_ms": 371.3,
+   "status": "PASS"
+  },
+  {
+   "name": "screenplay_table",
+   "rows": 13,
+   "status": "PASS"
+  },
+  {
+   "name": "prompts_list",
+   "clips": 10,
+   "status": "PASS"
+  },
+  {
+   "name": "concepts_3",
+   "status": "PASS"
+  },
+  {
+   "name": "timeline_data",
+   "shots": 11,
+   "status": "PASS"
+  },
+  {
+   "name": "budget_test_profile",
+   "clips": 10,
+   "range": [
+    0.0,
+    30.0
+   ],
+   "status": "PASS"
+  },
+  {
+   "name": "click_shot_selects_and_seeks",
+   "sel": "SHOT_003",
+   "position": 6.208,
+   "expected": 6.2083,
+   "status": "PASS"
+  },
+  {
+   "name": "move_cut",
+   "status": "PASS"
+  },
+  {
+   "name": "edit_prompt",
+   "status": "PASS"
+  },
+  {
+   "name": "regenerate_one_clip_only",
+   "clip": "CLIP_002",
+   "status": "PASS"
+  },
+  {
+   "name": "locked_clip_not_regenerated",
+   "status": "PASS"
+  },
+  {
+   "name": "edit_character_flags_dependents_only",
+   "item": "CHAR_01",
+   "dependents": {
+    "scenes": [
+     "SC01",
+     "SC02",
+     "SC03",
+     "SC04",
+     "SC05",
+     "SC06",
+     "SC07",
+     "SC08",
+     "SC09",
+     "SC10",
+     "SC11",
+     "SC12",
+     "SC13"
+    ],
+    "clips": [
+     "CLIP_001",
+     "CLIP_002",
+     "CLIP_003",
+     "CLIP_004",
+     "CLIP_005",
+     "CLIP_006",
+     "CLIP_007",
+     "CLIP_008",
+     "CLIP_009",
+     "CLIP_010"
+    ]
+   },
+   "status": "PASS"
+  },
+  {
+   "name": "replan_budget",
+   "clips": 5,
+   "conflicts": [],
+   "status": "PASS"
+  },
+  {
+   "name": "export_version",
+   "version": "v001",
+   "status": "PASS"
+  },
+  {
+   "name": "model_unloaded",
+   "stop": {
+    "stopped_pids": [],
+    "vram_before_stop_bytes": 8989011968,
+    "vram_after_stop_bytes": 1959358464
+   },
+   "status": "PASS"
+  }
+ ],
+ "llm": {
+  "calls": 14,
+  "live_calls": 14,
+  "cache_hits": 0,
+  "output_tokens": 21586,
+  "prompt_tokens": 32758,
+  "llm_seconds": 217.8,
+  "tokens_per_second_median": 113.9,
+  "global_vram_peak_sampled_bytes": 9279467520,
+  "by_stage": {
+   "1_interpretation": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 2855,
+    "seconds": 38.63
+   },
+   "2_concepts": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 1968,
+    "seconds": 17.82
+   },
+   "3_bible": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 1348,
+    "seconds": 12.28
+   },
+   "4_story": {
+    "calls": 2,
+    "cache_hits": 0,
+    "output_tokens": 7681,
+    "seconds": 75.34
+   },
+   "5_shot_plan": {
+    "calls": 2,
+    "cache_hits": 0,
+    "output_tokens": 1497,
+    "seconds": 17.84
+   },
+   "6_prompts": {
+    "calls": 6,
+    "cache_hits": 0,
+    "output_tokens": 6227,
+    "seconds": 55.47
+   },
+   "7_consistency": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 10,
+    "seconds": 0.43
+   }
+  }
+ },
+ "stages": {
+  "interpretation": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:14:42+00:00",
+   "seconds": 38.7,
+   "deps_fp": "94e61df808fd25e4",
+   "output_fp": "de3d1786b292168a",
+   "llm": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 2855,
+    "prompt_tokens": 3520,
+    "llm_seconds": 38.6,
+    "tokens_per_second": 73.9,
+    "global_vram_peak_sampled_bytes": 8988946432
+   }
+  },
+  "concepts": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:15:00+00:00",
+   "seconds": 17.8,
+   "deps_fp": "3af2124eecb24b5b",
+   "output_fp": "18664d4c3da83f12",
+   "llm": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 1968,
+    "prompt_tokens": 1761,
+    "llm_seconds": 17.8,
+    "tokens_per_second": 110.4,
+    "global_vram_peak_sampled_bytes": 8988946432
+   }
+  },
+  "bible": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:15:12+00:00",
+   "seconds": 12.3,
+   "deps_fp": "c7ccaf39f731dc7c",
+   "output_fp": "cdc3298d67c047f5",
+   "llm": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 1348,
+    "prompt_tokens": 1587,
+    "llm_seconds": 12.3,
+    "tokens_per_second": 109.8,
+    "global_vram_peak_sampled_bytes": 8989536256
+   },
+   "edited_at": "2026-12-06T17:17:45+00:00"
+  },
+  "story": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:16:28+00:00",
+   "seconds": 75.4,
+   "deps_fp": "82b259925c9afc35",
+   "output_fp": "1fd4f87d4a15aff6",
+   "llm": {
+    "calls": 2,
+    "cache_hits": 0,
+    "output_tokens": 7681,
+    "prompt_tokens": 11776,
+    "llm_seconds": 75.3,
+    "tokens_per_second": 102.0,
+    "global_vram_peak_sampled_bytes": 9279467520
+   }
+  },
+  "montage": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:17:47+00:00",
+   "seconds": 0.0,
+   "deps_fp": "a9dca3d36ec8246e",
+   "output_fp": "e26fb789739cac4d",
+   "llm": null
+  },
+  "shot_plan": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:16:46+00:00",
+   "seconds": 17.9,
+   "deps_fp": "cdd222bbfc569040",
+   "output_fp": "80ab2c7fd43d9c96",
+   "llm": {
+    "calls": 2,
+    "cache_hits": 0,
+    "output_tokens": 1497,
+    "prompt_tokens": 2438,
+    "llm_seconds": 17.8,
+    "tokens_per_second": 83.9,
+    "global_vram_peak_sampled_bytes": 9279467520
+   }
+  },
+  "prompts": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:17:36+00:00",
+   "seconds": 50.5,
+   "deps_fp": "86901458dac76c5d",
+   "output_fp": "b5159fba7032169c",
+   "llm": {
+    "calls": 5,
+    "cache_hits": 0,
+    "output_tokens": 5681,
+    "prompt_tokens": 8527,
+    "llm_seconds": 50.5,
+    "tokens_per_second": 112.6,
+    "global_vram_peak_sampled_bytes": 8990978048
+   },
+   "edited_at": "2026-12-06T17:17:45+00:00"
+  },
+  "consistency": {
+   "status": "done",
+   "finished_at": "2026-12-06T17:17:37+00:00",
+   "seconds": 0.5,
+   "deps_fp": "13293f204e084972",
+   "output_fp": "70afd4f3526a5e12",
+   "llm": {
+    "calls": 1,
+    "cache_hits": 0,
+    "output_tokens": 10,
+    "prompt_tokens": 1310,
+    "llm_seconds": 0.4,
+    "tokens_per_second": 23.3,
+    "global_vram_peak_sampled_bytes": 8989667328
+   }
+  }
+ }
+}

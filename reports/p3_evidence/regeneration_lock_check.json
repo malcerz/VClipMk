@@ -1,0 +1,68 @@
+{
+ "checks": [
+  {
+   "name": "zablokowany klip odrzuca regenerację",
+   "ok": true,
+   "msg": "CLIP_001 jest zablokowany."
+  },
+  {
+   "name": "regeneracja pojedynczych klipów: zmieniają się tylko wskazane",
+   "ok": true,
+   "regenerated": [
+    "CLIP_002"
+   ],
+   "seconds": 8.1,
+   "remaining_errors": {}
+  },
+  {
+   "name": "zablokowany klip bez zmian",
+   "ok": true,
+   "clip": "CLIP_001"
+  },
+  {
+   "name": "regeneracja jednej sceny: inne sceny bez zmian, zablokowana scena bez zmian",
+   "ok": true,
+   "scene": "SC04",
+   "seconds": 5.1
+  },
+  {
+   "name": "zależne klipy sceny oznaczone do aktualizacji",
+   "ok": true,
+   "dependents": [
+    "CLIP_013",
+    "CLIP_014",
+    "CLIP_015",
+    "CLIP_016"
+   ]
+  },
+  {
+   "name": "nowa wersja eksportu, stare zachowane",
+   "ok": true,
+   "version": "v004",
+   "versions": [
+    "v001",
+    "v002",
+    "v003",
+    "v004"
+   ],
+   "status": "valid"
+  }
+ ],
+ "first_run": {
+  "errors_before": 8,
+  "clips_regenerated": 6,
+  "seconds": 34.7,
+  "errors_after": 0
+ },
+ "stages_after_scene_regeneration": {
+  "interpretation": "done",
+  "concepts": "done",
+  "bible": "done",
+  "story": "done",
+  "montage": "needs_update",
+  "shot_plan": "needs_update",
+  "prompts": "needs_update",
+  "consistency": "needs_update"
+ },
+ "llm_calls": 2
+}

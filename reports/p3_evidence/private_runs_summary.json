@@ -1,0 +1,683 @@
+{
+ "note": "prywatne utwory — tylko liczby, bez tytułów i tekstu",
+ "runs": [
+  {
+   "song": "punk_pl_ref",
+   "profile": "standard",
+   "wall_seconds": 554.1,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 54.3,
+    "concepts": 13.7,
+    "bible": 22.7,
+    "story": 35.1,
+    "montage": 0.0,
+    "shot_plan": 75.7,
+    "prompts": 344.3,
+    "consistency": 7.7
+   },
+   "llm": {
+    "calls": 65,
+    "live_calls": 62,
+    "cache_hits": 3,
+    "output_tokens": 56816,
+    "prompt_tokens": 116676,
+    "llm_seconds": 530.1,
+    "tokens_per_second_median": 115.3,
+    "global_vram_peak_sampled_bytes": 9040719872
+   },
+   "vram_after_stop_bytes": 1939267584,
+   "montage": {
+    "scenes": 9,
+    "shots": 93,
+    "clips": 50,
+    "reuse_ratio": 0.0802,
+    "statistics": {
+     "shots": 93,
+     "cuts": 92,
+     "cut_kinds": {
+      "downbeat": 38,
+      "accent_or_boundary": 45,
+      "beat": 4,
+      "lyric_line": 5
+     },
+     "musical_cut_ratio": 0.946,
+     "shot_seconds": {
+      "min": 1.0,
+      "max": 3.833,
+      "mean": 1.77,
+      "median": 1.375
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 9,
+     "shots": 93,
+     "unique_clips": 50,
+     "reference_images": 7,
+     "estimated_generation_minutes": 307.0,
+     "estimated_generation_hours": 5.12,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 250.0,
+     "timeline_seconds": 164.63,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "anchor": 14,
+    "approximate": 2
+   },
+   "final_validation": {
+    "errors": 0,
+    "warnings": 0,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "punk_pl_ref",
+   "profile": "test",
+   "wall_seconds": 136.6,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 31.8,
+    "concepts": 12.3,
+    "bible": 13.7,
+    "story": 29.7,
+    "montage": 0.0,
+    "shot_plan": 10.9,
+    "prompts": 37.2,
+    "consistency": 0.4
+   },
+   "llm": {
+    "calls": 10,
+    "live_calls": 10,
+    "cache_hits": 0,
+    "output_tokens": 14179,
+    "prompt_tokens": 16368,
+    "llm_seconds": 130.9,
+    "tokens_per_second_median": 114.9,
+    "global_vram_peak_sampled_bytes": 8992354304
+   },
+   "vram_after_stop_bytes": 1948639232,
+   "montage": {
+    "scenes": 1,
+    "shots": 9,
+    "clips": 9,
+    "reuse_ratio": 0.0,
+    "statistics": {
+     "shots": 9,
+     "cuts": 8,
+     "cut_kinds": {
+      "accent_or_boundary": 4,
+      "downbeat": 4
+     },
+     "musical_cut_ratio": 1.0,
+     "shot_seconds": {
+      "min": 3.0,
+      "max": 3.708,
+      "mean": 3.333,
+      "median": 3.417
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 1,
+     "shots": 9,
+     "unique_clips": 9,
+     "reference_images": 3,
+     "estimated_generation_minutes": 57.0,
+     "estimated_generation_hours": 0.95,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 45.0,
+     "timeline_seconds": 30.0,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "anchor": 14,
+    "approximate": 2
+   },
+   "final_validation": {
+    "errors": 0,
+    "warnings": 3,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "punk_pl_ref",
+   "profile": "economy",
+   "wall_seconds": 388.1,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 31.7,
+    "concepts": 12.2,
+    "bible": 18.8,
+    "story": 31.2,
+    "montage": 0.0,
+    "shot_plan": 48.3,
+    "prompts": 226.2,
+    "consistency": 19.0
+   },
+   "llm": {
+    "calls": 43,
+    "live_calls": 43,
+    "cache_hits": 0,
+    "output_tokens": 41760,
+    "prompt_tokens": 75033,
+    "llm_seconds": 382.3,
+    "tokens_per_second_median": 114.5,
+    "global_vram_peak_sampled_bytes": 8996614144
+   },
+   "vram_after_stop_bytes": 1947262976,
+   "montage": {
+    "scenes": 11,
+    "shots": 87,
+    "clips": 30,
+    "reuse_ratio": 0.3579,
+    "statistics": {
+     "shots": 87,
+     "cuts": 86,
+     "cut_kinds": {
+      "downbeat": 41,
+      "accent_or_boundary": 42,
+      "beat": 2,
+      "lyric_line": 1
+     },
+     "musical_cut_ratio": 0.988,
+     "shot_seconds": {
+      "min": 1.0,
+      "max": 4.625,
+      "mean": 1.892,
+      "median": 1.542
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 11,
+     "shots": 87,
+     "unique_clips": 30,
+     "reference_images": 5,
+     "estimated_generation_minutes": 185.0,
+     "estimated_generation_hours": 3.08,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 150.0,
+     "timeline_seconds": 164.63,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "anchor": 14,
+    "approximate": 2
+   },
+   "final_validation": {
+    "errors": 0,
+    "warnings": 6,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "punk_pl_ref",
+   "profile": "high",
+   "wall_seconds": 599.3,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 31.7,
+    "concepts": 12.2,
+    "bible": 24.6,
+    "story": 26.3,
+    "montage": 0.0,
+    "shot_plan": 96.7,
+    "prompts": 370.3,
+    "consistency": 36.9
+   },
+   "llm": {
+    "calls": 53,
+    "live_calls": 53,
+    "cache_hits": 0,
+    "output_tokens": 65944,
+    "prompt_tokens": 93209,
+    "llm_seconds": 593.3,
+    "tokens_per_second_median": 114.6,
+    "global_vram_peak_sampled_bytes": 9001201664
+   },
+   "vram_after_stop_bytes": 1944051712,
+   "montage": {
+    "scenes": 10,
+    "shots": 92,
+    "clips": 80,
+    "reuse_ratio": 0.0218,
+    "statistics": {
+     "shots": 92,
+     "cuts": 91,
+     "cut_kinds": {
+      "downbeat": 49,
+      "accent_or_boundary": 38,
+      "beat": 2,
+      "lyric_line": 2
+     },
+     "musical_cut_ratio": 0.978,
+     "shot_seconds": {
+      "min": 1.0,
+      "max": 3.833,
+      "mean": 1.789,
+      "median": 1.667
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 10,
+     "shots": 92,
+     "unique_clips": 80,
+     "reference_images": 10,
+     "estimated_generation_minutes": 490.0,
+     "estimated_generation_hours": 8.17,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 400.0,
+     "timeline_seconds": 164.63,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "anchor": 14,
+    "approximate": 2
+   },
+   "final_validation": {
+    "errors": 0,
+    "warnings": 4,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "post_punk",
+   "profile": "economy",
+   "wall_seconds": 262.5,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 30.5,
+    "concepts": 15.1,
+    "bible": 18.5,
+    "story": 21.7,
+    "montage": 0.0,
+    "shot_plan": 39.5,
+    "prompts": 126.7,
+    "consistency": 9.8
+   },
+   "llm": {
+    "calls": 31,
+    "live_calls": 31,
+    "cache_hits": 0,
+    "output_tokens": 27566,
+    "prompt_tokens": 52864,
+    "llm_seconds": 256.5,
+    "tokens_per_second_median": 113.5,
+    "global_vram_peak_sampled_bytes": 9000808448
+   },
+   "vram_after_stop_bytes": 1948180480,
+   "montage": {
+    "scenes": 8,
+    "shots": 137,
+    "clips": 28,
+    "reuse_ratio": 0.5857,
+    "statistics": {
+     "shots": 137,
+     "cuts": 136,
+     "cut_kinds": {
+      "neutral": 9,
+      "accent_or_boundary": 19,
+      "downbeat": 104,
+      "lyric_line": 1,
+      "beat": 3
+     },
+     "musical_cut_ratio": 0.926,
+     "shot_seconds": {
+      "min": 1.083,
+      "max": 4.5,
+      "mean": 1.921,
+      "median": 1.458
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [
+     {
+      "kind": "reuse_above_limit",
+      "reuse_ratio": 0.586,
+      "allowed": 0.45
+     }
+    ],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 8,
+     "shots": 137,
+     "unique_clips": 28,
+     "reference_images": 5,
+     "estimated_generation_minutes": 173.0,
+     "estimated_generation_hours": 2.88,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 140.0,
+     "timeline_seconds": 263.13,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "meaning_only": 7,
+    "anchor": 9,
+    "approximate": 7
+   },
+   "final_validation": {
+    "errors": 3,
+    "warnings": 1,
+    "error_kinds": [
+     "prompts: #.image_prompt_en: brak niezmiennych cech #",
+     "prompts: #.location_id: nieznana ",
+     "prompts: #.video_prompt_en: brak opisu ruchu w czasie"
+    ]
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "acoustic",
+   "profile": "standard",
+   "wall_seconds": 409.6,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 28.4,
+    "concepts": 19.9,
+    "bible": 16.2,
+    "story": 29.1,
+    "montage": 0.0,
+    "shot_plan": 71.2,
+    "prompts": 205.6,
+    "consistency": 38.7
+   },
+   "llm": {
+    "calls": 42,
+    "live_calls": 42,
+    "cache_hits": 0,
+    "output_tokens": 44622,
+    "prompt_tokens": 82724,
+    "llm_seconds": 403.7,
+    "tokens_per_second_median": 116.2,
+    "global_vram_peak_sampled_bytes": 9002053632
+   },
+   "vram_after_stop_bytes": 1945362432,
+   "montage": {
+    "scenes": 10,
+    "shots": 108,
+    "clips": 50,
+    "reuse_ratio": 0.3281,
+    "statistics": {
+     "shots": 108,
+     "cuts": 107,
+     "cut_kinds": {
+      "downbeat": 39,
+      "accent_or_boundary": 61,
+      "lyric_line": 2,
+      "beat": 5
+     },
+     "musical_cut_ratio": 0.981,
+     "shot_seconds": {
+      "min": 1.0,
+      "max": 4.917,
+      "mean": 1.826,
+      "median": 1.583
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [
+     {
+      "kind": "reuse_above_limit",
+      "reuse_ratio": 0.328,
+      "allowed": 0.3
+     }
+    ],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 10,
+     "shots": 108,
+     "unique_clips": 50,
+     "reference_images": 4,
+     "estimated_generation_minutes": 304.0,
+     "estimated_generation_hours": 5.07,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 250.0,
+     "timeline_seconds": 197.24,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "anchor": 37,
+    "approximate": 22
+   },
+   "final_validation": {
+    "errors": 1,
+    "warnings": 4,
+    "error_kinds": [
+     "prompts: #.image_prompt_en: brak niezmiennych cech #"
+    ]
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "hardcore_failed_p2_sync",
+   "profile": "economy",
+   "wall_seconds": 413.4,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 21.0,
+    "concepts": 73.9,
+    "bible": 16.1,
+    "story": 18.9,
+    "montage": 0.0,
+    "shot_plan": 40.7,
+    "prompts": 197.1,
+    "consistency": 45.2
+   },
+   "llm": {
+    "calls": 42,
+    "live_calls": 42,
+    "cache_hits": 0,
+    "output_tokens": 44476,
+    "prompt_tokens": 89375,
+    "llm_seconds": 412.4,
+    "tokens_per_second_median": 117.1,
+    "global_vram_peak_sampled_bytes": 9134370816
+   },
+   "vram_after_stop_bytes": 1949622272,
+   "montage": {
+    "scenes": 4,
+    "shots": 51,
+    "clips": 30,
+    "reuse_ratio": 0.1518,
+    "statistics": {
+     "shots": 51,
+     "cuts": 50,
+     "cut_kinds": {
+      "downbeat": 12,
+      "accent_or_boundary": 19,
+      "neutral": 13,
+      "lyric_line": 6
+     },
+     "musical_cut_ratio": 0.62,
+     "shot_seconds": {
+      "min": 1.083,
+      "max": 4.625,
+      "mean": 2.212,
+      "median": 1.792
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 4,
+     "shots": 51,
+     "unique_clips": 30,
+     "reference_images": 4,
+     "estimated_generation_minutes": 184.0,
+     "estimated_generation_hours": 3.07,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 150.0,
+     "timeline_seconds": 112.77,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {
+    "approximate": 24,
+    "meaning_only": 5
+   },
+   "final_validation": {
+    "errors": 0,
+    "warnings": 3,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  },
+  {
+   "song": "electronic_no_lyrics",
+   "profile": "economy",
+   "wall_seconds": 336.0,
+   "error": null,
+   "stage_seconds": {
+    "interpretation": 31.1,
+    "concepts": 17.6,
+    "bible": 14.8,
+    "story": 23.0,
+    "montage": 0.0,
+    "shot_plan": 46.1,
+    "prompts": 199.3,
+    "consistency": 3.6
+   },
+   "llm": {
+    "calls": 29,
+    "live_calls": 29,
+    "cache_hits": 0,
+    "output_tokens": 36318,
+    "prompt_tokens": 46668,
+    "llm_seconds": 330.3,
+    "tokens_per_second_median": 114.1,
+    "global_vram_peak_sampled_bytes": 9006116864
+   },
+   "vram_after_stop_bytes": 1948377088,
+   "montage": {
+    "scenes": 8,
+    "shots": 71,
+    "clips": 30,
+    "reuse_ratio": 0.2704,
+    "statistics": {
+     "shots": 71,
+     "cuts": 70,
+     "cut_kinds": {
+      "downbeat": 26,
+      "accent_or_boundary": 30,
+      "beat": 14
+     },
+     "musical_cut_ratio": 1.0,
+     "shot_seconds": {
+      "min": 1.0,
+      "max": 4.083,
+      "mean": 2.009,
+      "median": 1.542
+     },
+     "sub_second_shots": 0
+    },
+    "conflicts": [],
+    "timeline_errors": 0,
+    "estimate": {
+     "scenes": 8,
+     "shots": 71,
+     "unique_clips": 30,
+     "reference_images": 4,
+     "estimated_generation_minutes": 184.0,
+     "estimated_generation_hours": 3.07,
+     "total_budget_hours": 8.0,
+     "material_seconds_generated": 150.0,
+     "timeline_seconds": 142.67,
+     "note_pl": "Czas generowania to założenie użytkownika (sekundy/klip, obraz referencyjny) — generator nie był mierzony w P3."
+    }
+   },
+   "line_tiers": {},
+   "final_validation": {
+    "errors": 0,
+    "warnings": 0,
+    "error_kinds": []
+   },
+   "model": {
+    "backend": "Ollama (dedykowany serwer VClipMk)",
+    "model": "qwen3.5:9b-q4_K_M",
+    "server_version": "0.40.21",
+    "port": 11435,
+    "parameter_size": "9.0B",
+    "quantization": "Q4_K_M",
+    "models_dir": "J:\\VClipMk\\models\\ollama"
+   }
+  }
+ ]
+}

@@ -1,0 +1,189 @@
+"""P3 inputs: original audio, analysis.json (P1), lyrics_alignment.json (P2),
+original lyrics text and the user's directions.
+
+Line timing tiers:
+* ``anchor``       — aligned / manual lines: reliable narrative anchors;
+* ``approximate``  — uncertain lines: approximate time context, may need correction;
+* ``meaning_only`` — unmatched lines (or no P2 at all): meaning of the whole
+  song, no time is ever invented for them.
+
+``global_offset_seconds`` (P2) is applied exactly once, here: P2 keeps raw
+times in ``lines[].start/end`` and applies the offset only in its LRC/SRT/CSV
+exports, so P3 reads the JSON (never the LRC/SRT) and adds the offset once.
+"""
+import hashlib
+import json
+from pathlib import Path
+
+from src import paths
+
+TIER = {"aligned": "anchor", "manual": "anchor", "uncertain": "approximate", "unmatched": "meaning_only"}
+INSTRUMENTAL_TYPES = {"inst", "intro", "outro", "silence", "instrumental", "solo", "break"}
+
+
+def _sha_text(t):
+    return hashlib.sha256((t or "").encode("utf-8")).hexdigest()
+
+
+def fingerprint(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def unreliable_from_analysis(analysis):
+    """Same rule as P2 link_p1 (used when there is no P2 result)."""
+    rv = analysis.get("rhythm_verification") or {}
+    out = [{"start": r["start"], "end": r["end"], "reason": "double_time_or_extra_detections"}
+           for r in (rv.get("possible_extra_detections") or []) if "start" in r and "end" in r]
+    for r in rv.get("possible_missed_detections") or []:
+        if r.get("after_beat_at") is not None and r.get("gap_seconds") is not None:
+            out.append({"start": r["after_beat_at"], "end": round(r["after_beat_at"] + r["gap_seconds"], 3),
+                        "reason": "possible_missed_detections"})
+    return out
+
+
+def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directions=None):
+    """Build the director context. ``analysis`` / ``alignment`` are dicts (already loaded)."""
+    from src.lyrics.pipeline import analysis_id
+    from src.lyrics.text import parse
+    warnings, needs_update = [], []
+    sha = paths.sha256_file(audio_path)
+    a_sha = (analysis.get("audio") or {}).get("sha256")
+    if a_sha != sha:
+        raise ValueError("analysis.json (P1) dotyczy innego pliku audio (SHA-256 się nie zgadza).")
+    duration = float((analysis.get("audio") or {}).get("duration_seconds") or analysis["analysis_facts"]["duration_seconds"])
+    p1 = {"analysis_id": analysis_id(analysis), "schema_version": analysis.get("schema_version"),
+          "application_version": analysis.get("application_version"), "created_at": analysis.get("created_at"),
+          "audio_sha256_matches": True}
+    p2 = None
+    offset = 0.0
+    lines, stanzas = [], []
+    text = lyrics_text
+    if alignment:
+        al_sha = (alignment.get("audio") or {}).get("sha256")
+        if al_sha != sha:
+            warnings.append("lyrics_alignment.json dotyczy innego pliku audio — synchronizacja P2 pominięta.")
+            alignment = None
+    if alignment:
+        offset = float(alignment.get("global_offset_seconds") or 0.0)
+        orig = alignment["lyrics"]["original_text"]
+        p1_link = alignment.get("p1_analysis") or {}
+        p2 = {"schema_version": alignment.get("schema_version"), "application_version": alignment.get("application_version"),
+              "created_at": alignment.get("created_at"), "text_sha256": alignment["lyrics"].get("text_sha256"),
+              "global_offset_seconds": offset, "offset_applied": "raz, przy wczytaniu: czas = start z JSON + global_offset_seconds",
+              "p1_analysis_id": p1_link.get("analysis_id"), "audio_sha256_matches": True,
+              "manual_corrections": len(alignment.get("manual_corrections") or []),
+              "fingerprint": fingerprint([[ln["id"], ln.get("start"), ln.get("end"), ln.get("status")] for ln in alignment["lines"]] + [offset])}
+        if p1_link.get("analysis_id") and p1_link.get("analysis_id") != p1["analysis_id"]:
+            warnings.append("Synchronizacja P2 była liczona dla innej wersji analizy P1 (analysis_id) — powiązania segmentów orientacyjne.")
+            needs_update.append("lyrics_alignment")
+        if text is not None and _sha_text(text.strip()) != _sha_text(orig.strip()):
+            warnings.append("Tekst piosenki zmieniono po synchronizacji P2 — czasy wersów nieaktualne; wersy traktowane jako kontekst znaczeniowy.")
+            needs_update.append("lyrics_alignment")
+            alignment_lines = None
+        else:
+            alignment_lines = alignment["lines"]
+            text = orig
+        if alignment_lines is not None:
+            stanzas = alignment.get("stanzas") or []
+            for ln in alignment_lines:
+                tier = TIER.get(ln.get("status"), "meaning_only")
+                st = ln.get("start") if tier != "meaning_only" else None
+                en = ln.get("end") if tier != "meaning_only" else None
+                lines.append({"id": ln["id"], "stanza_id": ln.get("stanza_id"), "text": ln["text"], "status": ln.get("status"),
+                              "tier": tier if st is not None else "meaning_only",
+                              "start": None if st is None else round(max(0.0, st + offset), 3),
+                              "end": None if en is None else round(max(0.0, en + offset), 3),
+                              "repeat_group": ln.get("repeat_group"), "flags": ln.get("flags") or []})
+    if not lines and text and text.strip():
+        doc = parse(text)
+        stanzas = doc["stanzas"]
+        for ln in doc["lines"]:
+            lines.append({"id": ln["id"], "stanza_id": ln["stanza_id"], "text": ln["text"], "status": None,
+                          "tier": "meaning_only", "start": None, "end": None, "repeat_group": ln.get("repeat_group"), "flags": []})
+        if alignment is None:
+            warnings.append("Brak synchronizacji P2 — scenariusz oparty na P1 i ogólnym znaczeniu tekstu (bez czasów wersów).")
+    segs_src = (analysis.get("segments_detailed") or {}).get("items") or []
+    if not segs_src:
+        segs_src = [{"id": f"S{s['index']:02d}", "type": s.get("label"), **s} for s in (analysis.get("sections") or {}).get("items") or []]
+    segments = []
+    for s in segs_src:
+        mf = s.get("music_flamingo") or {}
+        ans = mf.get("answers_en") or {}
+        segments.append({"id": s["id"], "type": s.get("type"), "start": round(s["start"], 3), "end": round(s["end"], 3),
+                         "energy": s.get("energy_mean_relative"), "energy_max": s.get("energy_max_relative"),
+                         "trend": s.get("intensity_trend"), "bpm": s.get("local_bpm"), "silent": s.get("silent", False),
+                         "mood_en": (ans.get("mood") or "")[:240] if isinstance(ans.get("mood"), str) else None})
+    for ln in lines:
+        if ln["start"] is not None:
+            ln["segment_ids"] = [s["id"] for s in segments if s["start"] < (ln["end"] or ln["start"]) and ln["start"] < s["end"]]
+        else:
+            ln["segment_ids"] = []
+    if alignment and alignment.get("rhythm_unreliable_regions") is not None:
+        unreliable = alignment["rhythm_unreliable_regions"]
+    else:
+        unreliable = unreliable_from_analysis(analysis)
+    if alignment and alignment.get("instrumental_regions") is not None:
+        instrumental = [{"start": r["start"] + offset, "end": r["end"] + offset, "source": "P2 (energia wokalu)"} for r in alignment["instrumental_regions"]]
+    else:
+        instrumental = [{"start": s["start"], "end": s["end"], "source": "P1 (typ segmentu)"} for s in segments
+                        if (s["type"] or "").lower() in INSTRUMENTAL_TYPES]
+    has_text = bool(text and text.strip())
+    tiers = {t: sum(1 for ln in lines if ln["tier"] == t) for t in ("anchor", "approximate", "meaning_only")}
+    ctx = {
+        "audio": {"path": str(audio_path), "name": Path(audio_path).name, "sha256": sha, "duration_seconds": duration},
+        "duration": duration,
+        "p1": p1, "p2": p2,
+        "lyrics": {"has_text": has_text, "text_sha256": _sha_text(text) if has_text else None, "lines": len(lines),
+                   "tiers": tiers, "language": (alignment or {}).get("language", {}).get("value") if alignment else None},
+        "original_text": text if has_text else "",
+        "lines": lines, "stanzas": stanzas, "segments": segments,
+        "beats": (analysis.get("beats") or {}).get("items") or [],
+        "downbeats": (analysis.get("downbeats") or {}).get("items") or [],
+        "strong_accents": analysis.get("strong_accents") or [],
+        "cut_candidates": (analysis.get("cut_candidates") or {}).get("items") or [],
+        "energy_windows": (analysis.get("energy_curve") or {}).get("windows") or [],
+        "rhythm_unreliable_regions": unreliable,
+        "instrumental_regions": instrumental,
+        "production_constraints": analysis.get("production_constraints") or {},
+        "facts": {"bpm": (analysis.get("analysis_facts") or {}).get("bpm_median_interval"),
+                  "meter": (analysis.get("analysis_facts") or {}).get("meter_beats_per_bar"),
+                  "key": (analysis.get("analysis_facts") or {}).get("key_estimate_dsp"),
+                  "genre_en": _val(analysis.get("genre"), "en"), "mood_en": _val(analysis.get("mood"), "en")},
+        "directions": directions or {},
+        "warnings": warnings, "needs_update": needs_update,
+    }
+    ctx["inputs_fingerprint"] = fingerprint({"audio": sha, "p1": p1["analysis_id"], "p2": (p2 or {}).get("fingerprint"),
+                                             "text": ctx["lyrics"]["text_sha256"]})
+    return ctx
+
+
+def _val(field, lang):
+    if not isinstance(field, dict):
+        return None
+    v = field.get(lang)
+    if isinstance(v, dict):
+        return v.get("value")
+    return v
+
+
+def lines_for_prompt(ctx, max_chars=6000):
+    """Lines with IDs and timing tier for the LLM (full original text, as P3 requires)."""
+    out, n = [], 0
+    for ln in ctx["lines"]:
+        t = f"{ln['start']:.1f}s" if ln["start"] is not None else "—"
+        row = f"{ln['id']} [{ln['tier']}, {t}, segm {','.join(ln['segment_ids']) or '—'}] {ln['text']}"
+        n += len(row)
+        if n > max_chars:
+            out.append("… (dalsze wersy pominięte z powodu długości)")
+            break
+        out.append(row)
+    return "\n".join(out)
+
+
+def segments_for_prompt(ctx):
+    rows = []
+    for s in ctx["segments"]:
+        lines = [ln["id"] for ln in ctx["lines"] if s["id"] in ln["segment_ids"]]
+        rows.append(f"{s['id']} {s['type']} {s['start']:.1f}–{s['end']:.1f}s energia {s['energy'] if s['energy'] is not None else '?'}"
+                    f" trend {s['trend'] or '?'}; wersy: {','.join(lines) or 'brak (instrumentalny lub niezsynchronizowany)'}")
+    return "\n".join(rows)

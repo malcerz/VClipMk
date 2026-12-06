@@ -1,0 +1,185 @@
+{
+ "source": {
+  "title": "Rxbyn — Bad Side",
+  "url": "https://www.jamendo.com/track/1556580/bad-side",
+  "license": "CC BY (JamendoLyrics)"
+ },
+ "note": "wynik Qwen3.5 9B (profil testowy, 30 s); bez wersów tekstu piosenki",
+ "concepts": [
+  {
+   "id": "C1",
+   "title_pl": "Architektura Namiętności (Minimalistyczna)",
+   "video_type": "abstract",
+   "aesthetic": "cinematic",
+   "generation_difficulty": "medium"
+  },
+  {
+   "id": "C2",
+   "title_pl": "Galeria Lustrzanego Błędu (Symetryczna)",
+   "video_type": "narrative",
+   "aesthetic": "surrealism",
+   "generation_difficulty": "high"
+  },
+  {
+   "id": "C3",
+   "title_pl": "Cyfrowa Tętnica (Kinetyczna)",
+   "video_type": "abstract",
+   "aesthetic": "cyberpunk",
+   "generation_difficulty": "medium"
+  }
+ ],
+ "bible_character": {
+  "id": "CHAR_01",
+  "name_pl": "Ewa",
+  "age_range": "25-30 lat",
+  "face_en": "Striking, confident facial features with a gaze that challenges the viewer.",
+  "build_en": "Slender yet curvaceous figure.",
+  "hair_en": "Long, dark, sleek hair styled in loose waves.",
+  "wardrobe_en": "Fitted black evening gown made of matte fabric, minimal jewelry (silver geometric earrings).",
+  "distinctive_features_en": "Pale skin tone, high cheekbones, smoky eye makeup., small silver earring",
+  "personality_pl": "Pewna siebie, dominująca, namiętna, bezpośrednia.",
+  "story_role_pl": "Główna postać inicjująca relację i definiująca warunki miłości bez gier.",
+  "reference_prompt_en": "Cinematic shot of a confident 27-year-old woman with long dark wavy hair and pale skin, wearing a fitted black matte evening gown and silver geometric earrings. She has high cheekbones and smoky eye makeup. Her expression is intense and seductive, looking directly into the camera lens. Shot in a minimalist industrial setting with harsh studio lighting creating dramatic shadows.",
+  "invariant_traits_en": [
+   "fitted black dress",
+   "dark wavy hair",
+   "smoky eye makeup"
+  ]
+ },
+ "bible_location": {
+  "id": "LOC_01",
+  "name_pl": "Surowa przestrzeń inżynierska (Centralna scena)",
+  "architecture_en": "Minimalist industrial space, brutalist concrete walls and floor.",
+  "era_en": "Contemporary / Near-future Minimalism.",
+  "time_of_day_en": "Indeterminate night (simulated by artificial lighting).",
+  "weather_en": "N/A (Indoor).",
+  "lighting_en": "Harsh, cool-toned studio lighting; sharp shadows cast by heavy window shutters.",
+  "key_elements_en": [
+   "Heavy industrial shutters casting striped shadows",
+   "Raw concrete textures",
+   "Metallic structural beams"
+  ],
+  "reference_prompt_en": "Wide angle shot of a brutalist interior space with raw concrete floors and walls. Heavy metal shutters cover the windows, casting dramatic vertical shadows across the room. The atmosphere is cold, clean, and sterile. No furniture, only the texture of concrete and steel."
+ },
+ "color_palette": [
+  {
+   "hex": "#0A0A0A",
+   "name_pl": "Czerń (Dominująca)",
+   "usage_pl": "Kobiety ubiór, cienie, tło w finałowej scenie."
+  },
+  {
+   "hex": "#2C3E50",
+   "name_pl": "Głęboki granat/szarość (Światło)",
+   "usage_pl": "Oświetlenie studyjne, refleksy na betonie."
+  },
+  {
+   "hex": "#95A5A6",
+   "name_pl": "Srebrny/Stalowy (Akcenty)",
+   "usage_pl": "Żaluzje, biżuteria postaci, elementy struktury 'mostu'."
+  },
+  {
+   "hex": "#FFFFFF",
+   "name_pl": "Biały (Tekst)",
+   "usage_pl": "Kinetyczne napisy na ekranie."
+  }
+ ],
+ "cinematography_en": "Shot on digital cinema camera, anamorphic lens with slight vignetting for cinematic look.",
+ "clip_example": {
+  "neutral": {
+   "clip_id": "CLIP_002",
+   "scene_id": "SC01",
+   "duration_seconds": 5.0,
+   "fps": 24,
+   "num_frames": 120,
+   "width": 1280,
+   "height": 720,
+   "aspect": "16:9",
+   "keyframe_prompt_en": "Cinematic medium shot of a confident 27-year-old woman with long dark wavy hair and pale skin, wearing a fitted black matte evening gown and silver geometric earrings. She has high cheekbones and smoky eye makeup. Her expression is intense and seductive, looking directly into the camera lens. Shot in a minimalist brutalist interior space with raw concrete floors and walls. Heavy metal shutters cover the windows in the background, casting dramatic vertical shadows across the room. Harsh cool-toned studio lighting creating stark contrast. Empty wall space for text overlay.",
+   "motion_prompt_en": "Slow continuous motion: The woman slowly raises both arms upwards towards an invisible structure, her gaze fixed on the viewer. Simultaneously, the camera performs a smooth backward dolly out movement, gradually revealing more of the raw concrete room and the heavy industrial shutters in the background while maintaining the dramatic shadow play.",
+   "negative_prompt_en": "extra fingers, deformed face, blurry, low resolution, watermark, text, caption, flicker, motion blur, warm lighting",
+   "seed": 1407389858,
+   "reference_images_required": [
+    "ref_CHAR_01.png",
+    "ref_LOC_01.png"
+   ],
+   "keyframe_image": "keyframes/CLIP_002.png",
+   "character_ids": [
+    "CHAR_01"
+   ],
+   "location_id": "LOC_01",
+   "prop_ids": [],
+   "shot_type": "medium",
+   "camera_movement": "static",
+   "continuity_en": [
+    "Character position relative to shutters must remain consistent.",
+    "Lighting temperature must remain cool/blue throughout."
+   ],
+   "used_by_shots": [
+    "SHOT_002",
+    "SHOT_005"
+   ],
+   "source_ranges_frames": [
+    [
+     0,
+     72
+    ],
+    [
+     0,
+     75
+    ]
+   ],
+   "status": "pending",
+   "description_pl": "Szerszy ujęcie (medium shot) Ewy stojącej w surowej przestrzeni. Powoli podnosi obie ręce w górę, jakby dotykała niewidzialnej struktury. Kamera wykonuje powolne, płynne pociągnięcie do tyłu (dolly out), odsłaniając więcej betonu i żaluzji na tle.",
+   "locked": false,
+   "flags": {
+    "status": "needs_update",
+    "reason_pl": "zmieniono CHAR_01",
+    "at": "2026-12-06T17:17:45+00:00"
+   }
+  },
+  "adapters": {
+   "wan2.2_ti2v": {
+    "adapter": "wan2.2_ti2v_5b",
+    "verified": false,
+    "support_note_pl": "nieweryfikowane — generator nie jest zainstalowany ani uruchamiany w P3; parametry wg publicznej dokumentacji, do sprawdzenia",
+    "task": "ti2v-5B",
+    "size": "1280*704",
+    "fps": 24,
+    "frame_num": 121,
+    "prompt": "Cinematic medium shot of a confident 27-year-old woman with long dark wavy hair and pale skin, wearing a fitted black matte evening gown and silver geometric earrings. She has high cheekbones and smoky eye makeup. Her expression is intense and seductive, looking directly into the camera lens. Shot in a minimalist brutalist interior space with raw concrete floors and walls. Heavy metal shutters cover the windows in the background, casting dramatic vertical shadows across the room. Harsh cool-toned studio lighting creating stark contrast. Empty wall space for text overlay. Slow continuous motion: The woman slowly raises both arms upwards towards an invisible structure, her gaze fixed on the viewer. Simultaneously, the camera performs a smooth backward dolly out movement, gradually revealing more of the raw concrete room and the heavy industrial shutters in the background while maintaining the dramatic shadow play.",
+    "negative_prompt": "extra fingers, deformed face, blurry, low resolution, watermark, text, caption, flicker, motion blur, warm lighting",
+    "image": "keyframes/CLIP_002.png",
+    "seed": 1407389858,
+    "note_pl": "Wymiary i fps mogą różnić się od budżetu projektu — wynik należy przeskalować/dopasować przy montażu."
+   },
+   "wan2.2_i2v": {
+    "adapter": "wan2.2_i2v_a14b",
+    "verified": false,
+    "support_note_pl": "nieweryfikowane — generator nie jest zainstalowany ani uruchamiany w P3; parametry wg publicznej dokumentacji, do sprawdzenia",
+    "task": "i2v-A14B",
+    "size": "1280*720",
+    "fps": 16,
+    "frame_num": 81,
+    "image": "keyframes/CLIP_002.png",
+    "prompt": "Slow continuous motion: The woman slowly raises both arms upwards towards an invisible structure, her gaze fixed on the viewer. Simultaneously, the camera performs a smooth backward dolly out movement, gradually revealing more of the raw concrete room and the heavy industrial shutters in the background while maintaining the dramatic shadow play.",
+    "negative_prompt": "extra fingers, deformed face, blurry, low resolution, watermark, text, caption, flicker, motion blur, warm lighting",
+    "seed": 1407389858,
+    "requires_keyframe": true,
+    "note_pl": "Wymaga obrazu startowego (keyframe z image_prompt). 16 fps — retiming do fps projektu przy montażu."
+   },
+   "ltx_video": {
+    "adapter": "ltx_video",
+    "verified": false,
+    "support_note_pl": "nieweryfikowane — generator nie jest zainstalowany ani uruchamiany w P3; parametry wg publicznej dokumentacji, do sprawdzenia",
+    "width": 1280,
+    "height": 704,
+    "frame_rate": 24,
+    "num_frames": 121,
+    "prompt": "Cinematic medium shot of a confident 27-year-old woman with long dark wavy hair and pale skin, wearing a fitted black matte evening gown and silver geometric earrings. She has high cheekbones and smoky eye makeup. Her expression is intense and seductive, looking directly into the camera lens. Shot in a minimalist brutalist interior space with raw concrete floors and walls. Heavy metal shutters cover the windows in the background, casting dramatic vertical shadows across the room. Harsh cool-toned studio lighting creating stark contrast. Empty wall space for text overlay. Slow continuous motion: The woman slowly raises both arms upwards towards an invisible structure, her gaze fixed on the viewer. Simultaneously, the camera performs a smooth backward dolly out movement, gradually revealing more of the raw concrete room and the heavy industrial shutters in the background while maintaining the dramatic shadow play.",
+    "negative_prompt": "extra fingers, deformed face, blurry, low resolution, watermark, text, caption, flicker, motion blur, warm lighting",
+    "conditioning_image": "keyframes/CLIP_002.png",
+    "seed": 1407389858
+   }
+  }
+ }
+}

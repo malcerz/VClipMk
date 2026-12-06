@@ -1,0 +1,247 @@
+{
+ "results": [
+  {
+   "name": "scene_times: wers uncertain nie jest kotwicą czasu",
+   "ok": true
+  },
+  {
+   "name": "scenariusz: wers spoza segmentów sceny przeniesiony do sceny swojego segmentu (znaczeniowy zostaje)",
+   "ok": true
+  },
+  {
+   "name": "scenariusz: niepewny start_line_id usunięty deterministycznie z ostrzeżeniem, kotwica zachowana",
+   "ok": true
+  },
+  {
+   "name": "scene_times: wers aligned jest kotwicą",
+   "ok": true
+  },
+  {
+   "name": "planner: pełne pokrycie bez luk i nakładania",
+   "ok": true
+  },
+  {
+   "name": "planner: suma klatek = zakres (bez kumulacji zaokrągleń)",
+   "ok": true
+  },
+  {
+   "name": "planner: każde ujęcie ≤ długość klipu",
+   "ok": true
+  },
+  {
+   "name": "planner: sceny spokojne mają dłuższe ujęcia niż dynamiczne",
+   "ok": true
+  },
+  {
+   "name": "planner: brak cięć na beatach w rhythm_unreliable_regions",
+   "ok": true
+  },
+  {
+   "name": "planner: ujęcia < 1 s rzadkie",
+   "ok": true
+  },
+  {
+   "name": "klipy: zakresy źródła w granicach klipu",
+   "ok": true
+  },
+  {
+   "name": "klipy: powtórzenie ponad limit dostaje własny materiał, gdy budżet pozwala",
+   "ok": true
+  },
+  {
+   "name": "klipy: scena refrenu używa klipów sceny źródłowej (w limicie powtórzeń)",
+   "ok": true
+  },
+  {
+   "name": "klipy: łańcuch powtórzeń SC04→SC03→SC02 rozwiązany do SC02",
+   "ok": true
+  },
+  {
+   "name": "budżet: konflikt z sugestiami przy zbyt małym budżecie",
+   "ok": true
+  },
+  {
+   "name": "budżet: sugestie konfliktu sensowne (więcej klipów niż budżet, dłuższy klip tylko > obecnego)",
+   "ok": true
+  },
+  {
+   "name": "planner: 30 fps — ciągłość klatek",
+   "ok": true
+  },
+  {
+   "name": "walidacja: poprawny prompt przechodzi",
+   "ok": true
+  },
+  {
+   "name": "walidacja: ruch w prompcie obrazu odrzucony",
+   "ok": true
+  },
+  {
+   "name": "walidacja: cięcie wewnątrz klipu odrzucone",
+   "ok": true
+  },
+  {
+   "name": "walidacja: polski tekst w polu _en odrzucony",
+   "ok": true
+  },
+  {
+   "name": "walidacja: brak niezmiennych cech postaci odrzucony",
+   "ok": true
+  },
+  {
+   "name": "walidacja: zakres 'L001-L003' rozwinięty do istniejących ID, nieznane zostają do zgłoszenia",
+   "ok": true
+  },
+  {
+   "name": "walidacja: utwór bez tekstu — pusty narrator/konflikt to ostrzeżenie, nie błąd",
+   "ok": true
+  },
+  {
+   "name": "walidacja: pusty ruch postaci bez postaci w klipie dozwolony, z postacią — błąd",
+   "ok": true
+  },
+  {
+   "name": "fragment: scena ucięta krawędzią zakresu do < 1 s dołączona do sąsiedniej (bez ujęcia-okruchu)",
+   "ok": true
+  },
+  {
+   "name": "walidacja: cytowany napis w kadrze odrzucony, 'no text' i dzierżawcze 's nie",
+   "ok": true
+  },
+  {
+   "name": "wznowienie po anulowaniu w trakcie generowania uruchamia serwer ponownie",
+   "ok": true
+  },
+  {
+   "name": "kontekst rośnie, gdy prompt + odpowiedź nie mieszczą się w 8192 (bez ucinania JSON)",
+   "ok": true
+  },
+  {
+   "name": "walidacja: zbliżenie detalu wymaga 1 cechy, plan średni 2",
+   "ok": true
+  },
+  {
+   "name": "walidacja: sprzeczna pora dnia ostrzega",
+   "ok": true
+  },
+  {
+   "name": "walidacja: klisza industrialna bez uzasadnienia w tekście odrzucona",
+   "ok": true
+  },
+  {
+   "name": "walidacja: nazwy/wartości innych pól w liście koncepcji odrzucone",
+   "ok": true
+  },
+  {
+   "name": "walidacja: zbyt podobne koncepcje odrzucone",
+   "ok": true
+  },
+  {
+   "name": "offset P2 zastosowany dokładnie raz",
+   "ok": true
+  },
+  {
+   "name": "poziomy: aligned/manual → anchor, uncertain → approximate, unmatched → meaning_only",
+   "ok": true
+  },
+  {
+   "name": "unmatched bez wymyślonego czasu",
+   "ok": true
+  },
+  {
+   "name": "SHA-256 P1 niezgodny → błąd",
+   "ok": true
+  },
+  {
+   "name": "zmieniony tekst → wersy tylko znaczeniowe i needs_update",
+   "ok": true
+  },
+  {
+   "name": "bez P2: P1 + znaczenie tekstu, bez czasów wersów",
+   "ok": true
+  },
+  {
+   "name": "bez tekstu: kontekst instrumentalny",
+   "ok": true
+  },
+  {
+   "name": "anulowanie przerywa przebieg",
+   "ok": true
+  },
+  {
+   "name": "wznowienie od ostatniego etapu kończy wszystkie etapy",
+   "ok": true
+  },
+  {
+   "name": "wznowienie nie powtarza etapów 1–2",
+   "ok": true
+  },
+  {
+   "name": "ponowienie tylko niepoprawnego klipu (CLIP_002)",
+   "ok": true
+  },
+  {
+   "name": "ucięty JSON: jedno ponowienie fragmentu z inną treścią, potem poprawki per klip (bez przerwania przebiegu)",
+   "ok": true
+  },
+  {
+   "name": "walidacja całego pakietu bez błędów",
+   "ok": true
+  },
+  {
+   "name": "budżet ekonomiczny: liczba klipów ≤ 30",
+   "ok": true
+  },
+  {
+   "name": "oś czasu montażu bez błędów",
+   "ok": true
+  },
+  {
+   "name": "eksport: 9 plików wersji",
+   "ok": true
+  },
+  {
+   "name": "eksport: nagłówek z wersjami wejść, modelem, konfiguracją, statusem i ID projektu",
+   "ok": true
+  },
+  {
+   "name": "kolejka: adaptery oznaczone jako nieweryfikowane",
+   "ok": true
+  },
+  {
+   "name": "zmiana jednej postaci nie zmienia innych",
+   "ok": true
+  },
+  {
+   "name": "zablokowana postać nie jest regenerowana",
+   "ok": true
+  },
+  {
+   "name": "edycja postaci oznacza tylko zależne sceny/klipy",
+   "ok": true
+  },
+  {
+   "name": "eksport po zmianie zależności ma status needs_update (nie valid)",
+   "ok": true
+  },
+  {
+   "name": "edycja granicy ujęcia zachowuje ciągłość",
+   "ok": true
+  },
+  {
+   "name": "zmiana przypisania klipu w granicach materiału",
+   "ok": true
+  },
+  {
+   "name": "3 budżety: testowy ≤ 10, ekonomiczny ≤ 30, wysoki ≤ 80, bez błędów osi",
+   "ok": true
+  },
+  {
+   "name": "profil testowy: fragment 20–30 s",
+   "ok": true
+  }
+ ],
+ "passed": 60,
+ "total": 60,
+ "note": "atrapa LLM (bez GPU); pipeline na prywatnym utworze referencyjnym — tylko wyniki"
+}
