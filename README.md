@@ -30,6 +30,7 @@ VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `
 - SongFormer działa w WSL2; anulowanie zabija proces Linux po PID i weryfikuje jego zakończenie.
 - Music Flamingo ładowany jest raz na przebieg; segmenty krótsze niż 10 s dostają kontekst czasowy, a użyty zakres audio jest zapisywany. Do modelu nie trafia artysta ani tytuł.
 - Qwen działa dopiero po zakończeniu Music Flamingo i zwolnieniu GPU. Nie zmienia BPM, beatów ani granic; sugestie twórcze są zapisywane osobno (`creative_suggestions`) od wyników analizy.
+- Podczas analizy system nie przechodzi w uśpienie z bezczynności (`SetThreadExecutionState`; ustawienia systemu bez zmian).
 - Cache: `cache/analysis/<sha>/`, osobno dla każdego silnika i każdego segmentu, więc ponowna analiza jednego segmentu nie powtarza całego utworu.
 
 Cache Hugging Face/Torch, modele Ollama i pliki tymczasowe są w katalogu projektu na J:. NVIDIA Music Flamingo jest licencjonowany wyłącznie do użytku niekomercyjnego. Przed zastosowaniem komercyjnym sprawdź licencje każdego modelu i danych.

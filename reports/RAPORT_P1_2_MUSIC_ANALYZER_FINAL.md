@@ -53,6 +53,7 @@ Prywatność: pliki audio testów to kopie w `temp/p1_2/audio` (ignorowane przez
 5. **Zrzuty ekranu offscreen bez fontów**: skrypt testu GUI ustawia `QT_QPA_FONTDIR` na fonty Windows.
 6. **Benchmark w GUI**: kolumna Cache dla Qwen pokazuje „tak” / „częściowo (n/m)” na podstawie liczby trafień cache (wcześniej „nie”, gdy wszystkie odpowiedzi pochodziły z cache).
 7. **`claims_vs_measurement`** rozpoznaje także zapis „BPM: 166.67”.
+8. **Blokada uśpienia podczas analizy** (`src/power.py`, `Pipeline.run`): `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)` w wątku analizy (GUI i CLI), zwalniana w `finally` także przy anulowaniu/błędzie; wynik w `benchmark.sleep_blocked_during_analysis`. Blokuje tylko uśpienie z bezczynności (nie zmienia ustawień systemu; ręczne uśpienie/zamknięta pokrywa nadal usypiają). Weryfikacja na rzeczywistym przebiegu: w trakcie stan wątku 0x80000001, po zakończeniu 0x80000000. `powercfg /requests` wymaga administratora — nie użyto.
 
 ## 3. Czasy analizy (model benchmark)
 
@@ -181,7 +182,7 @@ Zrzuty ekranu (`reports/p1_2_evidence/`): `gui_summary_pl.png`, `gui_summary_en.
 2. Metrum `ref_punk` na poziomie utworu niejednoznaczne (2 vs 4 uderzenia na takt).
 3. BF16 zajmuje ~16 GB VRAM — bez zapasu na 16 GB karcie.
 4. Qwen to ~30% czasu analizy na zimno (100–165 s na utwór); część polskich sformułowań wymaga ręcznej korekty.
-5. Aplikacja nie blokuje uśpienia systemu podczas długiej analizy — uśpienie w trakcie przerywa etap (obsłużone jako „unavailable”, wyniki pozostałych silników zachowane).
+5. Uśpienie systemu w trakcie testów przerwało etap Qwen jednego utworu (obsłużone jako „unavailable”). Naprawione: analiza blokuje teraz uśpienie z bezczynności (patrz §2, poprawka 8); ręczne uśpienie nadal przerywa analizę.
 6. Pomiar opóźnienia odtwarzania przez loopback zależy od urządzenia audio (Realtek −4,25 ms stałe, HDMI 0,0 ms).
 7. Kursor GUI może wyprzedzać/opóźniać się względem dźwięku o kilkadziesiąt ms (bufor urządzenia); nie dotyczy kliknięć w PCM.
 8. `acoustic`: Librosa 143,6 BPM vs Beat This! 71,4 BPM (oktawa tempa) — wyjaśnione w `rhythm_verification`, nie ujednolicane.

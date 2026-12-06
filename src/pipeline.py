@@ -186,6 +186,14 @@ class Pipeline:
 
     # ---- main ---------------------------------------------------------
     def run(self):
+        """Run the analysis; Windows idle sleep is blocked for its duration
+        (a sleep during the Qwen stage made the Ollama server unavailable)."""
+        from src.power import keep_awake
+        with keep_awake() as active:
+            self.bench["sleep_blocked_during_analysis"] = active
+            return self._run()
+
+    def _run(self):
         self.t0 = time.perf_counter()
         beat = song = track = None
         seg_results, translations, creative = {}, None, None
