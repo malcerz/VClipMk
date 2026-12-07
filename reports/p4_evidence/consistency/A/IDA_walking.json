@@ -1,0 +1,14 @@
+{
+ "file": "IDA_walking.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Wide shot of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots walking along a park path in autumn, mid stride, fallen leaves, overcast light.",
+ "seed": 4322,
+ "refs": [],
+ "seconds": 7.19,
+ "energy_j": 1434.5,
+ "vram_peak": 16522686464,
+ "ram_peak": 50954457088,
+ "server_rss_peak": 3044012032,
+ "power_mean_w": 196.1,
+ "power_peak_w": 271.6
+}

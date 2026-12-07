@@ -1,0 +1,14 @@
+{
+ "file": "IDA_sitting.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "A fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots sitting at a small café table by the window holding a cup of tea, medium shot, warm interior light.",
+ "seed": 4312,
+ "refs": [],
+ "seconds": 7.17,
+ "energy_j": 1454.4,
+ "vram_peak": 16667004928,
+ "ram_peak": 51055128576,
+ "server_rss_peak": 3058765824,
+ "power_mean_w": 201.7,
+ "power_peak_w": 272.3
+}

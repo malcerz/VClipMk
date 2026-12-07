@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_location.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Medium shot of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes standing between colourful stalls in a busy indoor flower market, daylight.",
+ "seed": 4293,
+ "refs": [],
+ "seconds": 7.07,
+ "energy_j": 1432.6,
+ "vram_peak": 16576032768,
+ "ram_peak": 51156586496,
+ "server_rss_peak": 3059007488,
+ "power_mean_w": 196.6,
+ "power_peak_w": 271.7
+}

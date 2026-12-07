@@ -1,0 +1,178 @@
+{
+ "A": {
+  "IDA": {
+   "face_expected": 7,
+   "faces_detected": 7,
+   "pairwise_face_cosine_mean": 0.4606,
+   "pairwise_face_cosine_min": 0.2495,
+   "pairs_same_by_sface": "16/21",
+   "vs_reference_master": {
+    "portrait": 0.5884,
+    "closeup": 0.6143,
+    "fullbody": 0.4223,
+    "location": 0.6016,
+    "lighting": 0.5451,
+    "sitting": 0.5988,
+    "walking": 0.3997
+   },
+   "vs_reference_mean": 0.5386,
+   "clothes_dino_mean": 0.4483,
+   "clothes_delta_e_mean": 19.04
+  },
+  "BRUNO": {
+   "face_expected": 7,
+   "faces_detected": 7,
+   "pairwise_face_cosine_mean": 0.5207,
+   "pairwise_face_cosine_min": 0.3452,
+   "pairs_same_by_sface": "20/21",
+   "vs_reference_master": {
+    "portrait": 0.673,
+    "closeup": 0.5791,
+    "fullbody": 0.5546,
+    "location": 0.5231,
+    "lighting": 0.5734,
+    "sitting": 0.6155,
+    "walking": 0.4856
+   },
+   "vs_reference_mean": 0.572,
+   "clothes_dino_mean": 0.6331,
+   "clothes_delta_e_mean": 7.13
+  },
+  "together_faces_detected": 2,
+  "mean_seconds": 7.91,
+  "mean_energy_j": 1462.7
+ },
+ "B": {
+  "IDA": {
+   "face_expected": 7,
+   "faces_detected": 7,
+   "pairwise_face_cosine_mean": 0.5289,
+   "pairwise_face_cosine_min": 0.239,
+   "pairs_same_by_sface": "18/21",
+   "vs_reference_master": {
+    "portrait": 0.7347,
+    "closeup": 0.799,
+    "fullbody": 0.4989,
+    "location": 0.6895,
+    "lighting": 0.7322,
+    "sitting": 0.5456,
+    "walking": 0.3984
+   },
+   "vs_reference_mean": 0.6283,
+   "clothes_dino_mean": 0.1975,
+   "clothes_delta_e_mean": 19.7
+  },
+  "BRUNO": {
+   "face_expected": 7,
+   "faces_detected": 6,
+   "pairwise_face_cosine_mean": 0.5736,
+   "pairwise_face_cosine_min": 0.4491,
+   "pairs_same_by_sface": "15/15",
+   "vs_reference_master": {
+    "portrait": 0.7259,
+    "fullbody": 0.6718,
+    "location": 0.7208,
+    "lighting": 0.7198,
+    "sitting": 0.5504,
+    "walking": 0.4714
+   },
+   "vs_reference_mean": 0.6433,
+   "clothes_dino_mean": 0.1282,
+   "clothes_delta_e_mean": 11.31
+  },
+  "together_faces_detected": 2,
+  "mean_seconds": 6.31,
+  "mean_energy_j": 1404.6
+ },
+ "B8": {
+  "IDA": {
+   "face_expected": 7,
+   "faces_detected": 7,
+   "pairwise_face_cosine_mean": 0.5355,
+   "pairwise_face_cosine_min": 0.2554,
+   "pairs_same_by_sface": "18/21",
+   "vs_reference_master": {
+    "portrait": 0.7196,
+    "closeup": 0.8184,
+    "fullbody": 0.5275,
+    "location": 0.7471,
+    "lighting": 0.7309,
+    "sitting": 0.5455,
+    "walking": 0.4244
+   },
+   "vs_reference_mean": 0.6448,
+   "clothes_dino_mean": 0.2017,
+   "clothes_delta_e_mean": 19.45
+  },
+  "BRUNO": {
+   "face_expected": 7,
+   "faces_detected": 6,
+   "pairwise_face_cosine_mean": 0.5741,
+   "pairwise_face_cosine_min": 0.4435,
+   "pairs_same_by_sface": "15/15",
+   "vs_reference_master": {
+    "portrait": 0.7068,
+    "fullbody": 0.6672,
+    "location": 0.7285,
+    "lighting": 0.7038,
+    "sitting": 0.6077,
+    "walking": 0.4773
+   },
+   "vs_reference_mean": 0.6486,
+   "clothes_dino_mean": 0.1207,
+   "clothes_delta_e_mean": 11.14
+  },
+  "together_faces_detected": 2,
+  "mean_seconds": 4.12,
+  "mean_energy_j": 982.4
+ },
+ "C": {
+  "IDA": {
+   "face_expected": 7,
+   "faces_detected": 7,
+   "pairwise_face_cosine_mean": 0.679,
+   "pairwise_face_cosine_min": 0.4507,
+   "pairs_same_by_sface": "21/21",
+   "vs_reference_master": {
+    "portrait": 0.8718,
+    "closeup": 0.9244,
+    "fullbody": 0.6414,
+    "location": 0.7744,
+    "lighting": 0.8322,
+    "sitting": 0.781,
+    "walking": 0.5795
+   },
+   "vs_reference_mean": 0.7721,
+   "clothes_dino_mean": 0.5889,
+   "clothes_delta_e_mean": 18.15
+  },
+  "BRUNO": {
+   "face_expected": 7,
+   "faces_detected": 6,
+   "pairwise_face_cosine_mean": 0.7048,
+   "pairwise_face_cosine_min": 0.5892,
+   "pairs_same_by_sface": "15/15",
+   "vs_reference_master": {
+    "portrait": 0.8831,
+    "fullbody": 0.7464,
+    "location": 0.8526,
+    "lighting": 0.7576,
+    "sitting": 0.7337,
+    "walking": 0.6319
+   },
+   "vs_reference_mean": 0.7675,
+   "clothes_dino_mean": 0.3527,
+   "clothes_delta_e_mean": 7.96
+  },
+  "together_faces_detected": 2,
+  "mean_seconds": 21.64,
+  "mean_energy_j": 4105.1
+ },
+ "sface_threshold": 0.363,
+ "boards": [
+  "reports\\p4_evidence\\consistency\\board_IDA.jpg",
+  "reports\\p4_evidence\\consistency\\board_BRUNO.jpg",
+  "reports\\p4_evidence\\consistency\\board_references.jpg"
+ ],
+ "seconds": 454.7
+}

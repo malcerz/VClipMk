@@ -1,0 +1,14 @@
+{
+ "file": "IDA_lighting.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Medium close-up of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots at night, lit only by red and blue neon signs, light rain, wet reflections.",
+ "seed": 4302,
+ "refs": [],
+ "seconds": 7.11,
+ "energy_j": 1430.1,
+ "vram_peak": 16606187520,
+ "ram_peak": 51033350144,
+ "server_rss_peak": 3043741696,
+ "power_mean_w": 196.9,
+ "power_peak_w": 272.3
+}

@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_lighting.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "Medium close-up of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1: identical face, hair and clothes) at night, lit only by red and blue neon signs, light rain, wet reflections.",
+ "seed": 4303,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 4.79,
+ "energy_j": 1080.0,
+ "vram_peak": 16431460352,
+ "ram_peak": 50689454080,
+ "server_rss_peak": 3145977856,
+ "power_mean_w": 220.8,
+ "power_peak_w": 275.3
+}

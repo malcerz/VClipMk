@@ -1,0 +1,16 @@
+{
+ "file": "IDA_portrait.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "Head-and-shoulders portrait of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1: identical face, hair and clothes), looking into the camera, soft window light, plain light grey wall behind.",
+ "seed": 4242,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 5.47,
+ "energy_j": 876.0,
+ "vram_peak": 16170561536,
+ "ram_peak": 50816212992,
+ "server_rss_peak": 3147886592,
+ "power_mean_w": 147.8,
+ "power_peak_w": 263.7
+}

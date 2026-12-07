@@ -1,0 +1,17 @@
+{
+ "file": "BRUNO_walking.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "Wide shot of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1 and image 2: identical face, hair and clothes) walking along a park path in autumn, mid stride, fallen leaves, overcast light.",
+ "seed": 4323,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_full.png",
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 4.8,
+ "energy_j": 1206.0,
+ "vram_peak": 16035688448,
+ "ram_peak": 50192822272,
+ "server_rss_peak": 3152007168,
+ "power_mean_w": 250.6,
+ "power_peak_w": 264.9
+}

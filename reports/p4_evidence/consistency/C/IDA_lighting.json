@@ -1,0 +1,16 @@
+{
+ "file": "IDA_lighting.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Medium close-up of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1: identical face, hair and clothes) at night, lit only by red and blue neon signs, light rain, wet reflections.",
+ "seed": 4302,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 18.41,
+ "energy_j": 3176.1,
+ "vram_peak": 16317648896,
+ "ram_peak": 58643234816,
+ "server_rss_peak": 12104404992,
+ "power_mean_w": 170.8,
+ "power_peak_w": 289.8
+}

@@ -1,0 +1,14 @@
+{
+ "file": "BOTH_together.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Medium shot of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots and a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes sitting next to each other on a tram seat, talking, both faces visible, soft daylight through the windows.",
+ "seed": 5241,
+ "refs": [],
+ "seconds": 7.56,
+ "energy_j": 1467.3,
+ "vram_peak": 16313561088,
+ "ram_peak": 51748720640,
+ "server_rss_peak": 3049385984,
+ "power_mean_w": 190.8,
+ "power_peak_w": 267.1
+}

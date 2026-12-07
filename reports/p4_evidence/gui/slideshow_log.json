@@ -1,0 +1,20 @@
+{
+ "played_s": 7.994,
+ "log": [
+  {
+   "shot": "SHOT_001",
+   "player_s": 0.0,
+   "shot_start": 0.0
+  },
+  {
+   "shot": "SHOT_002",
+   "player_s": 3.24,
+   "shot_start": 3.2083
+  },
+  {
+   "shot": "SHOT_003",
+   "player_s": 6.244,
+   "shot_start": 6.2083
+  }
+ ]
+}

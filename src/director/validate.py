@@ -240,7 +240,18 @@ def story_structure(scenes, ctx):
 
 
 def clip_prompt(c, scene_d, bible_data):
+    from src.director import clipcheck as CC  # 0.4.0: camera, presence, procedural material
     err, warn = [], []
+    kind, _ = CC.material_of(c)
+    if kind != "generated":
+        # black screen / solid colour / title card: produced procedurally (no AI model),
+        # so it needs no location, no motion and no character traits
+        if not english(c.get("image_prompt_en"), 0.95):
+            err.append(f"{c.get('clip_id')}.image_prompt_en: musi być po angielsku")
+        if c.get("character_ids"):
+            err.append(f"{c.get('clip_id')}: materiał proceduralny ({kind}) nie może mieć postaci")
+        warn.append(f"{c.get('clip_id')}: materiał proceduralny ({kind}) — bez generatora AI")
+        return err, warn
     for f in ("image_prompt_en", "video_prompt_en", "negative_prompt_en", "camera_position_en", "character_motion_en",
               "lighting_en", "action_start_en", "action_end_en"):
         if f == "negative_prompt_en" and not c.get(f):
@@ -275,8 +286,21 @@ def clip_prompt(c, scene_d, bible_data):
         err.append(f"{c.get('clip_id')}.location_id: nieznana {c.get('location_id')}")
     elif scene_d and c.get("location_id") != scene_d.get("location_id"):
         warn.append(f"{c.get('clip_id')}: lokalizacja inna niż sceny {scene_d.get('id')}")
+    e2, w2 = CC.check_camera(c)
+    err += e2
+    warn += w2
+    err += CC.check_presence(c, bible_data)
+    for cid in CC.implied_characters(c, bible_data) or CC.implied_sole_character(c, bible_data):
+        warn.append(f"{c.get('clip_id')}: prompt obrazu opisuje postać {cid}, ale nie ma jej w character_ids")
+    if CC.requested_text(c.get("image_prompt_en")):
+        warn.append(f"{c.get('clip_id')}: prompt obrazu prosi o napis w kadrze — generatory zniekształcają tekst; napisy dodaje montaż")
     img = (c.get("image_prompt_en") or "").lower()
+    # only a character physically in the frame must show its invariant traits;
+    # a shadow, reflection, photograph or drawing of it need not
+    physical = set(CC.physical_ids(c, bible_data))
     for cid in c.get("character_ids") or []:
+        if cid not in physical:
+            continue
         ch = chars.get(cid)
         if not ch:
             continue

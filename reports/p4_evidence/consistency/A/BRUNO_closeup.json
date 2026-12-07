@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_closeup.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Close-up of the face of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes, eyes in sharp focus, shallow depth of field, cinematic film still.",
+ "seed": 4253,
+ "refs": [],
+ "seconds": 7.22,
+ "energy_j": 1431.0,
+ "vram_peak": 16322736128,
+ "ram_peak": 51093192704,
+ "server_rss_peak": 3058728960,
+ "power_mean_w": 195.7,
+ "power_peak_w": 271.4
+}

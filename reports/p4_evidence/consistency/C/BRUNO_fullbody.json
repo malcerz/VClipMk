@@ -1,0 +1,17 @@
+{
+ "file": "BRUNO_fullbody.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Full body shot of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1 and image 2: identical face, hair and clothes) standing on an empty city pavement, the whole figure visible from head to shoes.",
+ "seed": 4263,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png",
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_full.png"
+ ],
+ "seconds": 24.44,
+ "energy_j": 5107.5,
+ "vram_peak": 16617213952,
+ "ram_peak": 58688450560,
+ "server_rss_peak": 12138135552,
+ "power_mean_w": 208.3,
+ "power_peak_w": 296.0
+}

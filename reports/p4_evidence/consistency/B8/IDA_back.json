@@ -1,0 +1,16 @@
+{
+ "file": "IDA_back.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "The woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1: identical face, hair and clothes) seen from behind, walking away from the camera down a long dim corridor, the face not visible.",
+ "seed": 4282,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_full.png"
+ ],
+ "seconds": 3.23,
+ "energy_j": 754.0,
+ "vram_peak": 15578640384,
+ "ram_peak": 50780778496,
+ "server_rss_peak": 3113398272,
+ "power_mean_w": 229.8,
+ "power_peak_w": 268.9
+}

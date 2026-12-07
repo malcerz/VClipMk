@@ -1,0 +1,128 @@
+{
+ "pass": 17,
+ "total": 17,
+ "results": [
+  {
+   "name": "subtabs",
+   "names": [
+    "Modele",
+    "Postacie",
+    "Lokalizacje i rekwizyty",
+    "Storyboard graficzny",
+    "Kolejka generowania"
+   ],
+   "status": "PASS"
+  },
+  {
+   "name": "project_loaded",
+   "source": "Projekt Rxbyn_-_Bad_Side_24090af9 · scenariusz v001 · 13 obrazów",
+   "status": "PASS"
+  },
+  {
+   "name": "models_table",
+   "rows": 6,
+   "status": "PASS"
+  },
+  {
+   "name": "models_benchmark_values_shown",
+   "values": [
+    "7.11",
+    "2.78",
+    "2.37",
+    "2.56",
+    "1.53",
+    "–"
+   ],
+   "status": "PASS"
+  },
+  {
+   "name": "characters_listed",
+   "listed": 1,
+   "bible": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "unused_characters_marked",
+   "unused": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "storyboard_rows",
+   "rows": 11,
+   "shots": 11,
+   "status": "PASS"
+  },
+  {
+   "name": "storyboard_info",
+   "info": "11 ujęć, 5 unikalnych klipów, ujęcia z obrazem: 11/11",
+   "with_image": 11,
+   "status": "PASS"
+  },
+  {
+   "name": "shot_click_sets_player_position",
+   "player": 9.208,
+   "shot_start": 9.2083,
+   "status": "PASS"
+  },
+  {
+   "name": "slideshow_shot_mapping",
+   "checked": 33,
+   "errors": [],
+   "status": "PASS"
+  },
+  {
+   "name": "slideshow_playback_sync",
+   "played_s": 7.99,
+   "transitions": 2,
+   "latency_max": 0.036,
+   "latency_mean": 0.034,
+   "status": "PASS"
+  },
+  {
+   "name": "regenerate_selected_from_gui",
+   "before": {
+    "clip:CLIP_003:start": 2
+   },
+   "after": {
+    "clip:CLIP_003:start": 3
+   },
+   "status": "PASS"
+  },
+  {
+   "name": "locked_references_untouched",
+   "locked": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "server_stopped_after_run",
+   "status": "PASS"
+  },
+  {
+   "name": "vram_released_event",
+   "release": {
+    "event": "vram_release",
+    "t": 1796621644.715,
+    "mode": "stop",
+    "seconds": 0.56,
+    "vram_before": 14081839104,
+    "vram_after": 2227585024
+   },
+   "status": "PASS"
+  },
+  {
+   "name": "locked_reference_not_regenerated_even_forced",
+   "slot": "char:CHAR_01:full_body",
+   "events": [
+    "skip",
+    "start",
+    "finished"
+   ],
+   "status": "PASS"
+  },
+  {
+   "name": "close_with_shutdown",
+   "seconds": 0.02,
+   "status": "PASS"
+  }
+ ]
+}

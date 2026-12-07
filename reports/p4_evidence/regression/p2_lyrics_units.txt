@@ -1,0 +1,38 @@
+PASS polish_detected {'scores': {'pl': 0.512, 'en': 0.0, 'de': 0.083, 'es': 0.0, 'fr': 0.0}}
+PASS polish_chars_and_punctuation_kept 
+PASS stanza_kinds {'kinds': ['verse', 'chorus', 'instrumental', 'verse', 'chorus', 'chorus']}
+PASS empty_chorus_marker_repeats_with_new_ids 
+PASS line_x2_two_ids 
+PASS repeat_groups_each_occurrence 
+PASS inline_ref_label 
+PASS fold_polish 
+PASS english_detected {'scores': {'pl': 0.042, 'en': 0.542, 'de': 0.0, 'es': 0.0, 'fr': 0.0}}
+PASS manual_language_override 
+PASS no_text 
+PASS lrc_import 
+PASS srt_import 
+PASS language_none_for_noise 
+PASS missing_word_untimed 
+PASS line_with_missing_word_still_aligned 
+PASS unwritten_chorus_repeat_detected {'kinds': ['unwritten_repeat_candidate', 'hallucination_phrase']}
+PASS hallucination_phrase_detected 
+PASS unsung_verse_unmatched_no_times 
+PASS finalize_a_keeps_unmatched 
+PASS b_zero_duration_rejected 
+PASS b_low_prob_rejected 
+PASS b_other_lines_unmatched 
+PASS combine_disagreement_uncertain 
+PASS combine_agreement_aligned 
+PASS lrc_offset 
+PASS srt_format 
+PASS export_all_four_files 
+PASS json_utf8_polish 
+PASS untimed_lines_not_in_lrc 
+PASS constraints_clip_vs_shot 
+PASS constraints_flag_sub_second 
+PASS constraints_flag_strobe 
+PASS constraints_keep_qwen_original 
+PASS constraints_profile_dynamic 
+PASS constraints_profile_calm 
+PASS no_text_raises_clear_error 
+37/37 PASS

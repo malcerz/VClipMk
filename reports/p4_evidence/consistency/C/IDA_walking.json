@@ -1,0 +1,17 @@
+{
+ "file": "IDA_walking.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Wide shot of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1 and image 2: identical face, hair and clothes) walking along a park path in autumn, mid stride, fallen leaves, overcast light.",
+ "seed": 4322,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_full.png",
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 24.44,
+ "energy_j": 5176.4,
+ "vram_peak": 16584511488,
+ "ram_peak": 58712264704,
+ "server_rss_peak": 12130828288,
+ "power_mean_w": 209.6,
+ "power_peak_w": 297.3
+}

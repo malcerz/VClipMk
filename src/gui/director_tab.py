@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
 
 from src import paths
 from src.director import budget as B
+from src.director import pacing as PACE
 from src.director import schemas as S
 from src.director.engine import STAGES, STAGES_PL, Director
 
@@ -272,7 +273,11 @@ class DirectorTab(QWidget):
         self.btn_export.clicked.connect(self.export)
         self.btn_unload = QPushButton("Zwolnij model (VRAM)")
         self.btn_unload.clicked.connect(self.unload)
-        for w in (self.btn_run, self.until, self.btn_until, self.btn_cancel, self.btn_export, self.btn_unload):
+        self.btn_accept = QPushButton("Akceptuj scenariusz")
+        self.btn_accept.setToolTip("Zaakceptowany scenariusz nie zostanie nadpisany: generowanie, regeneracje i edycje są "
+                                   "zablokowane do czasu cofnięcia akceptacji.")
+        self.btn_accept.clicked.connect(self.toggle_accept)
+        for w in (self.btn_run, self.until, self.btn_until, self.btn_cancel, self.btn_export, self.btn_unload, self.btn_accept):
             top.addWidget(w)
         top.addStretch(1)
         lay.addLayout(top)
@@ -374,6 +379,10 @@ class DirectorTab(QWidget):
         d = self._d()
         if d is None:
             return
+        if d.accepted:
+            QMessageBox.information(self, "Scenariusz", f"Scenariusz {d.accepted.get('version')} jest zaakceptowany i nie zostanie "
+                                    "nadpisany. Cofnij akceptację, aby generować dalej.")
+            return
         self._save_settings()
 
         def fn():
@@ -405,6 +414,22 @@ class DirectorTab(QWidget):
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, "Eksport", str(e))
 
+    def toggle_accept(self):
+        d = self._d()
+        if d is None:
+            return
+        if d.accepted:
+            if QMessageBox.question(self, "Scenariusz", f"Cofnąć akceptację scenariusza ({d.accepted.get('version')})? "
+                                    "Kolejne generowanie może go zmienić.") != QMessageBox.Yes:
+                return
+            d.accept_scenario(value=False)
+        else:
+            if not (d.state.get("exports") or []):
+                QMessageBox.information(self, "Scenariusz", "Najpierw zapisz wersję (eksport) — akceptowana jest ostatnia wersja.")
+                return
+            d.accept_scenario()
+        self.refresh()
+
     def _guarded(self, fn, *a, after=None, label="Generowanie…"):
         d = self._d()
         if d is None:
@@ -430,6 +455,10 @@ class DirectorTab(QWidget):
         icon = {"done": "✅", "needs_update": "♻", "pending": "·", "error": "⛔", "cancelled": "⏹", "waiting_for_user": "✋"}
         self.stages_lbl.setText("  ".join(f"{icon.get(v['status'], '?')} {STAGES_PL[k]}" for k, v in st.items())
                                 + ("" if not d.ctx["warnings"] else "<br>⚠ " + "<br>⚠ ".join(_h(w) for w in d.ctx["warnings"])))
+        if d.accepted:
+            self.stages_lbl.setText(self.stages_lbl.text() + f"<br>🔒 Scenariusz zaakceptowany: {_h(d.accepted.get('version'))} "
+                                    f"({_h(d.accepted.get('at'))}) — nie zostanie nadpisany.")
+        self.btn_accept.setText("Cofnij akceptację" if d.accepted else "Akceptuj scenariusz")
         self.stages_lbl.setTextFormat(Qt.RichText)
         self._load_settings()
         self._fill_interp()
@@ -1081,6 +1110,16 @@ class DirectorTab(QWidget):
                 ("fps", "FPS", 8, 60, 0), ("width", "Szerokość", 128, 4096, 0), ("height", "Wysokość", 128, 4096, 0),
                 ("excerpt_seconds", "Fragment [s] (0 = cały utwór)", 0, 600, 0), ("excerpt_start", "Początek fragmentu [s]", 0, 3600, 1)]
         f.addRow("Profil", self.bp)
+        self.intensity = QComboBox()
+        for k, v in PACE.INTENSITY_PL.items():
+            self.intensity.addItem(v, k)
+        self.intensity.setToolTip("Intensywność montażu niezależna od muzyki: skaluje długości ujęć wszystkich scen. "
+                                  "„Automatyczna” wybiera tempo z nastroju, energii i akcentów utworu (BPM to tylko jedna wskazówka).")
+        f.addRow("Intensywność montażu", self.intensity)
+        self.fill_budget = QCheckBox("Wykorzystaj cały limit klipów")
+        self.fill_budget.setToolTip("Domyślnie „Maks. liczba klipów” jest limitem, nie celem: dodatkowe klipy powstają tylko, "
+                                    "gdy scena pokazywałaby ten sam klip w zbyt wielu ujęciach.")
+        f.addRow("", self.fill_budget)
         for k, lab, lo, hi, dec in spec:
             sb = QDoubleSpinBox() if dec else QSpinBox()
             sb.setRange(lo, hi)
@@ -1125,6 +1164,8 @@ class DirectorTab(QWidget):
         self.asp.setCurrentIndex(max(0, i))
         ca = b.get("custom_aspect")
         self.casp.setText(f"{ca[0]}:{ca[1]}" if ca else "")
+        self.intensity.setCurrentIndex(max(0, self.intensity.findData(b.get("edit_intensity") or "auto")))
+        self.fill_budget.setChecked(bool(b.get("fill_clip_budget")))
 
     def _load_settings(self):
         s = self.director.settings
@@ -1150,6 +1191,8 @@ class DirectorTab(QWidget):
             if not b[k]:
                 b[k] = None
         b["aspect"] = self.asp.currentData()
+        b["edit_intensity"] = self.intensity.currentData() or "auto"
+        b["fill_clip_budget"] = self.fill_budget.isChecked()
         b["custom_aspect"] = None
         if b["aspect"] == "custom":
             try:
@@ -1170,6 +1213,10 @@ class DirectorTab(QWidget):
     def _replan(self):
         d = self._d()
         if d is None:
+            return
+        if d.accepted:
+            QMessageBox.information(self, "Montaż", f"Scenariusz {d.accepted.get('version')} jest zaakceptowany — montaż nie "
+                                    "zostanie przeliczony. Cofnij akceptację, aby go zmienić.")
             return
         self._save_settings()
         if not d.out("story") or not d.out("bible"):
@@ -1207,9 +1254,19 @@ class DirectorTab(QWidget):
                      f"<p>Ponowne użycie materiału: {m['allocation']['reuse_ratio']:.0%} (dozwolone {b['max_reuse_ratio']:.0%}) · "
                      f"minimum klipów bez powtórzeń: {m['allocation']['minimum_clips_without_reuse']}</p>"
                      f"<p>Ujęcia: średnio {st['shot_seconds']['mean']:.2f} s (min {st['shot_seconds']['min']:.2f}, maks {st['shot_seconds']['max']:.2f}), "
-                     f"&lt;1 s: {st['sub_second_shots']} · cięcia muzyczne {st['musical_cut_ratio']:.0%} · rodzaje {st['cut_kinds']}</p>"
+                     f"&lt;1 s: {st['sub_second_shots']} · cięcia muzyczne {st['musical_cut_ratio']:.0%} · rodzaje: "
+                     f"{_h(', '.join(f'{k} {v}' for k, v in (st.get('cut_kinds') or {}).items()) or '–')}</p>"
                      f"<p>Szacowany czas generowania: <b>{e['estimated_generation_hours']} h</b> (budżet {e['total_budget_hours']} h) · "
                      f"materiał {e['material_seconds_generated']} s na {e['timeline_seconds']} s osi.<br><i>{_h(e['note_pl'])}</i></p>")
+            sp = m.get("song_profile")
+            if sp:
+                h.append(f"<p>Profil utworu: <b>{'spokojny' if sp.get('calm') else 'nie spokojny'}</b> (wynik {sp.get('score')}; "
+                         f"{_h('; '.join(sp.get('evidence_pl') or []))}) · intensywność montażu: "
+                         f"{_h(PACE.INTENSITY_PL.get(sp.get('intensity'), sp.get('intensity')))} (×{sp.get('intensity_factor')})<br>"
+                         + "<br>".join(f"{_h(sc['id'])}: tempo {_h(sc.get('pace'))}"
+                                       + (f" (LLM: {_h(sc.get('pace_llm'))})" if sc.get('pace_llm') and sc.get('pace_llm') != sc.get('pace') else "")
+                                       + (f" — {_h('; '.join(sc.get('pace_reasons_pl') or []))}" if sc.get('pace_reasons_pl') else "")
+                                       for sc in m.get("scenes") or []) + "</p>")
             for c in (m.get("conflicts") or []) + (m.get("budget_warnings") or []):
                 h.append(f"<p style='color:#e0b84a'>⚠ {_h(c.get('message_pl'))}" + ("<br>→ " + "<br>→ ".join(_h(x) for x in c.get("suggestions_pl") or []) if c.get("suggestions_pl") else "") + "</p>")
             for x in m.get("timeline_errors") or []:

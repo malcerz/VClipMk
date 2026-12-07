@@ -1,0 +1,578 @@
+{
+ "zimage": {
+  "reference": "zimage_turbo_bf16",
+  "configs": {
+   "zimage_turbo_bf16": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.3805,
+      "std": 0.171,
+      "p01": 0.0743,
+      "p99": 0.7421,
+      "prompt_score": 0.9999
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.3649,
+      "std": 0.1841,
+      "p01": 0.1289,
+      "p99": 0.9848,
+      "prompt_score": 0.98
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.4052,
+      "std": 0.1829,
+      "p01": 0.0406,
+      "p99": 0.8342,
+      "prompt_score": 0.9597
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.2532,
+      "std": 0.2123,
+      "p01": 0.0073,
+      "p99": 0.9007,
+      "prompt_score": 0.7641
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.3309,
+      "std": 0.1475,
+      "p01": 0.081,
+      "p99": 0.652,
+      "prompt_score": 0.9397
+     }
+    ],
+    "prompt_score_mean": 0.9287,
+    "dino_to_reference_mean": null,
+    "dino_to_reference_min": null
+   },
+   "zimage_turbo_int8": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.3801,
+      "std": 0.1731,
+      "p01": 0.0716,
+      "p99": 0.7429,
+      "prompt_score": 0.9999,
+      "dino_to_reference": 0.9813
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.3434,
+      "std": 0.1948,
+      "p01": 0.0838,
+      "p99": 0.9846,
+      "prompt_score": 0.9763,
+      "dino_to_reference": 0.71
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.4101,
+      "std": 0.1844,
+      "p01": 0.0423,
+      "p99": 0.8377,
+      "prompt_score": 0.9547,
+      "dino_to_reference": 0.9891
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.2488,
+      "std": 0.2057,
+      "p01": 0.0064,
+      "p99": 0.9039,
+      "prompt_score": 0.8598,
+      "dino_to_reference": 0.9173
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.3337,
+      "std": 0.1474,
+      "p01": 0.0818,
+      "p99": 0.6497,
+      "prompt_score": 0.9398,
+      "dino_to_reference": 0.9863
+     }
+    ],
+    "prompt_score_mean": 0.9461,
+    "dino_to_reference_mean": 0.9168,
+    "dino_to_reference_min": 0.71
+   },
+   "zimage_turbo_nvfp4": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.3514,
+      "std": 0.1658,
+      "p01": 0.0704,
+      "p99": 0.7147,
+      "prompt_score": 1.0,
+      "dino_to_reference": 0.9261
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.3395,
+      "std": 0.2146,
+      "p01": 0.0905,
+      "p99": 0.9871,
+      "prompt_score": 0.8766,
+      "dino_to_reference": 0.5312
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.3896,
+      "std": 0.1756,
+      "p01": 0.0378,
+      "p99": 0.9105,
+      "prompt_score": 0.8994,
+      "dino_to_reference": 0.9441
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.251,
+      "std": 0.2141,
+      "p01": 0.0036,
+      "p99": 0.9428,
+      "prompt_score": 0.7642,
+      "dino_to_reference": 0.8955
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.3238,
+      "std": 0.1494,
+      "p01": 0.0871,
+      "p99": 0.6624,
+      "prompt_score": 0.9608,
+      "dino_to_reference": 0.9709
+     }
+    ],
+    "prompt_score_mean": 0.9002,
+    "dino_to_reference_mean": 0.8536,
+    "dino_to_reference_min": 0.5312
+   }
+  },
+  "board": "reports\\p4_evidence\\benchmark\\board_precision_zimage.jpg"
+ },
+ "klein": {
+  "reference": "flux2_klein_4b",
+  "configs": {
+   "flux2_klein_4b": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.334,
+      "std": 0.248,
+      "p01": 0.0278,
+      "p99": 0.8942,
+      "prompt_score": 1.0
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.4692,
+      "std": 0.2457,
+      "p01": 0.1133,
+      "p99": 0.9919,
+      "prompt_score": 0.9902
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.2668,
+      "std": 0.1827,
+      "p01": 0.0056,
+      "p99": 0.8239,
+      "prompt_score": 0.9776
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.195,
+      "std": 0.2097,
+      "p01": 0.0,
+      "p99": 0.9284,
+      "prompt_score": 0.9509
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.4612,
+      "std": 0.2252,
+      "p01": 0.0347,
+      "p99": 0.8977,
+      "prompt_score": 0.9951
+     }
+    ],
+    "prompt_score_mean": 0.9828,
+    "dino_to_reference_mean": null,
+    "dino_to_reference_min": null
+   },
+   "flux2_klein_4b_fp8": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.328,
+      "std": 0.2423,
+      "p01": 0.0289,
+      "p99": 0.8869,
+      "prompt_score": 1.0,
+      "dino_to_reference": 0.9912
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.4633,
+      "std": 0.2473,
+      "p01": 0.1071,
+      "p99": 0.9919,
+      "prompt_score": 0.9736,
+      "dino_to_reference": 0.9909
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.269,
+      "std": 0.1813,
+      "p01": 0.0081,
+      "p99": 0.8314,
+      "prompt_score": 0.9879,
+      "dino_to_reference": 0.9758
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.1956,
+      "std": 0.2113,
+      "p01": 0.0,
+      "p99": 0.935,
+      "prompt_score": 0.9192,
+      "dino_to_reference": 0.9888
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.4528,
+      "std": 0.2219,
+      "p01": 0.0364,
+      "p99": 0.8921,
+      "prompt_score": 0.9963,
+      "dino_to_reference": 0.9953
+     }
+    ],
+    "prompt_score_mean": 0.9754,
+    "dino_to_reference_mean": 0.9884,
+    "dino_to_reference_min": 0.9758
+   }
+  },
+  "board": "reports\\p4_evidence\\benchmark\\board_precision_klein.jpg"
+ },
+ "edit1": {
+  "reference": "flux2_klein_4b_edit1",
+  "configs": {
+   "flux2_klein_4b_edit1": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4614,
+      "std": 0.2698,
+      "p01": 0.049,
+      "p99": 0.9829,
+      "prompt_score": 0.9205
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.5755,
+      "std": 0.2553,
+      "p01": 0.0854,
+      "p99": 0.9873,
+      "prompt_score": 0.8933
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.5183,
+      "std": 0.2473,
+      "p01": 0.0776,
+      "p99": 0.9716,
+      "prompt_score": 0.8721
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.4635,
+      "std": 0.2706,
+      "p01": 0.028,
+      "p99": 0.9849,
+      "prompt_score": 0.958
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.5067,
+      "std": 0.2575,
+      "p01": 0.0642,
+      "p99": 0.9584,
+      "prompt_score": 0.975
+     }
+    ],
+    "prompt_score_mean": 0.9238,
+    "dino_to_reference_mean": null,
+    "dino_to_reference_min": null
+   },
+   "flux2_klein_4b_fp8_edit1": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4614,
+      "std": 0.2684,
+      "p01": 0.0484,
+      "p99": 0.9804,
+      "prompt_score": 0.9325,
+      "dino_to_reference": 0.9901
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.5736,
+      "std": 0.2553,
+      "p01": 0.0841,
+      "p99": 0.9873,
+      "prompt_score": 0.8885,
+      "dino_to_reference": 0.9879
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.5204,
+      "std": 0.2476,
+      "p01": 0.0795,
+      "p99": 0.973,
+      "prompt_score": 0.8002,
+      "dino_to_reference": 0.9872
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.463,
+      "std": 0.2714,
+      "p01": 0.0322,
+      "p99": 0.9815,
+      "prompt_score": 0.9147,
+      "dino_to_reference": 0.9645
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.506,
+      "std": 0.2546,
+      "p01": 0.0647,
+      "p99": 0.9574,
+      "prompt_score": 0.9824,
+      "dino_to_reference": 0.9856
+     }
+    ],
+    "prompt_score_mean": 0.9037,
+    "dino_to_reference_mean": 0.9831,
+    "dino_to_reference_min": 0.9645
+   },
+   "qwen_image_edit_2511_edit1": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4605,
+      "std": 0.2282,
+      "p01": 0.0517,
+      "p99": 0.937,
+      "prompt_score": 0.8463,
+      "dino_to_reference": 0.8531
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.4427,
+      "std": 0.2484,
+      "p01": 0.0412,
+      "p99": 0.9196,
+      "prompt_score": 0.8547,
+      "dino_to_reference": 0.7499
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.4467,
+      "std": 0.2383,
+      "p01": 0.0524,
+      "p99": 0.9419,
+      "prompt_score": 0.9816,
+      "dino_to_reference": 0.809
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.4748,
+      "std": 0.2544,
+      "p01": 0.0458,
+      "p99": 0.9783,
+      "prompt_score": 0.958,
+      "dino_to_reference": 0.8227
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.4247,
+      "std": 0.2364,
+      "p01": 0.0527,
+      "p99": 0.9047,
+      "prompt_score": 0.9515,
+      "dino_to_reference": 0.8291
+     }
+    ],
+    "prompt_score_mean": 0.9184,
+    "dino_to_reference_mean": 0.8128,
+    "dino_to_reference_min": 0.7499
+   }
+  },
+  "board": "reports\\p4_evidence\\benchmark\\board_precision_edit1.jpg"
+ },
+ "edit3": {
+  "reference": "flux2_klein_4b_edit3",
+  "configs": {
+   "flux2_klein_4b_edit3": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4766,
+      "std": 0.2621,
+      "p01": 0.0473,
+      "p99": 0.9764,
+      "prompt_score": 0.8992
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.5688,
+      "std": 0.244,
+      "p01": 0.1199,
+      "p99": 0.986,
+      "prompt_score": 0.9141
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.5083,
+      "std": 0.2434,
+      "p01": 0.077,
+      "p99": 0.966,
+      "prompt_score": 0.8225
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.474,
+      "std": 0.2543,
+      "p01": 0.0465,
+      "p99": 0.9761,
+      "prompt_score": 0.9544
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.5016,
+      "std": 0.2459,
+      "p01": 0.0834,
+      "p99": 0.9626,
+      "prompt_score": 0.983
+     }
+    ],
+    "prompt_score_mean": 0.9146,
+    "dino_to_reference_mean": null,
+    "dino_to_reference_min": null
+   },
+   "flux2_klein_4b_fp8_edit3": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4762,
+      "std": 0.2585,
+      "p01": 0.0459,
+      "p99": 0.9719,
+      "prompt_score": 0.918,
+      "dino_to_reference": 0.9907
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.5694,
+      "std": 0.243,
+      "p01": 0.1235,
+      "p99": 0.9865,
+      "prompt_score": 0.8242,
+      "dino_to_reference": 0.9961
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.5142,
+      "std": 0.2407,
+      "p01": 0.0827,
+      "p99": 0.9674,
+      "prompt_score": 0.8992,
+      "dino_to_reference": 0.9906
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.4728,
+      "std": 0.2538,
+      "p01": 0.0498,
+      "p99": 0.9742,
+      "prompt_score": 0.9483,
+      "dino_to_reference": 0.993
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.5051,
+      "std": 0.2452,
+      "p01": 0.0804,
+      "p99": 0.9663,
+      "prompt_score": 0.9508,
+      "dino_to_reference": 0.9815
+     }
+    ],
+    "prompt_score_mean": 0.9081,
+    "dino_to_reference_mean": 0.9904,
+    "dino_to_reference_min": 0.9815
+   },
+   "qwen_image_edit_2511_edit3": {
+    "images": [
+     {
+      "tag": "warm_1280x720_0",
+      "mean": 0.4377,
+      "std": 0.2908,
+      "p01": 0.0187,
+      "p99": 0.9689,
+      "prompt_score": 0.6649,
+      "dino_to_reference": 0.6323
+     },
+     {
+      "tag": "warm_1280x720_1",
+      "mean": 0.4576,
+      "std": 0.2914,
+      "p01": 0.024,
+      "p99": 0.9622,
+      "prompt_score": 0.8,
+      "dino_to_reference": 0.4702
+     },
+     {
+      "tag": "warm_1280x720_2",
+      "mean": 0.4567,
+      "std": 0.2965,
+      "p01": 0.0149,
+      "p99": 0.9523,
+      "prompt_score": 0.0985,
+      "dino_to_reference": 0.6009
+     },
+     {
+      "tag": "warm_1280x720_3",
+      "mean": 0.4414,
+      "std": 0.2977,
+      "p01": 0.0165,
+      "p99": 0.9655,
+      "prompt_score": 0.4037,
+      "dino_to_reference": 0.6643
+     },
+     {
+      "tag": "warm_1280x720_4",
+      "mean": 0.4526,
+      "std": 0.2967,
+      "p01": 0.0208,
+      "p99": 0.9535,
+      "prompt_score": 0.5278,
+      "dino_to_reference": 0.5505
+     }
+    ],
+    "prompt_score_mean": 0.499,
+    "dino_to_reference_mean": 0.5836,
+    "dino_to_reference_min": 0.4702
+   }
+  },
+  "board": "reports\\p4_evidence\\benchmark\\board_precision_edit3.jpg"
+ }
+}

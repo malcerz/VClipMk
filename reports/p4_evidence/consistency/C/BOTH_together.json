@@ -1,0 +1,17 @@
+{
+ "file": "BOTH_together.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Medium shot of the woman with a short copper-red bob and a mustard-yellow raincoat from image 1 (identical face, hair and clothes) and the bald man with a thick grey beard, round glasses and a red scarf from image 2 (identical face, hair and clothes) sitting next to each other on a tram seat, talking, both faces visible, soft daylight through the windows.",
+ "seed": 5241,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png",
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 24.13,
+ "energy_j": 5149.2,
+ "vram_peak": 16625799168,
+ "ram_peak": 58913751040,
+ "server_rss_peak": 12211171328,
+ "power_mean_w": 209.5,
+ "power_peak_w": 298.9
+}

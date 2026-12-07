@@ -1,0 +1,62 @@
+{
+ "pass": 8,
+ "total": 8,
+ "results": [
+  {
+   "name": "intensity_combo",
+   "status": "PASS"
+  },
+  {
+   "name": "intensity_changes_cut_count",
+   "status": "PASS",
+   "auto": [
+    11,
+    5,
+    "auto"
+   ],
+   "very_calm": [
+    7,
+    5,
+    "very_calm"
+   ],
+   "very_dynamic": [
+    14,
+    5,
+    "very_dynamic"
+   ]
+  },
+  {
+   "name": "fill_budget_uses_more_clips",
+   "status": "PASS",
+   "limit": 6,
+   "clips_limit_mode": 5,
+   "clips_fill": 5
+  },
+  {
+   "name": "settings_persisted",
+   "status": "PASS"
+  },
+  {
+   "name": "accept_button",
+   "status": "PASS",
+   "accepted": "v001"
+  },
+  {
+   "name": "accepted_not_overwritten",
+   "status": "PASS",
+   "messages": [
+    "Scenariusz v001 jest zaakceptowany — montaż nie zostanie przeliczony. Cofnij akceptację, aby go zmienić.",
+    "Scenariusz v001 jest zaakceptowany i nie zostanie nadpisany. Cofnij akceptację, aby generować dalej."
+   ]
+  },
+  {
+   "name": "engine_guard",
+   "status": "PASS",
+   "error": "Scenariusz jest zaakceptowany (v001) — edycja zablokowana. Cofnij akceptację, ab"
+  },
+  {
+   "name": "unaccept",
+   "status": "PASS"
+  }
+ ]
+}

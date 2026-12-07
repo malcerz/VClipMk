@@ -1,0 +1,331 @@
+{
+ "runs": [
+  {
+   "label": "benchmark_images",
+   "started": "2026-12-06 19:26:46",
+   "seconds": 809.5,
+   "events": 8174,
+   "classes": {
+    "noise": 8059,
+    "unclassified": 115
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files (x86)\\Google\\GoogleUpdater": 56,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 24,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 24,
+    "C:\\Program Files (x86)\\MSI\\MSI Center": 8,
+    "C:\\ProgramData\\regid.1991-06.com.microsoft\\regid.1991-06.com.microsoft_Windows-10-Pro.swidtag": 3
+   }
+  },
+  {
+   "label": "benchmark_qwen_edit",
+   "started": "2026-12-06 19:52:49",
+   "seconds": 571.7,
+   "events": 4138,
+   "classes": {
+    "noise": 4103,
+    "unclassified": 35
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 18,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 17
+   }
+  },
+  {
+   "label": "consistency_ab",
+   "started": "2026-12-06 19:42:44",
+   "seconds": 467.9,
+   "events": 2965,
+   "classes": {
+    "noise": 2934,
+    "unclassified": 31
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 16,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 15
+   }
+  },
+  {
+   "label": "consistency_c",
+   "started": "2026-12-06 20:02:21",
+   "seconds": 458.9,
+   "events": 3458,
+   "classes": {
+    "noise": 3367,
+    "unclassified": 91
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files (x86)\\Google\\GoogleUpdater": 64,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 14,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 13
+   }
+  },
+  {
+   "label": "download_models",
+   "started": "2026-12-06 18:58:52",
+   "seconds": 684.3,
+   "events": 15787,
+   "classes": {
+    "noise": 15681,
+    "unclassified": 88,
+    "suspect": 18
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files (x86)\\Google\\GoogleUpdater": 48,
+    "%USERPROFILE%\\AppData\\Local\\Temp": 19,
+    "%USERPROFILE%": 16,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 12,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 11
+   }
+  },
+  {
+   "label": "download_qwen_edit",
+   "started": "2026-12-06 19:42:52",
+   "seconds": 424.5,
+   "events": 2643,
+   "classes": {
+    "noise": 2615,
+    "unclassified": 28
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 14,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 14
+   }
+  },
+  {
+   "label": "install_comfyui",
+   "started": "2026-12-06 18:58:36",
+   "seconds": 807.1,
+   "events": 36772,
+   "classes": {
+    "noise": 20845,
+    "unclassified": 15909,
+    "suspect": 18
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files\\Fortinet\\FortiClient": 15810,
+    "C:\\Program Files (x86)\\Google\\GoogleUpdater": 48,
+    "%USERPROFILE%\\AppData\\Local\\Temp": 19,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 18,
+    "%USERPROFILE%": 16,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 16
+   }
+  },
+  {
+   "label": "install_qc_deps",
+   "started": "2026-12-06 19:41:39",
+   "seconds": 6.9,
+   "events": 45,
+   "classes": {
+    "unclassified": 2,
+    "noise": 43
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 1,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 1
+   }
+  },
+  {
+   "label": "p2_acestep",
+   "started": "2026-12-06 20:14:04",
+   "seconds": 140.8,
+   "events": 1093,
+   "classes": {
+    "noise": 1086,
+    "unclassified": 7
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 4,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 3
+   }
+  },
+  {
+   "label": "p3_acestep_economy",
+   "started": "2026-12-06 20:19:09",
+   "seconds": 215.5,
+   "events": 1176,
+   "classes": {
+    "noise": 1162,
+    "unclassified": 14
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 7,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 7
+   }
+  },
+  {
+   "label": "p3_acestep_test",
+   "started": "2026-12-06 20:16:36",
+   "seconds": 133.2,
+   "events": 830,
+   "classes": {
+    "noise": 822,
+    "unclassified": 8
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 4,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 4
+   }
+  },
+  {
+   "label": "p4_baseline_idle",
+   "started": "2026-12-07 06:12:56",
+   "seconds": 60.0,
+   "events": 986,
+   "classes": {
+    "noise": 984,
+    "unclassified": 2
+   },
+   "exit_code": null,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 1,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 1
+   }
+  },
+  {
+   "label": "p4_economy_fixes",
+   "started": "2026-12-07 06:31:05",
+   "seconds": 79.0,
+   "events": 1584,
+   "classes": {
+    "noise": 1520,
+    "unclassified": 64
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\MSI\\MSI Center": 60,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 2,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 2
+   }
+  },
+  {
+   "label": "p4_gui_images",
+   "started": "2026-12-07 06:33:08",
+   "seconds": 62.1,
+   "events": 1916,
+   "classes": {
+    "unclassified": 3,
+    "noise": 1903,
+    "suspect": 10
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1205-1369-0_26.1205.1369.0_x64__3k8sg7r9htsxt": 10,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 2,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 1
+   }
+  },
+  {
+   "label": "p4_regression_p1_gui",
+   "started": "2026-12-07 06:29:04",
+   "seconds": 106.4,
+   "events": 3177,
+   "classes": {
+    "noise": 3123,
+    "unclassified": 53,
+    "suspect": 1
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\Program Files (x86)\\Google\\GoogleUpdater": 48,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 2,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 2,
+    "%USERPROFILE%\\AppData\\Local\\NVIDIA": 1,
+    "C:\\Program Files (x86)\\MSI\\MSI Center": 1
+   }
+  },
+  {
+   "label": "p4_storyboard_rxbyn_auto",
+   "started": "2026-12-07 06:14:11",
+   "seconds": 163.2,
+   "events": 1768,
+   "classes": {
+    "noise": 1685,
+    "unclassified": 83
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Garmin\\Logs": 60,
+    "C:\\ProgramData\\Tailscale\\profile-data": 9,
+    "C:\\Program Files (x86)\\Garmin\\Express SelfUpdater": 6,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 4,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 4
+   }
+  },
+  {
+   "label": "qc_precision",
+   "started": "2026-12-06 19:41:48",
+   "seconds": 31.2,
+   "events": 158,
+   "classes": {
+    "noise": 157,
+    "unclassified": 1
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 1
+   }
+  },
+  {
+   "label": "storyboard_30s",
+   "started": "2026-12-06 20:46:17",
+   "seconds": 267.2,
+   "events": 1557,
+   "classes": {
+    "noise": 1541,
+    "unclassified": 16
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 8,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 8
+   }
+  },
+  {
+   "label": "storyboard_economy",
+   "started": "2026-12-06 20:51:17",
+   "seconds": 375.8,
+   "events": 2413,
+   "classes": {
+    "noise": 2385,
+    "unclassified": 28
+   },
+   "exit_code": 0,
+   "write_guard_violations": 0,
+   "non_noise_by_dir": {
+    "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt": 12,
+    "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt": 12,
+    "%USERPROFILE%": 4
+   }
+  }
+ ]
+}

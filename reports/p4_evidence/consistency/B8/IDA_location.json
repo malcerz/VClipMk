@@ -1,0 +1,17 @@
+{
+ "file": "IDA_location.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "Medium shot of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1 and image 2: identical face, hair and clothes) standing between colourful stalls in a busy indoor flower market, daylight.",
+ "seed": 4292,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png",
+  "reports\\p4_evidence\\consistency\\references\\IDA_full.png"
+ ],
+ "seconds": 5.04,
+ "energy_j": 1237.0,
+ "vram_peak": 16063410176,
+ "ram_peak": 51006717952,
+ "server_rss_peak": 3166228480,
+ "power_mean_w": 243.7,
+ "power_peak_w": 268.9
+}

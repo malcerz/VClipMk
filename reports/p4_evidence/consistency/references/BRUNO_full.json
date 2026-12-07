@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_full.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "The same person as in image 1: identical face, hair, skin tone and clothes. Full body shot from head to shoes, standing naturally, the whole figure visible, neutral light grey studio background. The person is a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes.",
+ "seed": 4242,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 5.13,
+ "energy_j": 1118.2,
+ "vram_peak": 16632598528,
+ "ram_peak": 50473316352,
+ "server_rss_peak": 3083612160,
+ "power_mean_w": 205.8,
+ "power_peak_w": 267.3
+}

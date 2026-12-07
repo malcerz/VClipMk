@@ -1,0 +1,14 @@
+{
+ "file": "IDA_fullbody.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Full body shot of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots standing on an empty city pavement, the whole figure visible from head to shoes.",
+ "seed": 4262,
+ "refs": [],
+ "seconds": 7.89,
+ "energy_j": 1452.7,
+ "vram_peak": 16544452608,
+ "ram_peak": 51298013184,
+ "server_rss_peak": 3057348608,
+ "power_mean_w": 183.8,
+ "power_peak_w": 268.4
+}

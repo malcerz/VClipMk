@@ -1,0 +1,492 @@
+{
+ "ollama": {
+  "model": "qwen3.5:9b-q4_K_M",
+  "port": 11435,
+  "server_version": "0.40.21"
+ },
+ "qwen_loaded_before": true,
+ "vram_before_run": 9634881536,
+ "runner_rc": 0,
+ "run_seconds": 42.0,
+ "samples": 79,
+ "samples_with_comfy": 72,
+ "samples_both_resident": 0,
+ "qwen_loaded_after": false,
+ "status": "PASS",
+ "timeline": [
+  {
+   "t": 1796621114.5,
+   "qwen_loaded": true,
+   "comfy": false,
+   "vram": 9634881536
+  },
+  {
+   "t": 1796621115.09,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2606174208
+  },
+  {
+   "t": 1796621115.62,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621116.15,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621116.69,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621117.24,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621117.76,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621118.28,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621118.81,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621119.33,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621119.86,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621120.39,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621120.92,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621121.45,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621121.99,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621122.51,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621123.02,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621123.55,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621124.08,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2605912064
+  },
+  {
+   "t": 1796621124.61,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2808389632
+  },
+  {
+   "t": 1796621125.13,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2805440512
+  },
+  {
+   "t": 1796621125.67,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621126.19,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621126.7,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621127.24,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621127.79,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621128.32,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621128.86,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621129.38,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621129.91,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621130.44,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621130.95,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621131.48,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801721344
+  },
+  {
+   "t": 1796621132.01,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2801786880
+  },
+  {
+   "t": 1796621132.54,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2800803840
+  },
+  {
+   "t": 1796621133.07,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 2846941184
+  },
+  {
+   "t": 1796621133.6,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 3738230784
+  },
+  {
+   "t": 1796621134.13,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 3067142144
+  },
+  {
+   "t": 1796621134.66,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 4351647744
+  },
+  {
+   "t": 1796621135.18,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 6130032640
+  },
+  {
+   "t": 1796621135.71,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 7640637440
+  },
+  {
+   "t": 1796621136.24,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 9184141312
+  },
+  {
+   "t": 1796621136.78,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 10324992000
+  },
+  {
+   "t": 1796621137.32,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 11163852800
+  },
+  {
+   "t": 1796621137.85,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 12472344576
+  },
+  {
+   "t": 1796621138.38,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13815570432
+  },
+  {
+   "t": 1796621138.92,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15359074304
+  },
+  {
+   "t": 1796621139.46,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15694618624
+  },
+  {
+   "t": 1796621139.99,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15694618624
+  },
+  {
+   "t": 1796621140.53,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15795478528
+  },
+  {
+   "t": 1796621141.08,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15795675136
+  },
+  {
+   "t": 1796621141.62,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15795675136
+  },
+  {
+   "t": 1796621142.16,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15695011840
+  },
+  {
+   "t": 1796621142.69,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 15493685248
+  },
+  {
+   "t": 1796621143.21,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 14654824448
+  },
+  {
+   "t": 1796621143.73,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621144.26,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621144.79,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621145.32,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621145.85,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621146.38,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621146.91,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621147.44,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621147.98,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621148.51,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621149.04,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621149.58,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13950181376
+  },
+  {
+   "t": 1796621150.11,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621150.66,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621151.17,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621151.7,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621152.25,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621152.79,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621153.32,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949919232
+  },
+  {
+   "t": 1796621153.84,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949657088
+  },
+  {
+   "t": 1796621154.37,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13949657088
+  },
+  {
+   "t": 1796621154.9,
+   "qwen_loaded": false,
+   "comfy": true,
+   "vram": 13948674048
+  },
+  {
+   "t": 1796621155.45,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2597736448
+  },
+  {
+   "t": 1796621155.97,
+   "qwen_loaded": false,
+   "comfy": false,
+   "vram": 2596687872
+  }
+ ]
+}

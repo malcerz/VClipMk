@@ -1,0 +1,158 @@
+{
+  "results": [
+    {
+      "name": "Tryb Pełna zaznacza wszystkie silniki i szczegółową analizę segmentów",
+      "status": "PASS"
+    },
+    {
+      "name": "Domyślna precyzja Music Flamingo = NF4",
+      "status": "PASS",
+      "options": [
+        "NF4 4-bit (domyślna)",
+        "INT8 8-bit",
+        "BF16",
+        "CPU"
+      ]
+    },
+    {
+      "name": "Pełna analiza w GUI zakończona",
+      "status": "PASS",
+      "seconds": 13.7,
+      "error": ""
+    },
+    {
+      "name": "Tabela segmentów wypełniona",
+      "status": "PASS",
+      "rows": 13
+    },
+    {
+      "name": "Podsumowanie: rzeczywista paleta kolorów (próbki HEX)",
+      "status": "PASS",
+      "swatches": 6,
+      "hexes": [
+        "#0F172A",
+        "#38BDF8",
+        "#F59E0B",
+        "#EC4899",
+        "#10B981",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "name": "Przełącznik PL/EN zmienia opisy",
+      "status": "PASS",
+      "en_ok": true,
+      "pl_ok": true
+    },
+    {
+      "name": "Kliknięcie segmentu na osi czasu zaznacza wiersz i ustawia odtwarzacz",
+      "status": "PASS",
+      "selected": "S03",
+      "row": 2,
+      "player_s": 26.041,
+      "segment_start": 26.041
+    },
+    {
+      "name": "Opis wybranego segmentu, klimat, długość ujęć i paleta segmentu widoczne",
+      "status": "PASS",
+      "palette_items": 4
+    },
+    {
+      "name": "Szczegóły segmentu po EN",
+      "status": "PASS"
+    },
+    {
+      "name": "Przycisk odtworzenia segmentu: start od początku segmentu i zatrzymanie na końcu",
+      "status": "PASS",
+      "pos_after_1_5s": 27.455,
+      "stopped": true,
+      "stop_pos": 43.468,
+      "segment_end": 43.442
+    },
+    {
+      "name": "Odsłuch: Muzyka + beaty",
+      "status": "PASS",
+      "file": "beats-e428168ce2aa.wav"
+    },
+    {
+      "name": "Odsłuch: Muzyka + początki taktów",
+      "status": "PASS",
+      "file": "downbeats-b01801fbb3cf.wav"
+    },
+    {
+      "name": "Odsłuch: Muzyka + silne akcenty",
+      "status": "PASS",
+      "file": "accents-8273166d2199.wav"
+    },
+    {
+      "name": "Odsłuch: Sam metronom",
+      "status": "PASS",
+      "file": "metronome-0962278a2c19.wav"
+    },
+    {
+      "name": "Powrót do oryginalnej muzyki",
+      "status": "PASS"
+    },
+    {
+      "name": "Brak surowego JSON / słowników Python w GUI",
+      "status": "PASS",
+      "offending": []
+    },
+    {
+      "name": "Edycja granic: przeliczenie segmentów, unieważnienie opisów zmienionych segmentów, eksport",
+      "status": "PASS",
+      "new_boundary": 10.14,
+      "s01_status": "not_analyzed",
+      "s03_status": "success",
+      "s01_beats": 19,
+      "old_s01_beats": 16
+    },
+    {
+      "name": "Ponowna analiza jednego segmentu bez powtarzania całego utworu",
+      "status": "PASS",
+      "seconds": 42.8,
+      "segments_run": 1,
+      "segments_cached": 10,
+      "songformer_cache": true,
+      "beat_cache": true,
+      "qwen_calls": 0,
+      "error": ""
+    },
+    {
+      "name": "Anulowanie w GUI podczas aktywnej inferencji Music Flamingo",
+      "status": "PASS",
+      "inference_seen": true,
+      "cancel_to_ui_ready_s": 1.54,
+      "message": "Analiza anulowana przez użytkownika.",
+      "vram_delta_mb": -6.1
+    },
+    {
+      "name": "Eksport: komplet plików",
+      "status": "PASS",
+      "files": [
+        "analysis.json",
+        "analysis.md",
+        "assets",
+        "beats.csv",
+        "benchmark.json",
+        "cut_candidates.csv",
+        "director",
+        "director_unittest",
+        "lyrics",
+        "sections.csv"
+      ]
+    }
+  ],
+  "screenshots": {
+    "summary_pl": "gui_summary_pl.png",
+    "summary_en": "gui_summary_en.png",
+    "structure_pl": "gui_structure_pl.png",
+    "structure_en": "gui_structure_en.png",
+    "rhythm": "gui_rhythm.png",
+    "dsp": "gui_dsp.png",
+    "models": "gui_models.png",
+    "benchmark": "gui_benchmark.png",
+    "structure_after_edit": "gui_structure_after_edit.png"
+  },
+  "summary": "PASS"
+}

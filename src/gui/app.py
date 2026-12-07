@@ -228,6 +228,7 @@ class MainWindow(QMainWindow):
         self.make_structure()
         self.make_lyrics()
         self.make_director()
+        self.make_images()
         self.make_dsp()
         self.make_models()
         self.make_bench()
@@ -437,6 +438,22 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(lambda i: self.director_tab.refresh()
                                          if self.tabs.widget(i) is self.director_tab and self.current else None)
 
+    def make_images(self):
+        from src.gui.images_tab import ImagesTab
+        self.images_tab = ImagesTab(self)
+        self.tabs.addTab(self.images_tab, 'Obrazy')
+        self.tabs.currentChanged.connect(lambda i: self.images_tab.refresh()
+                                         if self.tabs.widget(i) is self.images_tab and self.current else None)
+
+    def closeEvent(self, e):
+        # image generation runs in a separate process with its own ComfyUI server:
+        # cancel it so the server is stopped and VRAM released before exit
+        try:
+            self.images_tab.shutdown()
+        except Exception as exc:  # noqa: BLE001
+            print(f'Obrazy: zamykanie: {exc}', file=sys.stderr)
+        super().closeEvent(e)
+
     def make_dsp(self):
         w = QWidget()
         v = QVBoxLayout(w)
@@ -537,6 +554,7 @@ class MainWindow(QMainWindow):
         self.monitor_mode = 'original'
         self.lyrics_tab.reset_for_file()
         self.director_tab.audio_changed()
+        self.images_tab.audio_changed()
         self.player.setSource(QUrl.fromLocalFile(self.current))
         self.sync_cursor(0)
         self.log('Wybrano ' + self.current)

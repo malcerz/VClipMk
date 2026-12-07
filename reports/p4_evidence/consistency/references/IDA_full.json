@@ -1,0 +1,16 @@
+{
+ "file": "IDA_full.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "The same person as in image 1: identical face, hair, skin tone and clothes. Full body shot from head to shoes, standing naturally, the whole figure visible, neutral light grey studio background. The person is a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots.",
+ "seed": 4242,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 13.02,
+ "energy_j": 1469.1,
+ "vram_peak": 16670871552,
+ "ram_peak": 50610130944,
+ "server_rss_peak": 3067609088,
+ "power_mean_w": 110.2,
+ "power_peak_w": 266.7
+}

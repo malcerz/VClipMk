@@ -1,0 +1,17 @@
+{
+ "file": "BRUNO_location.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Medium shot of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1 and image 2: identical face, hair and clothes) standing between colourful stalls in a busy indoor flower market, daylight.",
+ "seed": 4293,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png",
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_full.png"
+ ],
+ "seconds": 23.92,
+ "energy_j": 5077.8,
+ "vram_peak": 16593358848,
+ "ram_peak": 58784993280,
+ "server_rss_peak": 12202729472,
+ "power_mean_w": 209.8,
+ "power_peak_w": 299.1
+}

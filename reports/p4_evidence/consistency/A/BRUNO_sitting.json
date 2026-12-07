@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_sitting.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "A fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes sitting at a small café table by the window holding a cup of tea, medium shot, warm interior light.",
+ "seed": 4313,
+ "refs": [],
+ "seconds": 7.08,
+ "energy_j": 1426.9,
+ "vram_peak": 16541429760,
+ "ram_peak": 51226398720,
+ "server_rss_peak": 3044511744,
+ "power_mean_w": 197.3,
+ "power_peak_w": 271.8
+}

@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_portrait.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Head-and-shoulders portrait of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes, looking into the camera, soft window light, plain light grey wall behind.",
+ "seed": 4243,
+ "refs": [],
+ "seconds": 7.11,
+ "energy_j": 1448.1,
+ "vram_peak": 16624267264,
+ "ram_peak": 51029647360,
+ "server_rss_peak": 3044057088,
+ "power_mean_w": 205.3,
+ "power_peak_w": 271.4
+}

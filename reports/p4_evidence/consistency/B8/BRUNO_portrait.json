@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_portrait.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "Head-and-shoulders portrait of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1: identical face, hair and clothes), looking into the camera, soft window light, plain light grey wall behind.",
+ "seed": 4243,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 3.26,
+ "energy_j": 774.2,
+ "vram_peak": 15557341184,
+ "ram_peak": 50950840320,
+ "server_rss_peak": 3113717760,
+ "power_mean_w": 222.0,
+ "power_peak_w": 265.7
+}

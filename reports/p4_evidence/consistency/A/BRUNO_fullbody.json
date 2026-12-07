@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_fullbody.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Full body shot of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes standing on an empty city pavement, the whole figure visible from head to shoes.",
+ "seed": 4263,
+ "refs": [],
+ "seconds": 7.82,
+ "energy_j": 1478.9,
+ "vram_peak": 16523800576,
+ "ram_peak": 51174912000,
+ "server_rss_peak": 3044126720,
+ "power_mean_w": 193.2,
+ "power_peak_w": 271.5
+}

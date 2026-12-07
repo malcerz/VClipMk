@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_profile.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Side profile of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes, head turned 90 degrees to the left, in front of a grey concrete wall, medium close-up.",
+ "seed": 4273,
+ "refs": [],
+ "seconds": 7.14,
+ "energy_j": 1431.9,
+ "vram_peak": 16455905280,
+ "ram_peak": 50931695616,
+ "server_rss_peak": 3044245504,
+ "power_mean_w": 198.1,
+ "power_peak_w": 270.6
+}

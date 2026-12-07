@@ -1,0 +1,17 @@
+{
+ "file": "IDA_fullbody.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Full body shot of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1 and image 2: identical face, hair and clothes) standing on an empty city pavement, the whole figure visible from head to shoes.",
+ "seed": 4262,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png",
+  "reports\\p4_evidence\\consistency\\references\\IDA_full.png"
+ ],
+ "seconds": 24.6,
+ "energy_j": 5146.4,
+ "vram_peak": 16573763584,
+ "ram_peak": 58619928576,
+ "server_rss_peak": 11946110976,
+ "power_mean_w": 209.0,
+ "power_peak_w": 298.0
+}

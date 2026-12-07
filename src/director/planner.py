@@ -35,6 +35,8 @@ NEUTRAL_STRENGTH = -0.35  # a neutral cut costs a little: used only when no even
 W_LEN = 1.0
 W_STR = 0.6
 BEAT_KINDS = {"beat", "downbeat"}
+# shots that may share one generated clip before another clip is spent on variety (0.4.0)
+SHOTS_PER_CLIP = {"auto": 2.0, "very_calm": 3.0, "calm": 2.5, "medium": 2.0, "dynamic": 1.6, "very_dynamic": 1.3}
 KIND_STRENGTH = {"downbeat": 1.0, "segment_boundary": 1.0, "character_change": 0.9, "dynamic_change": 0.9,
                  "strong_accent": 0.8, "beat": 0.45, "lyric_line": 0.7, "lyric_line_approx": 0.25, "neutral": 0.0}
 
@@ -91,6 +93,11 @@ def build_candidates(ctx, t0, t1, fps):
 def scene_limits(scene, clip_seconds, user):
     pace = scene.get("pace") if scene.get("pace") in PROFILES else "standard"
     lo, hi = PROFILES[pace]
+    # 0.4.0: editing intensity chosen by the user, independent of the music (scales the limits)
+    from src.director.pacing import INTENSITY
+    k = INTENSITY.get(user.get("edit_intensity") or "auto", 1.0)
+    if k != 1.0:
+        lo, hi = max(0.75, lo * k), max(1.0, hi * k)
     if user.get("min_shot_seconds"):
         lo = float(user["min_shot_seconds"])
     if user.get("max_shot_seconds"):
@@ -276,10 +283,14 @@ def allocate_clips(scenes, shots, fps, budget):
                               "message_pl": f"Liczba scen z nowym materiałem ({len(own)}) przekracza budżet klipów ({max_clips})."})
     else:
         spare = max_clips - sum(alloc.values())
-        # extra clips go to scenes with the most shots per clip (more variety)
+        # 0.4.0: max_clips is a limit, not a target. Extra clips (more variety) are added only
+        # while a scene shows the same clip in more shots than the editing intensity calls for,
+        # unless the user asked to use the whole budget.
+        spc = SHOTS_PER_CLIP.get(budget.get("edit_intensity") or "auto", 2.0)
+        fill = bool(budget.get("fill_clip_budget"))
         while spare > 0:
             k = max(alloc, key=lambda x: (len(by_scene[x]) / alloc[x], -alloc[x]))
-            if len(by_scene[k]) <= alloc[k]:
+            if len(by_scene[k]) <= alloc[k] or (not fill and len(by_scene[k]) / alloc[k] <= spc):
                 break
             alloc[k] += 1
             spare -= 1

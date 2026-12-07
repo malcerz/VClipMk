@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_profile.png",
+ "generator": "flux2_klein_4b_fp8",
+ "prompt": "Side profile of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1: identical face, hair and clothes), head turned 90 degrees to the left, in front of a grey concrete wall, medium close-up.",
+ "seed": 4273,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 3.05,
+ "energy_j": 739.6,
+ "vram_peak": 15525359616,
+ "ram_peak": 50862129152,
+ "server_rss_peak": 3151835136,
+ "power_mean_w": 223.4,
+ "power_peak_w": 265.2
+}

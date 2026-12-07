@@ -18,6 +18,8 @@ SHOT_TYPES = ["extreme_wide", "wide", "medium_wide", "medium", "medium_close", "
 CAMERA_MOVES = ["static", "pan_left", "pan_right", "tilt_up", "tilt_down", "dolly_in", "dolly_out", "truck_left",
                 "truck_right", "crane_up", "crane_down", "handheld", "orbit", "zoom_in", "zoom_out", "tracking"]
 DIFFICULTY = ["low", "medium", "high"]
+PRESENCE = ["physical", "shadow", "reflection", "photo", "drawing", "silhouette"]
+MATERIAL = ["generated", "black_screen", "solid_color", "title_card"]
 
 S = {"type": "string"}
 SL = {"type": "array", "items": {"type": "string"}}
@@ -97,6 +99,10 @@ CLIP_PROMPT = obj({
     "shot_type": {"type": "string", "enum": SHOT_TYPES}, "camera_position_en": S,
     "camera_movement": {"type": "string", "enum": CAMERA_MOVES}, "character_motion_en": S,
     "lighting_en": S, "color_en": S, "action_start_en": S, "action_end_en": S, "continuity_en": SL,
+    # 0.4.0: how each listed character appears, and procedural material (no AI model)
+    "character_presence": {"type": "array", "items": obj({
+        "character_id": S, "presence": {"type": "string", "enum": PRESENCE}, "face_visible": {"type": "boolean"}})},
+    "material": {"type": "string", "enum": MATERIAL},
 })
 CLIP_PROMPTS = obj({"clips": {"type": "array", "items": CLIP_PROMPT}})
 

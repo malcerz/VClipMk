@@ -1,0 +1,14 @@
+{
+ "file": "IDA_profile.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Side profile of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots, head turned 90 degrees to the left, in front of a grey concrete wall, medium close-up.",
+ "seed": 4272,
+ "refs": [],
+ "seconds": 7.31,
+ "energy_j": 1444.1,
+ "vram_peak": 16406761472,
+ "ram_peak": 51222904832,
+ "server_rss_peak": 3043909632,
+ "power_mean_w": 198.8,
+ "power_peak_w": 265.6
+}

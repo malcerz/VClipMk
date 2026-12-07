@@ -1,0 +1,14 @@
+{
+ "file": "IDA_location.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Medium shot of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots standing between colourful stalls in a busy indoor flower market, daylight.",
+ "seed": 4292,
+ "refs": [],
+ "seconds": 7.13,
+ "energy_j": 1445.0,
+ "vram_peak": 16406040576,
+ "ram_peak": 50991669248,
+ "server_rss_peak": 3043745792,
+ "power_mean_w": 201.8,
+ "power_peak_w": 272.4
+}

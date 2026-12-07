@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_closeup.png",
+ "generator": "qwen_image_edit_2511",
+ "prompt": "Close-up of the face of the bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1: identical face, hair and clothes), eyes in sharp focus, shallow depth of field, cinematic film still.",
+ "seed": 4253,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png"
+ ],
+ "seconds": 17.23,
+ "energy_j": 3009.8,
+ "vram_peak": 16399110144,
+ "ram_peak": 58719494144,
+ "server_rss_peak": 12113604608,
+ "power_mean_w": 173.1,
+ "power_peak_w": 289.9
+}

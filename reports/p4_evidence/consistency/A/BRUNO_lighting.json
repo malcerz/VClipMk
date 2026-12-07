@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_lighting.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Medium close-up of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes at night, lit only by red and blue neon signs, light rain, wet reflections.",
+ "seed": 4303,
+ "refs": [],
+ "seconds": 7.19,
+ "energy_j": 1447.5,
+ "vram_peak": 16475107328,
+ "ram_peak": 51223977984,
+ "server_rss_peak": 3044511744,
+ "power_mean_w": 203.4,
+ "power_peak_w": 271.5
+}

@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_walking.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Wide shot of a fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes walking along a park path in autumn, mid stride, fallen leaves, overcast light.",
+ "seed": 4323,
+ "refs": [],
+ "seconds": 7.17,
+ "energy_j": 1449.3,
+ "vram_peak": 16372740096,
+ "ram_peak": 51425632256,
+ "server_rss_peak": 3059269632,
+ "power_mean_w": 202.4,
+ "power_peak_w": 271.3
+}

@@ -507,7 +507,13 @@ PROMPT_RULES = (
     "dosłownie. negative_prompt_en: typowe artefakty (extra fingers, deformed face, text, watermark, flicker…). Nie dodawaj "
     "napisów ani tekstu piosenki do obrazu — jeżeli koncepcja przewiduje napisy, dodaje je montaż, a prompt opisuje tylko wolne miejsce w kadrze (np. 'empty wall space for a caption'). description_pl to krótki polski opis klipu dla montażysty. "
     "action_start_en i action_end_en to krótkie angielskie zdania opisujące stan akcji w pierwszej i ostatniej "
-    "klatce klipu (NIE czas ani numer klatki)."
+    "klatce klipu (NIE czas ani numer klatki). camera_movement musi zgadzać się z ruchem kamery opisanym w video_prompt_en "
+    "(np. 'static' = kamera nieruchoma, bez dolly/pan/zoom w opisie). character_presence: dla każdej postaci z character_ids "
+    "podaj, jak jest widoczna — physical (osoba w kadrze), shadow (tylko cień), reflection (odbicie), photo (fotografia), "
+    "drawing (rysunek/obraz), silhouette (sylwetka bez rysów) — oraz face_visible (czy twarz jest widoczna; false przy widoku "
+    "od tyłu, cieniu, sylwetce). Postać obecna tylko jako cień/odbicie/zdjęcie/rysunek nadal jest w character_ids. "
+    "material: 'generated' dla zwykłego kadru; black_screen / solid_color / title_card tylko dla czarnego ekranu, jednolitego "
+    "koloru lub prostej planszy — takie klipy powstają proceduralnie, bez modelu AI, i nie mają postaci."
 )
 
 

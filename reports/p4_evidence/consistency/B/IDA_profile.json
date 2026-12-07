@@ -1,0 +1,16 @@
+{
+ "file": "IDA_profile.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "Side profile of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1: identical face, hair and clothes), head turned 90 degrees to the left, in front of a grey concrete wall, medium close-up.",
+ "seed": 4272,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 4.77,
+ "energy_j": 1081.6,
+ "vram_peak": 16416583680,
+ "ram_peak": 50478100480,
+ "server_rss_peak": 3143688192,
+ "power_mean_w": 215.6,
+ "power_peak_w": 273.6
+}

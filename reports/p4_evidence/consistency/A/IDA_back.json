@@ -1,0 +1,14 @@
+{
+ "file": "IDA_back.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "A fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots seen from behind, walking away from the camera down a long dim corridor, the face not visible.",
+ "seed": 4282,
+ "refs": [],
+ "seconds": 7.15,
+ "energy_j": 1429.0,
+ "vram_peak": 16708292608,
+ "ram_peak": 51013980160,
+ "server_rss_peak": 3043909632,
+ "power_mean_w": 193.5,
+ "power_peak_w": 271.2
+}

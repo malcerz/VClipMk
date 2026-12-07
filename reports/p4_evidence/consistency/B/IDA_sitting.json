@@ -1,0 +1,17 @@
+{
+ "file": "IDA_sitting.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "The woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1 and image 2: identical face, hair and clothes) sitting at a small café table by the window holding a cup of tea, medium shot, warm interior light.",
+ "seed": 4312,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png",
+  "reports\\p4_evidence\\consistency\\references\\IDA_full.png"
+ ],
+ "seconds": 7.15,
+ "energy_j": 1716.5,
+ "vram_peak": 16474255360,
+ "ram_peak": 50917228544,
+ "server_rss_peak": 3133808640,
+ "power_mean_w": 232.4,
+ "power_peak_w": 276.2
+}

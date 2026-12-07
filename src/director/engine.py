@@ -155,7 +155,11 @@ class Director:
         if stage == "montage":
             keys = ("fps", "clip_seconds", "max_clips", "max_reuse_ratio", "target_shot_seconds", "min_shot_seconds",
                     "max_shot_seconds", "excerpt_seconds", "excerpt_start")
-            return fingerprint([fp("story"), self.ctx["inputs_fingerprint"], {k: b.get(k) for k in keys}])
+            deps = {k: b.get(k) for k in keys}
+            # 0.4.0 keys count only when changed from neutral, so montages of 0.3.0 stay valid
+            deps.update({k: b.get(k) for k, neutral in (("edit_intensity", "auto"), ("fill_clip_budget", False))
+                         if b.get(k) not in (None, neutral)})
+            return fingerprint([fp("story"), self.ctx["inputs_fingerprint"], deps])
         if stage == "shot_plan":
             return fingerprint([fp("montage"), fp("bible")])
         if stage == "prompts":
@@ -204,8 +208,31 @@ class Director:
             self.state["keep_awake_active"] = active
             return self._run(until, from_stage)
 
+    # ----------------------------------------------------------- accepted scenario (0.4.0)
+    def accept_scenario(self, version=None, value=True):
+        """Mark the current scenario (and its export) as accepted: later runs never
+        overwrite its stages; a new scenario needs an explicit ``unaccept``."""
+        if value:
+            self.state["accepted"] = {"at": now(), "version": version or (self.state.get("exports") or [{}])[-1].get("version"),
+                                      "stages": {k: (v or {}).get("output_fp") for k, v in self.state["stages"].items()}}
+        else:
+            self.state.pop("accepted", None)
+        self.save()
+
+    @property
+    def accepted(self):
+        return self.state.get("accepted")
+
+    def _guard_accepted(self):
+        if self.accepted:
+            raise PermissionError(f"Scenariusz jest zaakceptowany ({self.accepted.get('version')}) — edycja zablokowana. "
+                                  "Cofnij akceptację, aby go zmienić.")
+
     def _run(self, until=None, from_stage=None):
         self.load_context()
+        if self.accepted:
+            raise PermissionError(f"Scenariusz jest zaakceptowany ({self.accepted.get('version')}) — nie zostanie nadpisany. "
+                                  "Cofnij akceptację, aby wygenerować nową wersję.")
         start = from_stage or self.first_pending()
         if start is None:
             return self.status()
@@ -332,6 +359,9 @@ class Director:
         t_range = self.time_range()
         timed, notes = scene_times(scenes, self.ctx, t_range)
         sf = P.scene_frames(timed, fps, t_range)
+        # 0.4.0: scene pace from several cues (not BPM alone), calm-song profile, user intensity
+        from src.director import pacing
+        song = pacing.apply(sf, self.ctx, fps, b.get("edit_intensity") or "auto")
         shots, info = P.plan_shots(self.ctx, sf, fps, float(b["clip_seconds"]), user=b, t_range=t_range)
         clips, cinfo, conflicts = P.allocate_clips(sf, shots, fps, b)
         f0, f1 = round(t_range[0] * fps), round(t_range[1] * fps)
@@ -346,8 +376,10 @@ class Director:
             s["timecode_out"] = timecode(s["end_frame"], fps)
             s["lines"] = [l["id"] for l in self.ctx["lines"] if l["start"] is not None and s["start"] - 1e-6 <= l["start"] < s["end"]]
         return {"fps": fps, "range_seconds": list(t_range), "range_frames": [f0, f1],
-                "scenes": [{k: sc[k] for k in ("id", "start", "end", "start_frame", "end_frame", "pace", "cut_density",
-                                                "reuse_clips_from_scene", "timing_source")} for sc in sf],
+                "scenes": [{k: sc.get(k) for k in ("id", "start", "end", "start_frame", "end_frame", "pace", "pace_llm",
+                                                    "pace_reasons_pl", "cut_density", "reuse_clips_from_scene", "timing_source")}
+                           for sc in sf],
+                "song_profile": song, "planner_version": "0.4.0",
                 "shots": shots, "clips": clips, "planner": info, "allocation": cinfo, "conflicts": conflicts,
                 "timeline_errors": errs, "estimate": est, "budget_warnings": warns, "notes": notes + info.get("notes", []),
                 "statistics": P.cut_statistics(shots, fps)}
@@ -523,6 +555,7 @@ class Director:
         return {"scenes": scenes, "clips": clips}
 
     def edit_bible_item(self, group, item):
+        self._guard_accepted()
         """Replace one character / location / prop (user edit). Only its dependents are marked."""
         r = self.out("bible")
         items = r["data"][group]
@@ -540,6 +573,7 @@ class Director:
         return dep
 
     def regenerate_bible_item(self, group, item_id, instruction=None):
+        self._guard_accepted()
         if self.is_locked(group, item_id):
             raise PermissionError(f"{item_id} jest zablokowany.")
         self.load_context() if self.ctx is None else None
@@ -549,6 +583,7 @@ class Director:
         return self.edit_bible_item(group, item)
 
     def edit_scene(self, scene):
+        self._guard_accepted()
         r = self.out("story")
         for i, s in enumerate(r["data"]["scenes"]):
             if s["id"] == scene["id"]:
@@ -562,6 +597,7 @@ class Director:
         return dep
 
     def regenerate_scene(self, scene_id, instruction=None):
+        self._guard_accepted()
         if self.is_locked("scenes", scene_id):
             raise PermissionError(f"{scene_id} jest zablokowana.")
         self.load_context() if self.ctx is None else None
@@ -571,6 +607,7 @@ class Director:
         return self.edit_scene(s)
 
     def edit_clip_prompt(self, clip_id, prompt):
+        self._guard_accepted()
         r = self.out("prompts")
         r["clips"][clip_id] = prompt
         self._write("prompts", r)
@@ -579,6 +616,7 @@ class Director:
         self.save()
 
     def regenerate_clip(self, clip_id, instruction=None):
+        self._guard_accepted()
         if self.is_locked("clips", clip_id):
             raise PermissionError(f"{clip_id} jest zablokowany.")
         self.load_context() if self.ctx is None else None
@@ -606,6 +644,7 @@ class Director:
         return {"errors": e, "warnings": w}
 
     def regenerate_concept(self, idx):
+        self._guard_accepted()
         if idx in self._locked("concepts"):
             raise PermissionError(f"Koncepcja {idx + 1} jest zablokowana.")
         self.load_context() if self.ctx is None else None
@@ -620,6 +659,7 @@ class Director:
         return r
 
     def edit_concept(self, idx, concept):
+        self._guard_accepted()
         r = self.out("concepts")
         concept["id"] = f"C{idx + 1}"
         r["concepts"][idx] = concept
@@ -628,6 +668,7 @@ class Director:
         self.save()
 
     def choose_concept(self, idx):
+        self._guard_accepted()
         self.settings["chosen_concept"] = idx
         self.save()
 
@@ -650,6 +691,7 @@ class Director:
 
     # ----------------------------------------------------------- storyboard edits
     def move_cut(self, shot_id, new_start_frame):
+        self._guard_accepted()
         """Move the cut at the start of ``shot_id`` (between it and the previous shot)."""
         m = self.out("montage")
         sh = m["shots"]
@@ -686,6 +728,7 @@ class Director:
         return a, b
 
     def reassign_clip(self, shot_id, clip_id):
+        self._guard_accepted()
         m = self.out("montage")
         s = next(x for x in m["shots"] if x["id"] == shot_id)
         if self.is_locked("shots", shot_id):

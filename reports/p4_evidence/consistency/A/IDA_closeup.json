@@ -1,0 +1,14 @@
+{
+ "file": "IDA_closeup.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Close-up of the face of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots, eyes in sharp focus, shallow depth of field, cinematic film still.",
+ "seed": 4252,
+ "refs": [],
+ "seconds": 13.18,
+ "energy_j": 1595.4,
+ "vram_peak": 16822587392,
+ "ram_peak": 50462871552,
+ "server_rss_peak": 3057397760,
+ "power_mean_w": 119.5,
+ "power_peak_w": 267.2
+}

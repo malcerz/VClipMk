@@ -27,3 +27,10 @@ reports/P1_1_GENERATION.json
 reports/p1_1_evidence/
 logs/
 datasets/
+
+# P4: ComfyUI checkout, generated images (only boards, JSON and CC BY GUI screenshots are versioned)
+engines/
+reports/p4_evidence/private/
+reports/p4_evidence/**/*.png
+!reports/p4_evidence/gui/*.png
+reports/p4_evidence/**/images/

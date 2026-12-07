@@ -1,0 +1,17 @@
+{
+ "file": "BRUNO_sitting.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "The bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1 and image 2: identical face, hair and clothes) sitting at a small café table by the window holding a cup of tea, medium shot, warm interior light.",
+ "seed": 4313,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_master.png",
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_full.png"
+ ],
+ "seconds": 7.08,
+ "energy_j": 1726.3,
+ "vram_peak": 16531861504,
+ "ram_peak": 50620968960,
+ "server_rss_peak": 3160780800,
+ "power_mean_w": 241.2,
+ "power_peak_w": 275.9
+}

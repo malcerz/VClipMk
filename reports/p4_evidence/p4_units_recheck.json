@@ -1,0 +1,446 @@
+{
+ "pass": 88,
+ "total": 88,
+ "results": [
+  {
+   "name": "work_size 1280x720 → 1328x752 wielokrotność 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "work_size 1280x720 ≈1 MP",
+   "ok": true,
+   "detail": "998656"
+  },
+  {
+   "name": "work_size 1280x720 zachowuje proporcje (błąd 0.0066)",
+   "ok": true,
+   "detail": "0.0066"
+  },
+  {
+   "name": "work_size 1280x704 → 1344x736 wielokrotność 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "work_size 1280x704 ≈1 MP",
+   "ok": true,
+   "detail": "989184"
+  },
+  {
+   "name": "work_size 1280x704 zachowuje proporcje (błąd 0.0043)",
+   "ok": true,
+   "detail": "0.0043"
+  },
+  {
+   "name": "work_size 1024x576 → 1328x752 wielokrotność 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "work_size 1024x576 ≈1 MP",
+   "ok": true,
+   "detail": "998656"
+  },
+  {
+   "name": "work_size 1024x576 zachowuje proporcje (błąd 0.0066)",
+   "ok": true,
+   "detail": "0.0066"
+  },
+  {
+   "name": "work_size 1920x1080 → 1328x752 wielokrotność 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "work_size 1920x1080 ≈1 MP",
+   "ok": true,
+   "detail": "998656"
+  },
+  {
+   "name": "work_size 1920x1080 zachowuje proporcje (błąd 0.0066)",
+   "ok": true,
+   "detail": "0.0066"
+  },
+  {
+   "name": "work_size 720x1280 → 752x1328 wielokrotność 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "work_size 720x1280 ≈1 MP",
+   "ok": true,
+   "detail": "998656"
+  },
+  {
+   "name": "work_size 720x1280 zachowuje proporcje (błąd 0.0067)",
+   "ok": true,
+   "detail": "0.0067"
+  },
+  {
+   "name": "cover_crop: rozmiar docelowy",
+   "ok": true,
+   "detail": "(640, 360)"
+  },
+  {
+   "name": "cover_crop: bez rozciągania (granica połówek w środku)",
+   "ok": true,
+   "detail": "((255, 0, 0), (0, 0, 255))"
+  },
+  {
+   "name": "cover_crop: kwadrat → 1280×720 (kadrowanie, nie rozciąganie)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pierwsza wersja wybrana automatycznie",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "kolejna wersja nie zastępuje wybranej",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "niewybrana wersja w alternatives/",
+   "ok": true,
+   "detail": "assets/alternatives/char_c1_master/c1_master_v002.png"
+  },
+  {
+   "name": "wersja dla generatora wideo 1280×720 obok oryginału",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zmiana referencji → zależny obraz nieaktualny",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zaakceptowany zależny obraz nie jest nadpisywany (tylko znacznik)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "niezależne sloty bez zmian",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "żaden plik nie został usunięty (4 oryginały + 2 wersje wideo)",
+   "ok": true,
+   "detail": "6"
+  },
+  {
+   "name": "verify(): ścieżki i SHA-256 zgodne",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "zablokowany slot odrzuca zmianę wyboru",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "blokada ⇒ akceptacja",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "stan trwały w image_assets.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "import własnego obrazu (PNG, metadane import)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rekord obrazu zawiera wymagane pola",
+   "ok": true,
+   "detail": "set()"
+  },
+  {
+   "name": "nieużywane elementy bez referencji",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "użycie postaci rozróżnia cień od obecności",
+   "ok": true,
+   "detail": "[{'clip': 'CL2', 'character_id': 'CHAR_B', 'presence': 'physical', 'face_visible': True}, {'clip': 'CL4', 'character_id': 'CHAR_B', 'presence': 'shadow', 'face_visible': False}]"
+  },
+  {
+   "name": "postać widoczna wyłącznie jako cień nie dostaje referencji",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "CL4 (cień) bez referencji twarzy",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "czarny ekran → proceduralnie, bez modelu AI",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jedna klatka startowa na unikalny CLIP_ID",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "referencja nadrzędna postaci najpierw (etap 0), widoki z niej (etap 1)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "widoki pochodne generuje model z referencjami",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zbliżenie używa portretu frontalnego",
+   "ok": true,
+   "detail": "['char:CHAR_A:master', 'loc:LOC_1:master', 'prop:PROP_1:master']"
+  },
+  {
+   "name": "plan szeroki używa pełnej sylwetki",
+   "ok": true,
+   "detail": "['char:CHAR_A:full_body', 'char:CHAR_B:full_body', 'loc:LOC_1:master']"
+  },
+  {
+   "name": "widok z tyłu (twarz niewidoczna) → sylwetka, nie portret",
+   "ok": true,
+   "detail": "['char:CHAR_A:full_body']"
+  },
+  {
+   "name": "ujęcie bez postaci → tekst→obraz",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "limit referencji na obraz",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rozmiar roboczy ≈1 MP, wideo 1280×720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "prompt klatki opisuje role obrazów referencyjnych",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "kolejność: zależności przed zależnymi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "klatka końcowa opcjonalna, z klatki startowej",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "profil high: dodatkowe widoki (profil, ubiór, drugi kąt lokalizacji)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CC BY v001: klatka dla każdego unikalnego klipu (5)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CC BY: referencje tylko dla użytych elementów",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jednolity kolor → proceduralny",
+   "ok": true,
+   "detail": "('solid_color', {'color': '#B00000', 'note_pl': 'materiał proceduralny — bez modelu AI (P4 renderuje go bezpośrednio)'})"
+  },
+  {
+   "name": "odbicie rozpoznane jako odbicie, nie obecność",
+   "ok": true,
+   "detail": "[{'character_id': 'CHAR_A', 'presence': 'reflection', 'face_visible': False}]"
+  },
+  {
+   "name": "ruch kamery niezgodny z promptem wideo → błąd",
+   "ok": true,
+   "detail": "[\"Z.camera_movement: 'static', a video_prompt_en opisuje ruch kamery (dolly_in) — ustaw camera_movement zgodnie z opisem albo usuń ruch kamery z promptu\"]"
+  },
+  {
+   "name": "zgodny ruch kamery (dolly_in ~ 'dolly in') → bez błędu",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "postać opisana w prompcie bez character_ids → wykryta",
+   "ok": true,
+   "detail": "['CHAR_N']"
+  },
+  {
+   "name": "krótka wspólna fraza stylu nie oznacza postaci",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "postać już w character_ids nie jest dublowana",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "napis żądany w kadrze wykryty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "apostrof dzierżawczy to nie napis",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "plan: postać opisana w prompcie dostaje referencję (edycja, nie tekst→obraz)",
+   "ok": true,
+   "detail": "('flux2_klein_4b_fp8', ['char:CHAR_A:three_quarter', 'loc:LOC_1:master'])"
+  },
+  {
+   "name": "Z-Image: oficjalny układ węzłów",
+   "ok": true,
+   "detail": "{'KSampler', 'EmptySD3LatentImage', 'CLIPLoader', 'VAELoader', 'ConditioningZeroOut', 'ModelSamplingAuraFlow', 'CLIPTextEncode', 'VAEDecode', 'SaveImage', 'UNETLoader'}"
+  },
+  {
+   "name": "Klein: 2 referencje → ReferenceLatent dla warunku pozytywnego i negatywnego",
+   "ok": true,
+   "detail": "4"
+  },
+  {
+   "name": "Klein: obraz referencyjny skalowany (bez rozciągania) przed VAEEncode",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hash szablonu niezależny od promptu, seeda, rozmiaru i plików",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hash grafu zależny od promptu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hash szablonu różny dla innej liczby referencji / modelu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "adapt: uzupełnia brakujące wymagane wejścia i usuwa nieznane",
+   "ok": true,
+   "detail": "({'image': ['20', 0], 'upscale_method': 'lanczos', 'megapixels': 1.0, 'extra_required': 3}, ['ImageScaleToTotalPixels.extra_required=3 (domyślne)', 'ImageScaleToTotalPixels.extra_required=3 (domyślne)'])"
+  },
+  {
+   "name": "rejestr zimage_turbo_bf16: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rejestr zimage_turbo_int8: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rejestr zimage_turbo_nvfp4: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rejestr flux2_klein_4b: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rejestr flux2_klein_4b_fp8: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rejestr qwen_image_edit_2511: pliki w FILES",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "kolejka: wszystkie brakujące",
+   "ok": true,
+   "detail": "(14, 14)"
+  },
+  {
+   "name": "czarny ekran wygenerowany proceduralnie (bez ComfyUI)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tryb ręczny: widok pochodny czeka na referencję nadrzędną",
+   "ok": true,
+   "detail": "brak referencji char:CHAR_A:master"
+  },
+  {
+   "name": "tryb ręczny: niezaakceptowana referencja blokuje",
+   "ok": true,
+   "detail": "czeka na akceptację referencji char:CHAR_A:master"
+  },
+  {
+   "name": "referencja zablokowana = zaakceptowana → można generować",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zablokowany obraz pomijany przy automatycznym generowaniu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "blokada chroni nawet przy wymuszeniu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "generowanie zaznaczonych dodaje brakujące zależności",
+   "ok": true,
+   "detail": "['loc:LOC_1:master', 'prop:PROP_1:master', 'clip:CL1:start']"
+  },
+  {
+   "name": "nowa wersja scenariusza: zmieniony prompt → obraz nieaktualny",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nowa wersja scenariusza: niezmieniony klip bez zmian",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nowa wersja scenariusza: zablokowany tylko oznaczony",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nieaktualny obraz trafia do kolejki",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "seed deterministyczny i różny dla kolejnych prób",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

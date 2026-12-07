@@ -20,7 +20,9 @@ RANGES_PL = {"test": "do 10 klipów, fragment 20–30 s", "economy": "20–30 kl
              "high": "60–80 klipów", "custom": "dowolnie"}
 DEFAULTS = {"fps": 24, "aspect": "16:9", "custom_aspect": None, "width": 1280, "height": 720,
             "est_clip_minutes": 6.0, "est_reference_image_minutes": 1.0, "total_budget_hours": 8.0,
-            "excerpt_start": None, "min_shot_seconds": None, "max_shot_seconds": None}
+            "excerpt_start": None, "min_shot_seconds": None, "max_shot_seconds": None,
+            # 0.4.0: editing intensity independent of the music; max_clips is a limit unless fill_clip_budget
+            "edit_intensity": "auto", "fill_clip_budget": False}
 
 
 def make(profile="standard", **overrides):

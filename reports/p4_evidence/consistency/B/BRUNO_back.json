@@ -1,0 +1,16 @@
+{
+ "file": "BRUNO_back.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "The bald man with a thick grey beard, round glasses and a red scarf (the same person as in image 1: identical face, hair and clothes) seen from behind, walking away from the camera down a long dim corridor, the face not visible.",
+ "seed": 4283,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\BRUNO_full.png"
+ ],
+ "seconds": 4.74,
+ "energy_j": 1084.1,
+ "vram_peak": 16566464512,
+ "ram_peak": 50447220736,
+ "server_rss_peak": 3107434496,
+ "power_mean_w": 211.0,
+ "power_peak_w": 276.8
+}

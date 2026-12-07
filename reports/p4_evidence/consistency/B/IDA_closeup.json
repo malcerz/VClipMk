@@ -1,0 +1,16 @@
+{
+ "file": "IDA_closeup.png",
+ "generator": "flux2_klein_4b",
+ "prompt": "Close-up of the face of the woman with a short copper-red bob and a mustard-yellow raincoat (the same person as in image 1: identical face, hair and clothes), eyes in sharp focus, shallow depth of field, cinematic film still.",
+ "seed": 4252,
+ "refs": [
+  "reports\\p4_evidence\\consistency\\references\\IDA_master.png"
+ ],
+ "seconds": 4.66,
+ "energy_j": 1057.0,
+ "vram_peak": 16453414912,
+ "ram_peak": 50704117760,
+ "server_rss_peak": 3115180032,
+ "power_mean_w": 212.4,
+ "power_peak_w": 270.9
+}

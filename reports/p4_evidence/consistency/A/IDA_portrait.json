@@ -1,0 +1,14 @@
+{
+ "file": "IDA_portrait.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "Head-and-shoulders portrait of a fictional woman in her early thirties with a short copper-red bob haircut with a straight fringe, light freckles across the nose, green eyes, a small silver hoop earring in the left ear, wearing a mustard-yellow raincoat over a black turtleneck, dark grey trousers and black ankle boots, looking into the camera, soft window light, plain light grey wall behind.",
+ "seed": 4242,
+ "refs": [],
+ "seconds": 13.48,
+ "energy_j": 1639.1,
+ "vram_peak": 16464039936,
+ "ram_peak": 50589659136,
+ "server_rss_peak": 3043803136,
+ "power_mean_w": 121.6,
+ "power_peak_w": 267.0
+}

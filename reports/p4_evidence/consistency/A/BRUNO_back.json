@@ -1,0 +1,14 @@
+{
+ "file": "BRUNO_back.png",
+ "generator": "zimage_turbo_bf16",
+ "prompt": "A fictional man in his mid fifties, bald head, thick short grey beard, round tortoiseshell glasses, bushy eyebrows, wearing a navy blue double-breasted pea coat, a red knitted scarf, brown corduroy trousers and brown leather shoes seen from behind, walking away from the camera down a long dim corridor, the face not visible.",
+ "seed": 4283,
+ "refs": [],
+ "seconds": 7.25,
+ "energy_j": 1453.7,
+ "vram_peak": 16609587200,
+ "ram_peak": 51138170880,
+ "server_rss_peak": 3044253696,
+ "power_mean_w": 199.1,
+ "power_peak_w": 270.3
+}
