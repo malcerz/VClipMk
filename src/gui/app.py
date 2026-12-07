@@ -229,6 +229,7 @@ class MainWindow(QMainWindow):
         self.make_lyrics()
         self.make_director()
         self.make_images()
+        self.make_video()
         self.make_dsp()
         self.make_models()
         self.make_bench()
@@ -445,13 +446,22 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(lambda i: self.images_tab.refresh()
                                          if self.tabs.widget(i) is self.images_tab and self.current else None)
 
+    def make_video(self):
+        from src.gui.video_tab import VideoTab
+        self.video_tab = VideoTab(self)
+        self.tabs.addTab(self.video_tab, 'Wideo')
+        self.tabs.currentChanged.connect(lambda i: self.video_tab.refresh()
+                                         if self.tabs.widget(i) is self.video_tab and self.current else None)
+
     def closeEvent(self, e):
-        # image generation runs in a separate process with its own ComfyUI server:
-        # cancel it so the server is stopped and VRAM released before exit
-        try:
-            self.images_tab.shutdown()
-        except Exception as exc:  # noqa: BLE001
-            print(f'Obrazy: zamykanie: {exc}', file=sys.stderr)
+        # image & video generation run in separate processes with their own ComfyUI server:
+        # cancel them so the server is stopped and VRAM released before exit
+        for name, attr in (('Obrazy', 'images_tab'), ('Wideo', 'video_tab')):
+            try:
+                if hasattr(self, attr):
+                    getattr(self, attr).shutdown()
+            except Exception as exc:  # noqa: BLE001
+                print(f'{name}: zamykanie: {exc}', file=sys.stderr)
         super().closeEvent(e)
 
     def make_dsp(self):

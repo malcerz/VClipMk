@@ -4,4 +4,4 @@ from src import paths as _paths
 
 _paths.bootstrap()
 ROOT = _paths.ROOT
-__version__ = '0.4.0'
+__version__ = '0.5.0'

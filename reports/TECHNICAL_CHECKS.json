@@ -45,7 +45,7 @@
       "dsp_frames": 3876,
       "key_estimate": "C major",
       "bpm_alternative": 117.45383522727273,
-      "seconds": 13.632
+      "seconds": 6.044
     },
     {
       "name": "MP3/WAV/FLAC/M4A/OGG decode via FFmpeg",
@@ -93,18 +93,18 @@
     {
       "name": "GUI smoke (offscreen widget construction)",
       "status": "PASS",
-      "tabs": 10
+      "tabs": 11
     },
     {
       "name": "analysis cancel + responsive event loop",
       "status": "PASS",
-      "ui_timer_ticks": 9,
+      "ui_timer_ticks": 10,
       "message": "Analiza anulowana przez użytkownika."
     },
     {
       "name": "Beat This! final0 pretrained synthetic BPM fixtures",
       "status": "PASS",
-      "model_load_seconds": 0.41,
+      "model_load_seconds": 0.465,
       "fixtures": [
         {
           "target_bpm": 80,
@@ -112,7 +112,7 @@
           "beat_count": 40,
           "downbeat_count": 40,
           "median_abs_beat_error_seconds": 0.004999999999999893,
-          "inference_seconds": 0.662
+          "inference_seconds": 0.8
         },
         {
           "target_bpm": 120,
@@ -120,7 +120,7 @@
           "beat_count": 60,
           "downbeat_count": 60,
           "median_abs_beat_error_seconds": 0.0,
-          "inference_seconds": 0.114
+          "inference_seconds": 0.056
         },
         {
           "target_bpm": 160,
@@ -128,7 +128,7 @@
           "beat_count": 76,
           "downbeat_count": 58,
           "median_abs_beat_error_seconds": 0.005000000000000782,
-          "inference_seconds": 0.111
+          "inference_seconds": 0.076
         }
       ],
       "peak_vram_bytes": 208195072

@@ -1,0 +1,125 @@
+[
+ {
+  "label": "p5_acestep_and_a2v",
+  "seconds": 1200.8,
+  "events": 3498,
+  "overflows": 0,
+  "classes": {
+   "unclassified": 172,
+   "noise": 3326
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_bench_ab",
+  "seconds": 1084.5,
+  "events": 3562,
+  "overflows": 0,
+  "classes": {
+   "noise": 3388,
+   "unclassified": 174
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_bench_ab_full",
+  "seconds": 3255.6,
+  "events": 15536,
+  "overflows": 0,
+  "classes": {
+   "noise": 15138,
+   "unclassified": 349,
+   "suspect": 49
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_bench_modes_attn_offload",
+  "seconds": 1863.4,
+  "events": 9644,
+  "overflows": 0,
+  "classes": {
+   "noise": 9463,
+   "unclassified": 181
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_download_ab",
+  "seconds": 1058.2,
+  "events": 4967,
+  "overflows": 0,
+  "classes": {
+   "noise": 4364,
+   "unclassified": 603
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_download_c",
+  "seconds": 423.2,
+  "events": 3523,
+  "overflows": 0,
+  "classes": {
+   "noise": 3360,
+   "unclassified": 163
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_gui_video",
+  "seconds": 35.0,
+  "events": 224,
+  "overflows": 0,
+  "classes": {
+   "noise": 178,
+   "unclassified": 35,
+   "suspect": 11
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_gui_video_ai",
+  "seconds": 75.9,
+  "events": 573,
+  "overflows": 0,
+  "classes": {
+   "unclassified": 54,
+   "noise": 515,
+   "suspect": 4
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_motion_quality",
+  "seconds": 2106.9,
+  "events": 8191,
+  "overflows": 0,
+  "classes": {
+   "noise": 7898,
+   "unclassified": 293
+  },
+  "exit_code": 0,
+  "guard_lines": 0
+ },
+ {
+  "label": "p5_regressions_all",
+  "seconds": 231.2,
+  "events": 1025,
+  "overflows": 0,
+  "classes": {
+   "unclassified": 65,
+   "noise": 960
+  },
+  "exit_code": 1,
+  "guard_lines": 0
+ }
+]

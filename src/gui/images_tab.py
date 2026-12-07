@@ -703,6 +703,9 @@ class ImagesTab(QWidget):
         if self.running():
             QMessageBox.information(self, "Kolejka", "Generowanie już trwa — poczekaj, wstrzymaj albo anuluj.")
             return
+        if hasattr(self.main, "video_tab") and self.main.video_tab.running():
+            QMessageBox.warning(self, "Wyłączność GPU", "Trwa generowanie wideo (P5). Obrazy i wideo nie mogą pracować jednocześnie na GPU.")
+            return
         pdir = self.project_dir()
         if not pdir or not self.exp:
             return

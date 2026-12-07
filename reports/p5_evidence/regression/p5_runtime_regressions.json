@@ -1,0 +1,60 @@
+{
+ "at": "2026-12-07 13:05:41",
+ "vram_chain": {
+  "base_vram_gib": 0.74,
+  "stages": {
+   "qwen_loaded": {
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "vram_gib": 7.06
+   },
+   "image_after_qwen": {
+    "unloaded_qwen": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "overlap_samples": 0,
+    "output_ok": true,
+    "vram_peak_gib": 12.21,
+    "vram_after_gib": 0.73
+   },
+   "video_after_image": {
+    "overlap_samples": 0,
+    "output_ok": true,
+    "vram_during_gib": 13.48,
+    "vram_after_gib": 0.72,
+    "free_s": 0.001
+   }
+  },
+  "pass": true
+ },
+ "cancel_stages": {
+  "cancel_denoising": {
+   "pass": true,
+   "triggered": true,
+   "stop_seconds": 0.02
+  },
+  "cancel_vae_decode": {
+   "pass": true,
+   "triggered": true,
+   "stop_seconds": 0.02
+  },
+  "pass": true
+ },
+ "queue_resume": {
+  "cancel_exit_code": 2,
+  "resume_exit_code": 0,
+  "clip2_versions": [
+   1,
+   2,
+   2
+  ],
+  "clip3_versions": [
+   0,
+   0,
+   1
+  ],
+  "pass": true
+ },
+ "all_pass": true
+}

@@ -34,3 +34,14 @@ reports/p4_evidence/private/
 reports/p4_evidence/**/*.png
 !reports/p4_evidence/gui/*.png
 reports/p4_evidence/**/images/
+
+# P5: generated videos and private ACE-Step evidence (only boards, JSON and CC BY GUI screenshots are versioned)
+*.mp4
+*.webm
+*.mov
+reports/p5_evidence/private/
+reports/p5_evidence/monitor/
+reports/p5_evidence/**/videos/
+reports/p5_evidence/**/refs/
+reports/p5_evidence/**/*.png
+!reports/p5_evidence/gui/*.png

@@ -197,9 +197,30 @@ class ComfyClient:
                       headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         return f"{r['subfolder']}/{r['name']}" if r.get("subfolder") else r["name"]
 
+    def upload_audio(self, path, name=None, overwrite=True, subfolder="vclipmk"):
+        """Upload an audio file into ComfyUI input directory (for LoadAudio)."""
+        name = name or os.path.basename(path)
+        with open(path, "rb") as f:
+            content = f.read()
+        ext = os.path.splitext(name)[1].lower()
+        ctype = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".flac": "audio/flac", ".ogg": "audio/ogg"}.get(ext, "application/octet-stream")
+        boundary = uuid.uuid4().hex
+        parts = []
+        for k, v in (("overwrite", "true" if overwrite else "false"), ("subfolder", subfolder), ("type", "input")):
+            parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\n"
+                     f"Content-Type: {ctype}\r\n\r\n".encode() + content + b"\r\n")
+        parts.append(f"--{boundary}--\r\n".encode())
+        r = self._req("POST", "/upload/image", data=b"".join(parts),
+                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        return f"{r['subfolder']}/{r['name']}" if r.get("subfolder") else r["name"]
+
     def image_bytes(self, filename, subfolder="", type_="output"):
         q = urllib.parse.urlencode({"filename": filename, "subfolder": subfolder, "type": type_})
-        return self.get(f"/view?{q}", raw=True, timeout=120)
+        return self.get(f"/view?{q}", raw=True, timeout=180)
+
+    def file_bytes(self, filename, subfolder="", type_="output"):
+        return self.image_bytes(filename, subfolder=subfolder, type_=type_)
 
     # ----------------------------------------------------------- WebSocket + run
     def ws(self):
@@ -269,6 +290,10 @@ class ComfyClient:
                     on_progress({"node": d.get("node"), "value": d.get("value"), "max": d.get("max"),
                                  "class_type": graph.get(str(d.get("node")), {}).get("class_type")})
             elif t == "execution_success":
+                now = time.perf_counter()
+                if current is not None and node_t is not None:
+                    timings["nodes"][current] = timings["nodes"].get(current, 0) + now - node_t
+                    current = None
                 break
             elif t == "execution_error":
                 raise ComfyError(f"Błąd węzła {d.get('node_type')}: {d.get('exception_message', '').strip()[:500]}", d)
@@ -291,4 +316,24 @@ class ComfyClient:
         for node_id, o in (hist or {}).get("outputs", {}).items():
             for im in o.get("images") or []:
                 out.append({"node": node_id, **im, "bytes": self.image_bytes(im["filename"], im.get("subfolder", ""), im.get("type", "output"))})
+        return out
+
+    def output_videos(self, hist, fetch_bytes=True):
+        """Return saved video descriptors from ComfyUI SaveVideo / PreviewVideo outputs."""
+        out = []
+        for node_id, o in (hist or {}).get("outputs", {}).items():
+            seen = set()
+            for key in ("videos", "gifs", "images"):
+                for item in o.get(key) or []:
+                    fn = item.get("filename") or ""
+                    if not fn.lower().endswith((".mp4", ".webm", ".mov", ".mkv", ".avi")):
+                        continue
+                    sig = (node_id, item.get("subfolder", ""), fn, item.get("type", "output"))
+                    if sig in seen:
+                        continue
+                    seen.add(sig)
+                    rec = {"node": node_id, **item}
+                    if fetch_bytes:
+                        rec["bytes"] = self.file_bytes(fn, item.get("subfolder", ""), item.get("type", "output"))
+                    out.append(rec)
         return out
