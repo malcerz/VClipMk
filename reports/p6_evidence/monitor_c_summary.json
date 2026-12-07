@@ -1,0 +1,74 @@
+{
+  "runs": [
+    {
+      "label": "p6_accuracy",
+      "seconds": 12.9,
+      "events": 118,
+      "overflows": 0,
+      "classes": {
+        "noise": 97,
+        "unclassified": 21
+      },
+      "exit_code": 0,
+      "guard_lines": 0,
+      "suspect_dirs": []
+    },
+    {
+      "label": "p6_acestep_bench",
+      "seconds": 242.7,
+      "events": 1116,
+      "overflows": 0,
+      "classes": {
+        "noise": 1059,
+        "unclassified": 57
+      },
+      "exit_code": 0,
+      "guard_lines": 0,
+      "suspect_dirs": []
+    },
+    {
+      "label": "p6_ffmpeg_probe",
+      "seconds": 4.3,
+      "events": 24,
+      "overflows": 0,
+      "classes": {
+        "noise": 9,
+        "unclassified": 15
+      },
+      "exit_code": 0,
+      "guard_lines": 0,
+      "suspect_dirs": []
+    },
+    {
+      "label": "p6_gui_checks",
+      "seconds": 28.0,
+      "events": 266,
+      "overflows": 0,
+      "classes": {
+        "unclassified": 41,
+        "noise": 217,
+        "suspect": 8
+      },
+      "exit_code": 0,
+      "guard_lines": 0,
+      "suspect_dirs": [
+        "%USERPROFILE%\\AppData\\Local\\NVIDIA"
+      ]
+    },
+    {
+      "label": "p6_p5_cancel_diffvae",
+      "seconds": 229.5,
+      "events": 1175,
+      "overflows": 0,
+      "classes": {
+        "noise": 1012,
+        "unclassified": 163
+      },
+      "exit_code": 0,
+      "guard_lines": 0,
+      "suspect_dirs": []
+    }
+  ],
+  "total_runs": 5,
+  "total_guard_violations": 0
+}

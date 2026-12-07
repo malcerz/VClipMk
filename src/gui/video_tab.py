@@ -589,6 +589,17 @@ class VideoTab(QWidget):
         if keep and self._selected_clip in cids:
             self.ctable.selectRow(cids.index(self._selected_clip))
 
+    def select_clip(self, clip_id):
+        """Programmatically jump to the Klipy sub-tab and highlight ``clip_id`` (used from P6 Montaż)."""
+        self.sub.setCurrentIndex(1)
+        for r in range(self.ctable.rowCount()):
+            it = self.ctable.item(r, 2)
+            if it and it.text() == clip_id:
+                self.ctable.selectRow(r)
+                self._clip_selected()
+                return True
+        return False
+
     def _clip_selected(self):
         r = self.ctable.currentRow()
         if r < 0 or not self.store:

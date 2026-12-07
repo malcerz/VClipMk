@@ -1,0 +1,588 @@
+{
+  "project_id": "acestep_postpunk_95eb493b_p4economy",
+  "audio_duration_s": 84.0,
+  "audio_codec": "flac",
+  "audio_sample_rate": 48000,
+  "final_export_blocked_without_acceptance": true,
+  "unaccepted_clips_count": 19,
+  "excerpt_30s": {
+    "status": "completed",
+    "render_seconds": 1.674,
+    "average_fps": 430.11,
+    "output_size_mb": 20.13,
+    "sync_verification": {
+      "pass": true,
+      "video_frames": 720,
+      "video_fps": "24/1",
+      "video_duration_s": 30.0,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "audio_duration_s": 30.0,
+      "reference_audio_duration_s": 30.0,
+      "video_start_time_s": 0.0,
+      "audio_start_time_s": 0.0,
+      "encoder_delay_ms": 0.0,
+      "video_minus_audio_s": 0.0,
+      "video_minus_ref_s": 0.0,
+      "audio_minus_ref_s": 0.0,
+      "one_frame_tolerance_s": 0.041667,
+      "audio_not_truncated": true,
+      "duration_within_one_frame": true
+    }
+  },
+  "variants": {
+    "STANDARD": {
+      "file": "ACE_STEP_P6_STANDARD.mp4",
+      "mode": "script",
+      "intensity": 0.5,
+      "status": "completed",
+      "draft_export": true,
+      "shots": 24,
+      "unique_clips_used": 19,
+      "statistics": {
+        "shots": 24,
+        "cuts": 23,
+        "cut_kinds": {
+          "accent_or_boundary": 11,
+          "downbeat": 9,
+          "beat": 2,
+          "lyric_line": 1
+        },
+        "musical_cut_ratio": 0.957,
+        "shot_seconds": {
+          "min": 3.042,
+          "max": 4.417,
+          "mean": 3.5,
+          "median": 3.375
+        },
+        "sub_second_shots": 0
+      },
+      "conflicts": [],
+      "timeline_errors": [],
+      "subtitles_count": 1,
+      "render_seconds": 3.977,
+      "prep_seconds": 0.005,
+      "average_fps": 506.91,
+      "output_size_mb": 47.76,
+      "sync_verification": {
+        "pass": true,
+        "video_frames": 2016,
+        "video_fps": "24/1",
+        "video_duration_s": 84.0,
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_duration_s": 84.0,
+        "reference_audio_duration_s": 84.0,
+        "video_start_time_s": 0.0,
+        "audio_start_time_s": 0.0,
+        "encoder_delay_ms": 0.0,
+        "video_minus_audio_s": 0.0,
+        "video_minus_ref_s": 0.0,
+        "audio_minus_ref_s": 0.0,
+        "one_frame_tolerance_s": 0.041667,
+        "audio_not_truncated": true,
+        "duration_within_one_frame": true
+      },
+      "audio_plan": {
+        "strategy": "aac_high_quality",
+        "codec": "aac",
+        "recompressed": true,
+        "reason_pl": "Rekompresja audio: źródło FLAC przekodowane do AAC 320k dla pełnej zgodności z MP4 i odtwarzaczami (bez zmian tempa, głośności, tonacji i dynamiki; dla oryginału bez rekompresji wybierz eksport MKV lub tryb „Kopia strumienia”).",
+        "ffmpeg_args": [
+          "-c:a",
+          "aac",
+          "-b:a",
+          "320k",
+          "-movflags",
+          "+faststart"
+        ]
+      }
+    },
+    "DYNAMIC": {
+      "file": "ACE_STEP_P6_DYNAMIC.mp4",
+      "mode": "dynamic",
+      "intensity": 0.75,
+      "status": "completed",
+      "draft_export": true,
+      "shots": 71,
+      "unique_clips_used": 19,
+      "statistics": {
+        "shots": 71,
+        "cuts": 70,
+        "cut_kinds": {
+          "accent_or_boundary": 21,
+          "downbeat": 29,
+          "beat": 20
+        },
+        "musical_cut_ratio": 1.0,
+        "shot_seconds": {
+          "min": 1.0,
+          "max": 2.292,
+          "mean": 1.183,
+          "median": 1.125
+        },
+        "sub_second_shots": 0
+      },
+      "conflicts": [
+        {
+          "kind": "insufficient_unique_clips_for_dynamic",
+          "scene_id": "SC01",
+          "shots_count": 15,
+          "unique_clips": 4,
+          "message_pl": "Scena SC01: tryb Dynamiczny tworzy 15 ujęć przy 4 unikalnych klipach (CLIP_001, CLIP_002, CLIP_003, CLIP_004) — wymaga wielokrotnego użycia różnych fragmentów tych samych klipów.",
+          "suggestions_pl": [
+            "użyto różnych niepokrywających się fragmentów istniejących klipów (bez regeneracji)",
+            "albo zmniejsz suwak intensywności montażu",
+            "albo dogeneruj dodatkowe ujęcia w P3/P5, jeśli potrzebujesz większej różnorodności"
+          ]
+        },
+        {
+          "kind": "insufficient_unique_clips_for_dynamic",
+          "scene_id": "SC02",
+          "shots_count": 19,
+          "unique_clips": 5,
+          "message_pl": "Scena SC02: tryb Dynamiczny tworzy 19 ujęć przy 5 unikalnych klipach (CLIP_005, CLIP_006, CLIP_007, CLIP_008, CLIP_009) — wymaga wielokrotnego użycia różnych fragmentów tych samych klipów.",
+          "suggestions_pl": [
+            "użyto różnych niepokrywających się fragmentów istniejących klipów (bez regeneracji)",
+            "albo zmniejsz suwak intensywności montażu",
+            "albo dogeneruj dodatkowe ujęcia w P3/P5, jeśli potrzebujesz większej różnorodności"
+          ]
+        },
+        {
+          "kind": "insufficient_unique_clips_for_dynamic",
+          "scene_id": "SC03",
+          "shots_count": 16,
+          "unique_clips": 4,
+          "message_pl": "Scena SC03: tryb Dynamiczny tworzy 16 ujęć przy 4 unikalnych klipach (CLIP_010, CLIP_011, CLIP_012, CLIP_013) — wymaga wielokrotnego użycia różnych fragmentów tych samych klipów.",
+          "suggestions_pl": [
+            "użyto różnych niepokrywających się fragmentów istniejących klipów (bez regeneracji)",
+            "albo zmniejsz suwak intensywności montażu",
+            "albo dogeneruj dodatkowe ujęcia w P3/P5, jeśli potrzebujesz większej różnorodności"
+          ]
+        },
+        {
+          "kind": "insufficient_unique_clips_for_dynamic",
+          "scene_id": "SC04",
+          "shots_count": 21,
+          "unique_clips": 6,
+          "message_pl": "Scena SC04: tryb Dynamiczny tworzy 21 ujęć przy 6 unikalnych klipach (CLIP_014, CLIP_015, CLIP_016, CLIP_017, CLIP_018, CLIP_019) — wymaga wielokrotnego użycia różnych fragmentów tych samych klipów.",
+          "suggestions_pl": [
+            "użyto różnych niepokrywających się fragmentów istniejących klipów (bez regeneracji)",
+            "albo zmniejsz suwak intensywności montażu",
+            "albo dogeneruj dodatkowe ujęcia w P3/P5, jeśli potrzebujesz większej różnorodności"
+          ]
+        }
+      ],
+      "timeline_errors": [],
+      "subtitles_count": 4,
+      "render_seconds": 6.417,
+      "prep_seconds": 0.013,
+      "average_fps": 314.17,
+      "output_size_mb": 50.01,
+      "sync_verification": {
+        "pass": true,
+        "video_frames": 2016,
+        "video_fps": "24/1",
+        "video_duration_s": 84.0,
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_duration_s": 84.0,
+        "reference_audio_duration_s": 84.0,
+        "video_start_time_s": 0.0,
+        "audio_start_time_s": 0.0,
+        "encoder_delay_ms": 0.0,
+        "video_minus_audio_s": 0.0,
+        "video_minus_ref_s": 0.0,
+        "audio_minus_ref_s": 0.0,
+        "one_frame_tolerance_s": 0.041667,
+        "audio_not_truncated": true,
+        "duration_within_one_frame": true
+      },
+      "audio_plan": {
+        "strategy": "aac_high_quality",
+        "codec": "aac",
+        "recompressed": true,
+        "reason_pl": "Rekompresja audio: źródło FLAC przekodowane do AAC 320k dla pełnej zgodności z MP4 i odtwarzaczami (bez zmian tempa, głośności, tonacji i dynamiki; dla oryginału bez rekompresji wybierz eksport MKV lub tryb „Kopia strumienia”).",
+        "ffmpeg_args": [
+          "-c:a",
+          "aac",
+          "-b:a",
+          "320k",
+          "-movflags",
+          "+faststart"
+        ]
+      }
+    },
+    "CALM": {
+      "file": "ACE_STEP_P6_CALM.mp4",
+      "mode": "calm",
+      "intensity": 0.25,
+      "status": "completed",
+      "draft_export": true,
+      "shots": 19,
+      "unique_clips_used": 19,
+      "statistics": {
+        "shots": 19,
+        "cuts": 18,
+        "cut_kinds": {
+          "beat": 4,
+          "accent_or_boundary": 4,
+          "downbeat": 9,
+          "neutral": 1
+        },
+        "musical_cut_ratio": 0.944,
+        "shot_seconds": {
+          "min": 4.0,
+          "max": 5.0,
+          "mean": 4.421,
+          "median": 4.417
+        },
+        "sub_second_shots": 0
+      },
+      "conflicts": [
+        {
+          "kind": "clip_shorter_than_mode_max",
+          "scene_id": "SC01",
+          "requested_max_seconds": 10.0,
+          "available_clip_seconds": 5.04,
+          "clips": [
+            "CLIP_001",
+            "CLIP_002",
+            "CLIP_003",
+            "CLIP_004"
+          ],
+          "message_pl": "Scena SC01: tryb „Spokojny” (intensywność 0.25) oczekuje ujęć do 10.0 s, ale istniejące klipy (CLIP_001, CLIP_002, CLIP_003, CLIP_004) mają maksymalnie 5.04 s.",
+          "suggestions_pl": [
+            "ograniczono długość ujęć w scenie SC01 do dostępnych 5.04 s bez regeneracji klipów",
+            "albo dodaj płynne przejście crossfade między sąsiednimi klipami sceny",
+            "albo delikatnie zwolnij odtwarzanie wybranego ujęcia (np. 0,85x)",
+            "albo wygeneruj dłuższy klip (6–8 s) w zakładce Wideo (P5)"
+          ]
+        },
+        {
+          "kind": "clip_shorter_than_mode_max",
+          "scene_id": "SC02",
+          "requested_max_seconds": 10.0,
+          "available_clip_seconds": 5.04,
+          "clips": [
+            "CLIP_005",
+            "CLIP_006",
+            "CLIP_007",
+            "CLIP_008",
+            "CLIP_009"
+          ],
+          "message_pl": "Scena SC02: tryb „Spokojny” (intensywność 0.25) oczekuje ujęć do 10.0 s, ale istniejące klipy (CLIP_005, CLIP_006, CLIP_007, CLIP_008, CLIP_009) mają maksymalnie 5.04 s.",
+          "suggestions_pl": [
+            "ograniczono długość ujęć w scenie SC02 do dostępnych 5.04 s bez regeneracji klipów",
+            "albo dodaj płynne przejście crossfade między sąsiednimi klipami sceny",
+            "albo delikatnie zwolnij odtwarzanie wybranego ujęcia (np. 0,85x)",
+            "albo wygeneruj dłuższy klip (6–8 s) w zakładce Wideo (P5)"
+          ]
+        },
+        {
+          "kind": "clip_shorter_than_mode_max",
+          "scene_id": "SC03",
+          "requested_max_seconds": 10.0,
+          "available_clip_seconds": 5.04,
+          "clips": [
+            "CLIP_010",
+            "CLIP_011",
+            "CLIP_012",
+            "CLIP_013"
+          ],
+          "message_pl": "Scena SC03: tryb „Spokojny” (intensywność 0.25) oczekuje ujęć do 10.0 s, ale istniejące klipy (CLIP_010, CLIP_011, CLIP_012, CLIP_013) mają maksymalnie 5.04 s.",
+          "suggestions_pl": [
+            "ograniczono długość ujęć w scenie SC03 do dostępnych 5.04 s bez regeneracji klipów",
+            "albo dodaj płynne przejście crossfade między sąsiednimi klipami sceny",
+            "albo delikatnie zwolnij odtwarzanie wybranego ujęcia (np. 0,85x)",
+            "albo wygeneruj dłuższy klip (6–8 s) w zakładce Wideo (P5)"
+          ]
+        },
+        {
+          "kind": "clip_shorter_than_mode_max",
+          "scene_id": "SC04",
+          "requested_max_seconds": 10.0,
+          "available_clip_seconds": 5.04,
+          "clips": [
+            "CLIP_014",
+            "CLIP_015",
+            "CLIP_016",
+            "CLIP_017",
+            "CLIP_018",
+            "CLIP_019"
+          ],
+          "message_pl": "Scena SC04: tryb „Spokojny” (intensywność 0.25) oczekuje ujęć do 10.0 s, ale istniejące klipy (CLIP_014, CLIP_015, CLIP_016, CLIP_017, CLIP_018, CLIP_019) mają maksymalnie 5.04 s.",
+          "suggestions_pl": [
+            "ograniczono długość ujęć w scenie SC04 do dostępnych 5.04 s bez regeneracji klipów",
+            "albo dodaj płynne przejście crossfade między sąsiednimi klipami sceny",
+            "albo delikatnie zwolnij odtwarzanie wybranego ujęcia (np. 0,85x)",
+            "albo wygeneruj dłuższy klip (6–8 s) w zakładce Wideo (P5)"
+          ]
+        }
+      ],
+      "timeline_errors": [],
+      "subtitles_count": 1,
+      "render_seconds": 3.637,
+      "prep_seconds": 0.005,
+      "average_fps": 554.3,
+      "output_size_mb": 45.77,
+      "sync_verification": {
+        "pass": true,
+        "video_frames": 2016,
+        "video_fps": "24/1",
+        "video_duration_s": 84.0,
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_duration_s": 84.0,
+        "reference_audio_duration_s": 84.0,
+        "video_start_time_s": 0.0,
+        "audio_start_time_s": 0.0,
+        "encoder_delay_ms": 0.0,
+        "video_minus_audio_s": 0.0,
+        "video_minus_ref_s": 0.0,
+        "audio_minus_ref_s": 0.0,
+        "one_frame_tolerance_s": 0.041667,
+        "audio_not_truncated": true,
+        "duration_within_one_frame": true
+      },
+      "audio_plan": {
+        "strategy": "aac_high_quality",
+        "codec": "aac",
+        "recompressed": true,
+        "reason_pl": "Rekompresja audio: źródło FLAC przekodowane do AAC 320k dla pełnej zgodności z MP4 i odtwarzaczami (bez zmian tempa, głośności, tonacji i dynamiki; dla oryginału bez rekompresji wybierz eksport MKV lub tryb „Kopia strumienia”).",
+        "ffmpeg_args": [
+          "-c:a",
+          "aac",
+          "-b:a",
+          "320k",
+          "-movflags",
+          "+faststart"
+        ]
+      }
+    }
+  },
+  "focus_clips": {
+    "CLIP_002": {
+      "clip_analysis": {
+        "num_frames": 121,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": false,
+          "intentional_color_shift": true,
+          "wants_motion": true
+        },
+        "mean_luminance": 141.33,
+        "min_luminance": 128.01,
+        "max_delta_e_start": 46.28,
+        "max_delta_e_med": 46.02,
+        "mean_optical_flow": 0.3006,
+        "defects": [
+          {
+            "kind": "color_shift_anomaly",
+            "start_frame": 9,
+            "end_frame": 53,
+            "intentional": true,
+            "max_chroma_delta": 45.93,
+            "detail_pl": "Przejściowa zmiana kolorystyki kl. 9–52 (maks. ΔC od mediany 45.9)."
+          }
+        ]
+      },
+      "shots": [
+        {
+          "shot_id": "SHOT_002",
+          "start": 3.0833,
+          "end": 6.9583,
+          "duration": 3.875,
+          "source_in_frame": 28,
+          "source_out_frame": 121,
+          "segment_selection": {
+            "window_penalty": 0.323,
+            "overlap_ratio": 0.0,
+            "active_defects": [
+              {
+                "kind": "color_shift_anomaly",
+                "start_frame": 9,
+                "end_frame": 53,
+                "intentional": true,
+                "max_chroma_delta": 45.93,
+                "detail_pl": "Przejściowa zmiana kolorystyki kl. 9–52 (maks. ΔC od mediany 45.9).",
+                "overlap_frames": 25
+              }
+            ],
+            "outside_defects": [],
+            "defect_outside_used_range": false,
+            "suggest_regeneration_optional": false,
+            "intent": {
+              "intentional_fade_to_black": false,
+              "intentional_static": false,
+              "intentional_color_shift": true,
+              "wants_motion": true
+            }
+          },
+          "text_overlay": null
+        }
+      ]
+    },
+    "CLIP_004": {
+      "clip_analysis": {
+        "num_frames": 121,
+        "intent": {
+          "intentional_fade_to_black": true,
+          "intentional_static": false,
+          "intentional_color_shift": false,
+          "wants_motion": true
+        },
+        "mean_luminance": 100.46,
+        "min_luminance": 0.09,
+        "max_delta_e_start": 75.21,
+        "max_delta_e_med": 41.9,
+        "mean_optical_flow": 0.0853,
+        "defects": [
+          {
+            "kind": "intentional_blackout_tail",
+            "start_frame": 112,
+            "end_frame": 121,
+            "intentional": true,
+            "detail_pl": "Zamierzone wygaszenie do czerni (kl. 112–120) zgodne ze scenariuszem/promptem."
+          }
+        ]
+      },
+      "shots": [
+        {
+          "shot_id": "SHOT_004",
+          "start": 10.2917,
+          "end": 13.5833,
+          "duration": 3.2917,
+          "source_in_frame": 0,
+          "source_out_frame": 79,
+          "segment_selection": {
+            "window_penalty": 0.0,
+            "overlap_ratio": 0.0,
+            "active_defects": [],
+            "outside_defects": [
+              {
+                "kind": "intentional_blackout_tail",
+                "start_frame": 112,
+                "end_frame": 121,
+                "intentional": true,
+                "detail_pl": "Zamierzone wygaszenie do czerni (kl. 112–120) zgodne ze scenariuszem/promptem."
+              }
+            ],
+            "defect_outside_used_range": true,
+            "suggest_regeneration_optional": false,
+            "intent": {
+              "intentional_fade_to_black": true,
+              "intentional_static": false,
+              "intentional_color_shift": false,
+              "wants_motion": true
+            }
+          },
+          "text_overlay": null
+        }
+      ]
+    },
+    "CLIP_008": {
+      "clip_analysis": {
+        "num_frames": 121,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": true,
+          "intentional_color_shift": true,
+          "wants_motion": false
+        },
+        "mean_luminance": 138.8,
+        "min_luminance": 80.22,
+        "max_delta_e_start": 40.12,
+        "max_delta_e_med": 23.01,
+        "mean_optical_flow": 0.0935,
+        "defects": []
+      },
+      "shots": [
+        {
+          "shot_id": "SHOT_009",
+          "start": 26.9167,
+          "end": 30.5417,
+          "duration": 3.625,
+          "source_in_frame": 0,
+          "source_out_frame": 87,
+          "segment_selection": {
+            "window_penalty": 0.0,
+            "overlap_ratio": 0.0,
+            "active_defects": [],
+            "outside_defects": [],
+            "defect_outside_used_range": false,
+            "suggest_regeneration_optional": false,
+            "intent": {
+              "intentional_fade_to_black": false,
+              "intentional_static": true,
+              "intentional_color_shift": true,
+              "wants_motion": false
+            }
+          },
+          "text_overlay": [
+            "wszystkie oddechy i słowa"
+          ]
+        }
+      ]
+    },
+    "CLIP_017": {
+      "clip_analysis": {
+        "num_frames": 121,
+        "intent": {
+          "intentional_fade_to_black": true,
+          "intentional_static": false,
+          "intentional_color_shift": false,
+          "wants_motion": true
+        },
+        "mean_luminance": 27.63,
+        "min_luminance": 0.0,
+        "max_delta_e_start": 34.96,
+        "max_delta_e_med": 32.43,
+        "mean_optical_flow": 0.0612,
+        "defects": [
+          {
+            "kind": "intentional_blackout_tail",
+            "start_frame": 81,
+            "end_frame": 121,
+            "intentional": true,
+            "detail_pl": "Zamierzone wygaszenie do czerni (kl. 81–120) zgodne ze scenariuszem/promptem."
+          }
+        ]
+      },
+      "shots": [
+        {
+          "shot_id": "SHOT_021",
+          "start": 70.5,
+          "end": 73.5417,
+          "duration": 3.0417,
+          "source_in_frame": 0,
+          "source_out_frame": 73,
+          "segment_selection": {
+            "window_penalty": 0.0,
+            "overlap_ratio": 0.0,
+            "active_defects": [],
+            "outside_defects": [
+              {
+                "kind": "intentional_blackout_tail",
+                "start_frame": 81,
+                "end_frame": 121,
+                "intentional": true,
+                "detail_pl": "Zamierzone wygaszenie do czerni (kl. 81–120) zgodne ze scenariuszem/promptem."
+              }
+            ],
+            "defect_outside_used_range": true,
+            "suggest_regeneration_optional": false,
+            "intent": {
+              "intentional_fade_to_black": true,
+              "intentional_static": false,
+              "intentional_color_shift": false,
+              "wants_motion": true
+            }
+          },
+          "text_overlay": null
+        }
+      ]
+    }
+  },
+  "review_sheets_count": 4
+}

@@ -1,0 +1,38 @@
+{
+ "passed": 8,
+ "total": 8,
+ "results": [
+  {
+   "name": "test_models_registry_and_reserve",
+   "status": "PASS"
+  },
+  {
+   "name": "test_profiles_and_generator_constraints",
+   "status": "PASS"
+  },
+  {
+   "name": "test_workflows_all_families",
+   "status": "PASS"
+  },
+  {
+   "name": "test_procedural_classifier_and_render",
+   "status": "PASS"
+  },
+  {
+   "name": "test_video_asset_store_versions_locks_and_staleness",
+   "status": "PASS"
+  },
+  {
+   "name": "test_video_qc_motion_freeze_and_strip",
+   "status": "PASS"
+  },
+  {
+   "name": "test_plan_unique_clips_on_existing_projects",
+   "status": "PASS"
+  },
+  {
+   "name": "test_oom_detection_and_runner_recovery",
+   "status": "PASS"
+  }
+ ]
+}

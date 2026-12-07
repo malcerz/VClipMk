@@ -230,6 +230,7 @@ class MainWindow(QMainWindow):
         self.make_director()
         self.make_images()
         self.make_video()
+        self.make_editing()
         self.make_dsp()
         self.make_models()
         self.make_bench()
@@ -453,10 +454,17 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(lambda i: self.video_tab.refresh()
                                          if self.tabs.widget(i) is self.video_tab and self.current else None)
 
+    def make_editing(self):
+        from src.gui.editing_tab import EditingTab
+        self.editing_tab = EditingTab(self)
+        self.tabs.addTab(self.editing_tab, 'Montaż')
+        self.tabs.currentChanged.connect(lambda i: self.editing_tab.refresh()
+                                         if self.tabs.widget(i) is self.editing_tab and self.current else None)
+
     def closeEvent(self, e):
         # image & video generation run in separate processes with their own ComfyUI server:
         # cancel them so the server is stopped and VRAM released before exit
-        for name, attr in (('Obrazy', 'images_tab'), ('Wideo', 'video_tab')):
+        for name, attr in (('Obrazy', 'images_tab'), ('Wideo', 'video_tab'), ('Montaż', 'editing_tab')):
             try:
                 if hasattr(self, attr):
                     getattr(self, attr).shutdown()
@@ -565,6 +573,7 @@ class MainWindow(QMainWindow):
         self.lyrics_tab.reset_for_file()
         self.director_tab.audio_changed()
         self.images_tab.audio_changed()
+        self.editing_tab.audio_changed()
         self.player.setSource(QUrl.fromLocalFile(self.current))
         self.sync_cursor(0)
         self.log('Wybrano ' + self.current)

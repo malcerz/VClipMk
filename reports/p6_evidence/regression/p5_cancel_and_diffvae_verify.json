@@ -1,0 +1,213 @@
+{
+  "at": "2026-12-07 14:30:26",
+  "p5_real_gpu_cancellation": {
+    "generator": "wan22_ti2v_5b_fp8",
+    "base_vram_gib": 1.17,
+    "cancel_denoising": {
+      "interrupted_caught": true,
+      "client_return_seconds": 0.016,
+      "queue_empty_seconds": 1.033,
+      "gpu_idle_seconds": 1.42,
+      "gpu_actually_stopped": true,
+      "samples_count": 6,
+      "first_sample_after_cancel": {
+        "dt": 0.016,
+        "running": 1,
+        "pending": 0,
+        "gpu_util": 100,
+        "power_w": 230.0,
+        "vram_gib": 14.24
+      },
+      "last_sample": {
+        "dt": 1.42,
+        "running": 0,
+        "pending": 0,
+        "gpu_util": 0,
+        "power_w": 172.0,
+        "vram_gib": 13.06
+      }
+    },
+    "cancel_vae_decode": {
+      "interrupted_caught": true,
+      "client_return_seconds": 0.015,
+      "queue_empty_seconds": 0.28,
+      "gpu_idle_seconds": 0.28,
+      "gpu_actually_stopped": true,
+      "samples_count": 2,
+      "first_sample_after_cancel": {
+        "dt": 0.015,
+        "running": 1,
+        "pending": 0,
+        "gpu_util": 100,
+        "power_w": 300.3,
+        "vram_gib": 13.06
+      },
+      "last_sample": {
+        "dt": 0.28,
+        "running": 0,
+        "pending": 0,
+        "gpu_util": 0,
+        "power_w": 258.0,
+        "vram_gib": 13.06
+      }
+    },
+    "server_termination": {
+      "server_pid": 26640,
+      "stop_seconds": 0.026,
+      "pid_still_alive": false,
+      "vram_after_gib": 1.17,
+      "vram_released": true
+    },
+    "all_pass": true
+  },
+  "ltx25_int8_diffvae_benchmark": {
+    "label": "ltx25_int8_diffvae_720p_5s_r3gb",
+    "generator": "ltx25_int8_diffvae",
+    "model_label": "LTX-2.5 22B Distilled (INT8 ConvRot + DiffVAE)",
+    "precision": "int8_convrot + TE int8_convrot + DiffVAE bf16",
+    "mode": "i2v",
+    "resolution_tier": "720p",
+    "stages": "two_stage",
+    "offload": "reserve_3gb",
+    "attention": "default",
+    "width": 1280,
+    "height": 704,
+    "fps": 24,
+    "num_frames": 121,
+    "duration_s": 5.0417,
+    "steps": 8,
+    "cfg": 1.0,
+    "tiled_vae": true,
+    "disk_gb": 39.71,
+    "server_start_s": 10.55,
+    "cold_total_s": 73.025,
+    "warm_mean_s": 54.86,
+    "warm_gen_fps": 2.205,
+    "warm_sec_per_vid_s": 10.88,
+    "vram_peak_gib": 15.59,
+    "ram_peak_gib": 46.24,
+    "server_rss_peak_gib": 17.61,
+    "power_mean_w": 166.7,
+    "energy_mean_j": 9732.5,
+    "vram_free_s": 0.001,
+    "vram_stop_s": 0.019,
+    "vram_base_gib": 1.17,
+    "vram_after_gib": 7.53,
+    "n_runs": 3,
+    "runs": [
+      {
+        "run": 0,
+        "cold": true,
+        "seed": 101,
+        "total_s": 73.025,
+        "stages": {
+          "loading": 5.833,
+          "text_encoder": 10.724,
+          "denoising": 36.602,
+          "vae_decode": 17.509,
+          "encoding": 2.065,
+          "other": 0.0
+        },
+        "gen_fps": 1.657,
+        "sec_per_video_sec": 14.484,
+        "vram_peak_gib": 15.4,
+        "ram_peak_gib": 45.22,
+        "server_rss_peak_gib": 17.61,
+        "power_mean_w": 143.8,
+        "power_peak_w": 271.9,
+        "energy_j": 10463.3,
+        "probe": {
+          "width": 1280,
+          "height": 704,
+          "num_frames": 121,
+          "fps_rational": "24/1",
+          "fps": 24.0,
+          "timebase": "1/12288",
+          "duration_seconds": 5.0417,
+          "codec": "h264",
+          "pix_fmt": "yuv420p",
+          "has_audio": false,
+          "size_bytes": 1400593,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2"
+        },
+        "video": "temp\\p6_diffvae_bench\\videos\\ltx25_int8_diffvae_720p_5s_r3gb\\run_0_cold.mp4"
+      },
+      {
+        "run": 1,
+        "cold": false,
+        "seed": 202,
+        "total_s": 55.119,
+        "stages": {
+          "loading": 0.089,
+          "text_encoder": 8.527,
+          "denoising": 26.547,
+          "vae_decode": 17.448,
+          "encoding": 2.203,
+          "other": 0.0
+        },
+        "gen_fps": 2.195,
+        "sec_per_video_sec": 10.933,
+        "vram_peak_gib": 15.59,
+        "ram_peak_gib": 46.24,
+        "server_rss_peak_gib": 17.5,
+        "power_mean_w": 177.0,
+        "power_peak_w": 275.6,
+        "energy_j": 9736.8,
+        "probe": {
+          "width": 1280,
+          "height": 704,
+          "num_frames": 121,
+          "fps_rational": "24/1",
+          "fps": 24.0,
+          "timebase": "1/12288",
+          "duration_seconds": 5.0417,
+          "codec": "h264",
+          "pix_fmt": "yuv420p",
+          "has_audio": false,
+          "size_bytes": 2750505,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2"
+        },
+        "video": "temp\\p6_diffvae_bench\\videos\\ltx25_int8_diffvae_720p_5s_r3gb\\run_1_warm.mp4"
+      },
+      {
+        "run": 2,
+        "cold": false,
+        "seed": 303,
+        "total_s": 54.602,
+        "stages": {
+          "loading": 0.084,
+          "text_encoder": 8.419,
+          "denoising": 26.25,
+          "vae_decode": 17.503,
+          "encoding": 2.026,
+          "other": 0.0
+        },
+        "gen_fps": 2.216,
+        "sec_per_video_sec": 10.83,
+        "vram_peak_gib": 15.47,
+        "ram_peak_gib": 46.24,
+        "server_rss_peak_gib": 17.48,
+        "power_mean_w": 179.2,
+        "power_peak_w": 275.2,
+        "energy_j": 9728.2,
+        "probe": {
+          "width": 1280,
+          "height": 704,
+          "num_frames": 121,
+          "fps_rational": "24/1",
+          "fps": 24.0,
+          "timebase": "1/12288",
+          "duration_seconds": 5.0417,
+          "codec": "h264",
+          "pix_fmt": "yuv420p",
+          "has_audio": false,
+          "size_bytes": 1332649,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2"
+        },
+        "video": "temp\\p6_diffvae_bench\\videos\\ltx25_int8_diffvae_720p_5s_r3gb\\run_2_warm.mp4"
+      }
+    ],
+    "error": null,
+    "status": "PASS"
+  }
+}

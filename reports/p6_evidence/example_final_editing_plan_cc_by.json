@@ -1,0 +1,746 @@
+{
+  "format": "vclipmk.editing.final_plan",
+  "format_version": 1,
+  "created_at": "2026-12-07T13:34:49+00:00",
+  "project_id": "Rxbyn_-_Bad_Side_24090af9",
+  "director_version": "v001",
+  "audio": {
+    "path": "datasets/cc_by/Rxbyn_-_Bad_Side.mp3",
+    "duration_seconds": 216.555238,
+    "codec": "mp3",
+    "sample_rate": 44100,
+    "channels": 2,
+    "mode": "aac_compatible",
+    "normalize": false
+  },
+  "video": {
+    "width": 1280,
+    "height": 720,
+    "fps_rational": "24/1",
+    "fps": 24.0,
+    "timebase": "1/24",
+    "pix_fmt": "yuv420p",
+    "color_space": "bt709",
+    "color_range": "tv",
+    "fit_mode": "crop"
+  },
+  "editing": {
+    "mode": "script",
+    "mode_label_pl": "Zgodnie ze scenariuszem",
+    "intensity": 0.5,
+    "intensity_scale": 1.0,
+    "song_profile": {
+      "calm": false,
+      "score": -0.3,
+      "evidence_pl": [
+        "nastrój: 8 słów spokojnych / 12 energicznych",
+        "rozpiętość energii segmentów 0.65",
+        "tempo 111 BPM (słaba wskazówka)"
+      ]
+    },
+    "is_excerpt": true,
+    "range_frames": [
+      0,
+      720
+    ],
+    "range_seconds": [
+      0.0,
+      30.0
+    ]
+  },
+  "color_grading": {
+    "enabled": false,
+    "auto_harmonize": false,
+    "preserve_scene_palette": true,
+    "global": {
+      "brightness": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "gamma": 1.0
+    }
+  },
+  "subtitles": {
+    "enabled": true,
+    "show_text_overlay": true,
+    "show_lyrics": true,
+    "title": "Rxbyn — Bad Side (Podgląd montażu ąćęłńóśźż)",
+    "opening_credits": "",
+    "closing_credits": "",
+    "style": {
+      "font_name": "Segoe UI",
+      "font_size": 44,
+      "color": "#FFFFFF",
+      "opacity": 1.0,
+      "outline_color": "#000000",
+      "outline_width": 2.5,
+      "position": "bottom",
+      "animation": "fade"
+    },
+    "custom_entries": []
+  },
+  "scenes": [
+    {
+      "id": "SC01",
+      "start": 0.0,
+      "end": 19.209,
+      "start_frame": 0,
+      "end_frame": 461,
+      "pace": "calm",
+      "cut_density": "low",
+      "reuse_clips_from_scene": null,
+      "timing_source": "segment"
+    },
+    {
+      "id": "SC02",
+      "start": 19.209,
+      "end": 30.0,
+      "start_frame": 461,
+      "end_frame": 720,
+      "pace": "standard",
+      "cut_density": "medium",
+      "reuse_clips_from_scene": null,
+      "timing_source": "wers L004 (anchor)"
+    }
+  ],
+  "shots": [
+    {
+      "scene_id": "SC01",
+      "start_frame": 0,
+      "end_frame": 77,
+      "cut_kinds": [
+        "beat",
+        "downbeat",
+        "scene_boundary"
+      ],
+      "cut_strength": 1.0,
+      "pace": "calm",
+      "id": "SHOT_001",
+      "start": 0.0,
+      "end": 3.2083,
+      "duration": 3.2083,
+      "duration_frames": 77,
+      "clip_id": "CLIP_001",
+      "source_in_frame": 0,
+      "source_out_frame": 77,
+      "source_in": 0.0,
+      "source_out": 3.2083,
+      "reuses_material": false,
+      "timecode_in": "00:00:00:00",
+      "timecode_out": "00:00:03:05",
+      "lines": [],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_close",
+      "camera_movement": "static",
+      "description_pl": "Opis zmieniony ręcznie w teście GUI.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.0,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": true,
+          "intentional_static": true,
+          "intentional_color_shift": false,
+          "wants_motion": false
+        }
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 12
+    },
+    {
+      "scene_id": "SC01",
+      "start_frame": 77,
+      "end_frame": 149,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.703,
+      "pace": "calm",
+      "id": "SHOT_002",
+      "start": 3.2083,
+      "end": 6.2083,
+      "duration": 3.0,
+      "duration_frames": 72,
+      "clip_id": "CLIP_002",
+      "source_in_frame": 0,
+      "source_out_frame": 72,
+      "source_in": 0.0,
+      "source_out": 3.0,
+      "reuses_material": false,
+      "timecode_in": "00:00:03:05",
+      "timecode_out": "00:00:06:05",
+      "lines": [],
+      "locked": true,
+      "manual": false,
+      "shot_type": "medium",
+      "camera_movement": "static",
+      "description_pl": "Szerszy ujęcie (medium shot) Ewy stojącej w surowej przestrzeni. Powoli podnosi obie ręce w górę, jakby dotykała niewidzialnej struktury. Kamera wykonuje powolne, płynne pociągnięcie do tyłu (dolly out), odsłaniając więcej betonu i żaluzji na tle.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "crossfade",
+        "duration_frames": 12,
+        "handle_a_frames": 12,
+        "handle_b_frames": 0,
+        "xfade_name": "fade"
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.05,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.0,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": false,
+          "intentional_color_shift": false,
+          "wants_motion": true
+        }
+      },
+      "manual_trim": true,
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC01",
+      "start_frame": 149,
+      "end_frame": 221,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.675,
+      "pace": "calm",
+      "id": "SHOT_003",
+      "start": 6.2083,
+      "end": 9.2083,
+      "duration": 3.0,
+      "duration_frames": 72,
+      "clip_id": "CLIP_003",
+      "source_in_frame": 0,
+      "source_out_frame": 72,
+      "source_in": 0.0,
+      "source_out": 3.0,
+      "reuses_material": false,
+      "timecode_in": "00:00:06:05",
+      "timecode_out": "00:00:09:05",
+      "lines": [],
+      "locked": false,
+      "manual": false,
+      "shot_type": "extreme_close_up",
+      "camera_movement": "static",
+      "description_pl": "Ujęcie zbliżone na dłoń Ewy dotykającą powietrza, sugerując początek budowania struktury.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.0,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": true,
+          "intentional_color_shift": false,
+          "wants_motion": false
+        }
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC01",
+      "start_frame": 221,
+      "end_frame": 303,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.63,
+      "pace": "calm",
+      "id": "SHOT_004",
+      "start": 9.2083,
+      "end": 12.625,
+      "duration": 3.4167,
+      "duration_frames": 82,
+      "clip_id": "CLIP_001",
+      "source_in_frame": 38,
+      "source_out_frame": 120,
+      "source_in": 1.5833,
+      "source_out": 5.0,
+      "reuses_material": true,
+      "timecode_in": "00:00:09:05",
+      "timecode_out": "00:00:12:15",
+      "lines": [
+        "L002"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_close",
+      "camera_movement": "static",
+      "description_pl": "Opis zmieniony ręcznie w teście GUI.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.476,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": true,
+          "intentional_static": true,
+          "intentional_color_shift": false,
+          "wants_motion": false
+        }
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC01",
+      "start_frame": 303,
+      "end_frame": 378,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.691,
+      "pace": "calm",
+      "id": "SHOT_005",
+      "start": 12.625,
+      "end": 15.75,
+      "duration": 3.125,
+      "duration_frames": 75,
+      "clip_id": "CLIP_002",
+      "source_in_frame": 0,
+      "source_out_frame": 73,
+      "source_in": 0.0,
+      "source_out": 3.0417,
+      "reuses_material": true,
+      "timecode_in": "00:00:12:15",
+      "timecode_out": "00:00:15:18",
+      "lines": [],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium",
+      "camera_movement": "static",
+      "description_pl": "Szerszy ujęcie (medium shot) Ewy stojącej w surowej przestrzeni. Powoli podnosi obie ręce w górę, jakby dotykała niewidzialnej struktury. Kamera wykonuje powolne, płynne pociągnięcie do tyłu (dolly out), odsłaniając więcej betonu i żaluzji na tle.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.986,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": false,
+          "intentional_color_shift": false,
+          "wants_motion": true
+        }
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC01",
+      "start_frame": 378,
+      "end_frame": 461,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.8,
+      "pace": "calm",
+      "id": "SHOT_006",
+      "start": 15.75,
+      "end": 19.2083,
+      "duration": 3.4583,
+      "duration_frames": 83,
+      "clip_id": "CLIP_003",
+      "source_in_frame": 0,
+      "source_out_frame": 73,
+      "source_in": 0.0,
+      "source_out": 3.0417,
+      "reuses_material": true,
+      "timecode_in": "00:00:15:18",
+      "timecode_out": "00:00:19:05",
+      "lines": [
+        "L003"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "extreme_close_up",
+      "camera_movement": "static",
+      "description_pl": "Ujęcie zbliżone na dłoń Ewy dotykającą powietrza, sugerując początek budowania struktury.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "source_fps": "24/1",
+      "segment_selection": {
+        "window_penalty": 0.0,
+        "overlap_ratio": 0.986,
+        "active_defects": [],
+        "outside_defects": [],
+        "defect_outside_used_range": false,
+        "suggest_regeneration_optional": false,
+        "intent": {
+          "intentional_fade_to_black": false,
+          "intentional_static": true,
+          "intentional_color_shift": false,
+          "wants_motion": false
+        }
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC02",
+      "start_frame": 461,
+      "end_frame": 511,
+      "cut_kinds": [
+        "lyric_line",
+        "scene_boundary"
+      ],
+      "cut_strength": 0.7,
+      "pace": "standard",
+      "id": "SHOT_007",
+      "start": 19.2083,
+      "end": 21.2917,
+      "duration": 2.0833,
+      "duration_frames": 50,
+      "clip_id": "CLIP_004",
+      "source_in_frame": 0,
+      "source_out_frame": 50,
+      "source_in": 0.0,
+      "source_out": 2.0833,
+      "reuses_material": false,
+      "timecode_in": "00:00:19:05",
+      "timecode_out": "00:00:21:07",
+      "lines": [
+        "L004"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_wide",
+      "camera_movement": "static",
+      "description_pl": "Kadr półplandżymtowy ukazujący postawę Ewy i kontury cienia rzucanego przez okno.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC02",
+      "start_frame": 511,
+      "end_frame": 561,
+      "cut_kinds": [
+        "beat"
+      ],
+      "cut_strength": 0.378,
+      "pace": "standard",
+      "id": "SHOT_008",
+      "start": 21.2917,
+      "end": 23.375,
+      "duration": 2.0833,
+      "duration_frames": 50,
+      "clip_id": "CLIP_005",
+      "source_in_frame": 0,
+      "source_out_frame": 50,
+      "source_in": 0.0,
+      "source_out": 2.0833,
+      "reuses_material": false,
+      "timecode_in": "00:00:21:07",
+      "timecode_out": "00:00:23:09",
+      "lines": [
+        "L005"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_close",
+      "camera_movement": "static",
+      "description_pl": "Średni ujęcie Ewy stojącej nieruchomo; w trakcie klipu odwraca głowę w bok, spojrzenie staje się intensywne i bezpośrednie.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC02",
+      "start_frame": 561,
+      "end_frame": 614,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.8,
+      "pace": "standard",
+      "id": "SHOT_009",
+      "start": 23.375,
+      "end": 25.5833,
+      "duration": 2.2083,
+      "duration_frames": 53,
+      "clip_id": "CLIP_004",
+      "source_in_frame": 50,
+      "source_out_frame": 103,
+      "source_in": 2.0833,
+      "source_out": 4.2917,
+      "reuses_material": false,
+      "timecode_in": "00:00:23:09",
+      "timecode_out": "00:00:25:14",
+      "lines": [],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_wide",
+      "camera_movement": "static",
+      "description_pl": "Kadr półplandżymtowy ukazujący postawę Ewy i kontury cienia rzucanego przez okno.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC02",
+      "start_frame": 614,
+      "end_frame": 668,
+      "cut_kinds": [
+        "strong_accent"
+      ],
+      "cut_strength": 0.8,
+      "pace": "standard",
+      "id": "SHOT_010",
+      "start": 25.5833,
+      "end": 27.8333,
+      "duration": 2.25,
+      "duration_frames": 54,
+      "clip_id": "CLIP_005",
+      "source_in_frame": 50,
+      "source_out_frame": 104,
+      "source_in": 2.0833,
+      "source_out": 4.3333,
+      "reuses_material": false,
+      "timecode_in": "00:00:25:14",
+      "timecode_out": "00:00:27:20",
+      "lines": [
+        "L006",
+        "L007"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_close",
+      "camera_movement": "static",
+      "description_pl": "Średni ujęcie Ewy stojącej nieruchomo; w trakcie klipu odwraca głowę w bok, spojrzenie staje się intensywne i bezpośrednie.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    },
+    {
+      "scene_id": "SC02",
+      "start_frame": 668,
+      "end_frame": 720,
+      "cut_kinds": [
+        "beat"
+      ],
+      "cut_strength": 0.333,
+      "pace": "standard",
+      "id": "SHOT_011",
+      "start": 27.8333,
+      "end": 30.0,
+      "duration": 2.1667,
+      "duration_frames": 52,
+      "clip_id": "CLIP_004",
+      "source_in_frame": 0,
+      "source_out_frame": 52,
+      "source_in": 0.0,
+      "source_out": 2.1667,
+      "reuses_material": true,
+      "timecode_in": "00:00:27:20",
+      "timecode_out": "00:00:30:00",
+      "lines": [
+        "L008"
+      ],
+      "locked": false,
+      "manual": false,
+      "shot_type": "medium_wide",
+      "camera_movement": "static",
+      "description_pl": "Kadr półplandżymtowy ukazujący postawę Ewy i kontury cienia rzucanego przez okno.",
+      "speed": 1.0,
+      "transition_in": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "color": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "gamma": 1.0
+      },
+      "render_handle_before": 0,
+      "render_handle_after": 0
+    }
+  ],
+  "statistics": {
+    "shots": 11,
+    "cuts": 10,
+    "cut_kinds": {
+      "accent_or_boundary": 7,
+      "lyric_line": 1,
+      "beat": 2
+    },
+    "musical_cut_ratio": 0.9,
+    "shot_seconds": {
+      "min": 2.083,
+      "max": 3.458,
+      "mean": 2.727,
+      "median": 3.0
+    },
+    "sub_second_shots": 0
+  },
+  "conflicts": [],
+  "timeline_errors": [],
+  "notes": [
+    "Tryb „Zgodnie ze scenariuszem”: zachowano deterministyczny plan ujęć z P3."
+  ],
+  "updated_at": "2026-12-07T13:34:49+00:00"
+}

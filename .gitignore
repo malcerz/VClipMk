@@ -37,6 +37,7 @@ reports/p4_evidence/**/images/
 
 # P5: generated videos and private ACE-Step evidence (only boards, JSON and CC BY GUI screenshots are versioned)
 *.mp4
+*.mkv
 *.webm
 *.mov
 reports/p5_evidence/private/
@@ -45,3 +46,9 @@ reports/p5_evidence/**/videos/
 reports/p5_evidence/**/refs/
 reports/p5_evidence/**/*.png
 !reports/p5_evidence/gui/*.png
+
+# P6: rendered music videos and private ACE-Step editing evidence
+reports/p6_evidence/private/
+reports/p6_evidence/monitor/
+reports/p6_evidence/**/*.png
+!reports/p6_evidence/gui/*.png

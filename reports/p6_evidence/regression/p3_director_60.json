@@ -1,0 +1,396 @@
+{
+  "results": [
+    {
+      "name": "scene_times: wers uncertain nie jest kotwicą czasu",
+      "ok": true,
+      "detail": "20.0"
+    },
+    {
+      "name": "scenariusz: wers spoza segmentów sceny przeniesiony do sceny swojego segmentu (znaczeniowy zostaje)",
+      "ok": true,
+      "detail": "([{'id': 'SC01', 'segment_ids': ['S01'], 'line_ids': ['L001', 'L003']}, {'id': 'SC02', 'segment_ids': ['S02'], 'line_ids': ['L002']}], ['SC01.line_ids: wers L002 (segment S02) przeniesiony do SC02'])"
+    },
+    {
+      "name": "scenariusz: niepewny start_line_id usunięty deterministycznie z ostrzeżeniem, kotwica zachowana",
+      "ok": true,
+      "detail": "({'id': 'SC02', 'start_line_id': None}, {'id': 'SC03', 'start_line_id': 'L002'}, ['SC02.start_line_id: wers L001 ma poziom approximate, nie jest kotwicą — scena zaczyna się na granicy segmentu'])"
+    },
+    {
+      "name": "scene_times: wers aligned jest kotwicą",
+      "ok": true,
+      "detail": "31.7"
+    },
+    {
+      "name": "planner: pełne pokrycie bez luk i nakładania",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "planner: suma klatek = zakres (bez kumulacji zaokrągleń)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "planner: każde ujęcie ≤ długość klipu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "planner: sceny spokojne mają dłuższe ujęcia niż dynamiczne",
+      "ok": true,
+      "detail": "([4.0, 4.0, 4.0, 4.0, 4.0], [1.2917, 1.0, 2.0, 2.0, 2.0, 2.0, 1.5, 2.0, 2.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.0])"
+    },
+    {
+      "name": "planner: brak cięć na beatach w rhythm_unreliable_regions",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "planner: ujęcia < 1 s rzadkie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "klipy: zakresy źródła w granicach klipu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "klipy: powtórzenie ponad limit dostaje własny materiał, gdy budżet pozwala",
+      "ok": true,
+      "detail": "{'reuse_ratio': 0.0667, 'reused_seconds': 4.0, 'clips_per_scene': {'SC01': 4, 'SC02': 3, 'SC03': 8}, 'reuse_scenes': {}, 'reuse_scenes_given_own_material': ['SC03'], 'minimum_clips_without_reuse': 13}"
+    },
+    {
+      "name": "klipy: scena refrenu używa klipów sceny źródłowej (w limicie powtórzeń)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "klipy: łańcuch powtórzeń SC04→SC03→SC02 rozwiązany do SC02",
+      "ok": true,
+      "detail": "SC02"
+    },
+    {
+      "name": "budżet: konflikt z sugestiami przy zbyt małym budżecie",
+      "ok": true,
+      "detail": "[{'kind': 'reuse_above_limit', 'reuse_ratio': 0.8, 'allowed': 0.1, 'message_pl': 'Budżet 4 klipów × 5 s nie pokrywa osi czasu bez nadmiernego powtarzania materiału (80,0% > dozwolone 10%).', 'suggestions_pl': ['zwiększ maks. liczbę klipów do co najmniej 13', 'albo wydłuż klip do 13.5 s', 'albo dopuść ponowne użycie do 80%', 'albo oznacz powtarzane refreny jako ponowne użycie klipów']}]"
+    },
+    {
+      "name": "budżet: sugestie konfliktu sensowne (więcej klipów niż budżet, dłuższy klip tylko > obecnego)",
+      "ok": true,
+      "detail": "{'kind': 'reuse_above_limit', 'reuse_ratio': 0.8, 'allowed': 0.1, 'message_pl': 'Budżet 4 klipów × 5 s nie pokrywa osi czasu bez nadmiernego powtarzania materiału (80,0% > dozwolone 10%).', 'suggestions_pl': ['zwiększ maks. liczbę klipów do co najmniej 13', 'albo wydłuż klip do 13.5 s', 'albo dopuść ponowne użycie do 80%', 'albo oznacz powtarzane refreny jako ponowne użycie klipów']}"
+    },
+    {
+      "name": "planner: 30 fps — ciągłość klatek",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: poprawny prompt przechodzi",
+      "ok": true,
+      "detail": "([], [])"
+    },
+    {
+      "name": "walidacja: ruch w prompcie obrazu odrzucony",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: cięcie wewnątrz klipu odrzucone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: polski tekst w polu _en odrzucony",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: brak niezmiennych cech postaci odrzucony",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: zakres 'L001-L003' rozwinięty do istniejących ID, nieznane zostają do zgłoszenia",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: utwór bez tekstu — pusty narrator/konflikt to ostrzeżenie, nie błąd",
+      "ok": true,
+      "detail": "([], ['narrator_pl: puste (utwór bez tekstu)', 'conflict_pl: puste (utwór bez tekstu)'])"
+    },
+    {
+      "name": "walidacja: pusty ruch postaci bez postaci w klipie dozwolony, z postacią — błąd",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fragment: scena ucięta krawędzią zakresu do < 1 s dołączona do sąsiedniej (bez ujęcia-okruchu)",
+      "ok": true,
+      "detail": "[{'id': 'A', 'start': 0.0, 'end': 29.6, 'start_frame': 0, 'end_frame': 720}]"
+    },
+    {
+      "name": "walidacja: cytowany napis w kadrze odrzucony, 'no text' i dzierżawcze 's nie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wznowienie po anulowaniu w trakcie generowania uruchamia serwer ponownie",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "kontekst rośnie, gdy prompt + odpowiedź nie mieszczą się w 8192 (bez ucinania JSON)",
+      "ok": true,
+      "detail": "[8192, 12288]"
+    },
+    {
+      "name": "walidacja: zbliżenie detalu wymaga 1 cechy, plan średni 2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: sprzeczna pora dnia ostrzega",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: klisza industrialna bez uzasadnienia w tekście odrzucona",
+      "ok": true,
+      "detail": "['co najmniej dwie koncepcje używają estetyki industrialnej, której nie ma w tekście ani we wskazówkach — nie wywodź estetyki z gatunku muzycznego']"
+    },
+    {
+      "name": "walidacja: nazwy/wartości innych pól w liście koncepcji odrzucone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "walidacja: zbyt podobne koncepcje odrzucone",
+      "ok": true,
+      "detail": "['concepts[1]: zbyt podobna do concepts[0] (podobieństwo 1.00) — inna fabuła, miejsca i środki wyrazu']"
+    },
+    {
+      "name": "offset P2 zastosowany dokładnie raz",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "poziomy: aligned/manual → anchor, uncertain → approximate, unmatched → meaning_only",
+      "ok": true,
+      "detail": "{'unmatched': 'meaning_only', 'aligned': 'anchor', 'uncertain': 'approximate'}"
+    },
+    {
+      "name": "unmatched bez wymyślonego czasu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "SHA-256 P1 niezgodny → błąd",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zmieniony tekst → wersy tylko znaczeniowe i needs_update",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bez P2: P1 + znaczenie tekstu, bez czasów wersów",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bez tekstu: kontekst instrumentalny",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "anulowanie przerywa przebieg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wznowienie od ostatniego etapu kończy wszystkie etapy",
+      "ok": true,
+      "detail": "{'interpretation': 'done', 'concepts': 'done', 'bible': 'done', 'story': 'done', 'montage': 'done', 'shot_plan': 'done', 'prompts': 'done', 'consistency': 'done'}"
+    },
+    {
+      "name": "wznowienie nie powtarza etapów 1–2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ponowienie tylko niepoprawnego klipu (CLIP_002)",
+      "ok": true,
+      "detail": "['CLIP_001,CLIP_002,CLIP_003,CLIP_004', 'CLIP_002', 'CLIP_005,CLIP_006,CLIP_007,CLIP_008', 'CLIP_005,CLIP_006,CLIP_007,CLIP_008 (ponowienie JSON)', 'CLIP_005', 'CLIP_006', 'CLIP_007', 'CLIP_008', 'CLIP_009,CLIP_010', 'CLIP_011,CLIP_012,CLIP_013,CLIP_014', 'CLIP_015,CLIP_016', 'CLIP_017,CLIP_018,CLIP_019,CLIP_020']"
+    },
+    {
+      "name": "ucięty JSON: jedno ponowienie fragmentu z inną treścią, potem poprawki per klip (bez przerwania przebiegu)",
+      "ok": true,
+      "detail": "['CLIP_001,CLIP_002,CLIP_003,CLIP_004', 'CLIP_002', 'CLIP_005,CLIP_006,CLIP_007,CLIP_008', 'CLIP_005,CLIP_006,CLIP_007,CLIP_008 (ponowienie JSON)', 'CLIP_005', 'CLIP_006', 'CLIP_007', 'CLIP_008', 'CLIP_009,CLIP_010', 'CLIP_011,CLIP_012,CLIP_013,CLIP_014', 'CLIP_015,CLIP_016', 'CLIP_017,CLIP_018,CLIP_019,CLIP_020', 'CLIP_021,CLIP_022', 'CLIP_023,CLIP_024,CLIP_025,CLIP_026', 'CLIP_027', 'CLIP_028']"
+    },
+    {
+      "name": "walidacja całego pakietu bez błędów",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "budżet ekonomiczny: liczba klipów ≤ 30",
+      "ok": true,
+      "detail": "28"
+    },
+    {
+      "name": "oś czasu montażu bez błędów",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "eksport: 9 plików wersji",
+      "ok": true,
+      "detail": "['concepts.json', 'editing_plan.json', 'generation_queue.json', 'interpretation.json', 'prompts.csv', 'screenplay.json', 'screenplay.md', 'storyboard.json', 'visual_bible.json']"
+    },
+    {
+      "name": "eksport: nagłówek z wersjami wejść, modelem, konfiguracją, statusem i ID projektu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kolejka: adaptery oznaczone jako nieweryfikowane",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zmiana jednej postaci nie zmienia innych",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zablokowana postać nie jest regenerowana",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "edycja postaci oznacza tylko zależne sceny/klipy",
+      "ok": true,
+      "detail": "{'scenes': ['SC01', 'SC02', 'SC03', 'SC04', 'SC05', 'SC06', 'SC07'], 'clips': ['CLIP_001', 'CLIP_002', 'CLIP_003', 'CLIP_004', 'CLIP_005', 'CLIP_006', 'CLIP_007', 'CLIP_008', 'CLIP_009', 'CLIP_010', 'CLIP_011', 'CLIP_012', 'CLIP_013', 'CLIP_014', 'CLIP_015', 'CLIP_016', 'CLIP_017', 'CLIP_018', 'CLIP_019', 'CLIP_020', 'CLIP_021', 'CLIP_022', 'CLIP_023', 'CLIP_024', 'CLIP_025', 'CLIP_026', 'CLIP_027"
+    },
+    {
+      "name": "eksport po zmianie zależności ma status needs_update (nie valid)",
+      "ok": true,
+      "detail": "{'version': 'v012', 'at': '2026-12-07T13:29:32+00:00', 'status': 'needs_update', 'errors': 0, 'note': 'unittest stale'}"
+    },
+    {
+      "name": "edycja granicy ujęcia zachowuje ciągłość",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "zmiana przypisania klipu w granicach materiału",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "3 budżety: testowy ≤ 10, ekonomiczny ≤ 30, wysoki ≤ 80, bez błędów osi",
+      "ok": true,
+      "detail": "{'test': {'clips': 7, 'shots': 9, 'range': [0.0, 30.0], 'conflicts': [], 'timeline_errors': [], 'reuse': 0.2125}, 'economy': {'clips': 28, 'shots': 90, 'range': [0.0, 216.55523809523808], 'conflicts': ['reuse_above_limit'], 'timeline_errors': [], 'reuse': 0.4593}, 'high': {'clips': 54, 'shots': 90, 'range': [0.0, 216.55523809523808], 'conflicts': [], 'timeline_errors': [], 'reuse': 0.1414}}"
+    },
+    {
+      "name": "profil testowy: fragment 20–30 s",
+      "ok": true,
+      "detail": "[0.0, 30.0]"
+    }
+  ],
+  "budgets": {
+    "test": {
+      "clips": 7,
+      "shots": 9,
+      "range": [
+        0.0,
+        30.0
+      ],
+      "conflicts": [],
+      "timeline_errors": [],
+      "reuse": 0.2125
+    },
+    "economy": {
+      "clips": 28,
+      "shots": 90,
+      "range": [
+        0.0,
+        216.55523809523808
+      ],
+      "conflicts": [
+        "reuse_above_limit"
+      ],
+      "timeline_errors": [],
+      "reuse": 0.4593
+    },
+    "high": {
+      "clips": 54,
+      "shots": 90,
+      "range": [
+        0.0,
+        216.55523809523808
+      ],
+      "conflicts": [],
+      "timeline_errors": [],
+      "reuse": 0.1414
+    }
+  },
+  "export": "J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_24090af9\\director_unittest\\versions\\v011",
+  "llm_summary": {
+    "calls": 29,
+    "live_calls": 29,
+    "cache_hits": 0,
+    "output_tokens": 9900,
+    "prompt_tokens": 290,
+    "llm_seconds": 0,
+    "tokens_per_second_median": 1000.0,
+    "global_vram_peak_sampled_bytes": 1267720192,
+    "by_stage": {
+      "1_interpretation": {
+        "calls": 1,
+        "cache_hits": 0,
+        "output_tokens": 100,
+        "seconds": 0.0
+      },
+      "2_concepts": {
+        "calls": 1,
+        "cache_hits": 0,
+        "output_tokens": 100,
+        "seconds": 0.0
+      },
+      "3_bible": {
+        "calls": 2,
+        "cache_hits": 0,
+        "output_tokens": 200,
+        "seconds": 0.0
+      },
+      "4_story": {
+        "calls": 1,
+        "cache_hits": 0,
+        "output_tokens": 100,
+        "seconds": 0.0
+      },
+      "5_shot_plan": {
+        "calls": 6,
+        "cache_hits": 0,
+        "output_tokens": 600,
+        "seconds": 0.0
+      },
+      "6_prompts": {
+        "calls": 16,
+        "cache_hits": 0,
+        "output_tokens": 8600,
+        "seconds": 0.0
+      },
+      "7_consistency": {
+        "calls": 2,
+        "cache_hits": 0,
+        "output_tokens": 200,
+        "seconds": 0.0
+      }
+    }
+  }
+}
