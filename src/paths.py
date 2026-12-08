@@ -208,9 +208,10 @@ def set_active_project(audio_path, folder):
     return f
 
 
-def project_dir(audio_path, sha256=None):
-    """Result folder of one audio file: projects/<stem>_<sha8> (inside ROOT)."""
-    if _ACTIVE_PROJECT and _norm(audio_path) in _ACTIVE_PROJECT:
+def project_dir(audio_path, sha256=None, active=True):
+    """Result folder of one audio file: projects/<stem>_<sha8> (inside ROOT); the active project of that audio
+    (a duplicate / a second project of the same song) when one is set, unless ``active=False``."""
+    if active and _ACTIVE_PROJECT and _norm(audio_path) in _ACTIVE_PROJECT:
         return _ACTIVE_PROJECT[_norm(audio_path)]
     if sha256 is None:
         sha256 = sha256_file(audio_path)

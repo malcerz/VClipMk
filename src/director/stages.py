@@ -306,21 +306,41 @@ def _bible_brief(b, ids=None):
     return "\n".join(rows)
 
 
-def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce=None):
+def _band_story(band):
+    """1.0.3: instruction of the story stage when the video mixes the story with the band's performance."""
+    if not band:
+        return ""
+    who = "; ".join(f"{m['id']} {m.get('name_pl')}" + (f" ({m.get('instrument_en')})" if m.get("instrument_en") else "")
+                    for m in band.get("members") or [])
+    where = {"concert": "scena koncertowa", "studio": "studio / sala prób", "mixed": "scena koncertowa i studio"}.get(band.get("venue"), "scena")
+    return ("\n\nTELEDYSK ŁĄCZY FABUŁĘ Z WYSTĘPEM ZESPOŁU. Muzycy (stałe ID, ten sam wygląd w każdym ujęciu): " + who
+            + f". Miejsce występu: {where}. Ile czasu ekranowego dostaje zespół, a gdzie dokładnie zaczynają się ujęcia występu, "
+            "ustala program montażowy — Ty nie wpisujesz czasów ani ujęć zespołu do scen. Sceny opisują fabułę; muzycy mogą w nich "
+            "występować tylko, gdy wynika to z historii. Dla każdej sceny podaj performance_affinity: high = ujęcia zespołu dobrze "
+            "pasują (np. refren, partia instrumentalna, kulminacja), low = scena wymaga ciągłości fabuły (np. kluczowy moment "
+            "historii w zwrotce), medium = obojętnie; oraz performance_link_pl: jedno zdanie, jak występ łączy się z tą sceną "
+            "(kontrast, komentarz, wspólny motyw, światło, rekwizyt).")
+
+
+def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce=None, band=None):
     locked_scenes = locked_scenes or []
     lk = {s["id"] for s in locked_scenes}
+    schema = S.STORY_BAND if band else S.STORY
+    narrative_bible = ({**bible_data, "characters": [c for c in bible_data.get("characters") or [] if not c.get("performer")],
+                        "locations": [l for l in bible_data.get("locations") or [] if not l.get("performance_venue")]}
+                       if band else bible_data)
 
     def build():
         l = ("\nZABLOKOWANE sceny (zwróć bez zmian, z tymi samymi ID):\n" + json.dumps(locked_scenes, ensure_ascii=False)[:4000]) if lk else ""
         return (f"ETAP 4 — HISTORIA I SCENY.\n{_song(ctx)}\n\nKoncepcja:\n{_concept_text(concept)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(bible_data)}\n\n{_directions(user)}{_framing(ctx)}\n\n"
+                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(narrative_bible)}\n\n{_directions(user)}{_framing(ctx)}\n\n"
                 "Podziel teledysk na sceny SC01, SC02, … idące w kolejności segmentów. Każdy segment muzyczny należy do sceny; "
                 "scena może obejmować kilka segmentów i wiele wersów — nie rób cięcia na każdy wers. Scena może zacząć się w środku "
                 "segmentu tylko na wersie poziomu anchor (start_line_id), inaczej start_line_id = null. line_ids = wersy śpiewane "
                 "w scenie (wersy meaning_only możesz przypisać tylko znaczeniowo). Partie instrumentalne rozwijają historię "
                 "(instrumental_role_pl). pace: calm/standard/dynamic według energii i emocji; cut_density: low/medium/high. "
                 "Refren może ponownie użyć materiału wcześniejszej sceny (reuse_clips_from_scene = ID wcześniejszej sceny) — "
-                "tylko gdy to ma sens dramaturgiczny. Dodaj logline i synopsis." + l)
+                "tylko gdy to ma sens dramaturgiczny. Dodaj logline i synopsis." + _band_story(band) + l)
 
     def check(d):
         sc = d.get("scenes") or []
@@ -331,14 +351,14 @@ def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce
             errs += V.scene(s, ctx, bible_data)
         return errs
 
-    data = llm.json("4_story", _msg(build() + _variant(nonce)), S.STORY, temperature=0.6, num_predict=6000, label="całość",
+    data = llm.json("4_story", _msg(build() + _variant(nonce)), schema, temperature=0.6, num_predict=6000, label="całość",
                     use_cache=nonce is None)
     data = _apply_locked_scenes(data, locked_scenes)
     retries = 0
     errs = V.story_structure(data.get("scenes") or [], ctx)
     while errs and retries < MAX_RETRY:
         retries += 1
-        data = llm.json("4_story", _msg(build() + _feedback(data, errs)), S.STORY, temperature=0.3, num_predict=6000,
+        data = llm.json("4_story", _msg(build() + _feedback(data, errs)), schema, temperature=0.3, num_predict=6000,
                         label=f"poprawka struktury {retries}")
         data = _apply_locked_scenes(data, locked_scenes)
         errs = V.story_structure(data.get("scenes") or [], ctx)
@@ -612,3 +632,77 @@ def consistency(llm, bible_data, prompts):
         data = llm.json("7_consistency", _msg(prompt), S.CONSISTENCY, temperature=0.2, num_predict=1500, label=f"klipy {i + 1}–{i + 25}")
         issues += [x for x in data.get("issues") or [] if x.get("clip_id") in prompts]
     return issues
+
+
+# ------------------------------------------------------------------ 1.0.3 band performance
+def band(llm, ctx, user, concept, bible_data, lineup, budget, nonce=None):
+    """Looks of the musicians (line-up fixed by the music analysis), the concert stage, the studio and the performance
+    lighting — in the aesthetics of the whole video."""
+    rows = "\n".join(f"{m['id']} role={m['role']} ({m['role_pl']})" + (f", instrument: {m['instrument_en']}" if m.get("instrument_en") else "")
+                      + (", śpiewa" if m.get("sings") else "") + (f", głos: {m['gender']}" if m.get("gender") else "") for m in lineup)
+    style = {k: bible_data.get(k) for k in ("cinematography_en", "lens_and_texture_en", "color_palette", "continuity_rules_en")}
+    prompt = (f"ETAP 3b — ZESPÓŁ W VISUAL BIBLE.\n{_song(ctx, with_lines=False)}\n\nKoncepcja:\n{_concept_text(concept)}\n\n"
+              f"Styl teledysku (zachowaj spójność):\n{json.dumps(style, ensure_ascii=False)[:2500]}\n\n{_directions(user)}\n\n"
+              f"Skład wykonawców wynika z analizy muzyki i jest STAŁY (nie dodawaj ani nie usuwaj muzyków, nie zmieniaj ról ani "
+              f"instrumentów):\n{rows}\n\nDla każdego muzyka (to samo id i role): charakterystyczna twarz, sylwetka, włosy, ubiór, "
+              "cechy szczególne, angielski prompt referencyjny (portret z instrumentem) i co najmniej 3 krótkie niezmienne cechy "
+              "(invariant_traits_en) — muzycy muszą się wyraźnie od siebie różnić i wyglądać tak samo na koncercie i w studiu. "
+              "concert_stage: scena koncertowa; studio: studio nagraniowe lub sala prób — obie jako lokalizacje bez ludzi, z "
+              "angielskim promptem. performance_lighting_en i performance_style_en: oświetlenie i styl występu po angielsku; "
+              "band_link_pl: jak występ łączy się z historią koncepcji." + _framing(ctx))
+    return llm.json("3b_band", _msg(prompt + _variant(nonce)), S.BAND, temperature=0.6, num_predict=3500, label="zespół",
+                    use_cache=nonce is None)
+
+
+def performance_prompts(llm, ctx, concept, bible_data, clips):
+    """Prompts of the performance clips. The deterministic template (framing, musicians with their invariant traits,
+    venue) is the base; the model may rewrite it in the video's style. An invalid answer keeps the template."""
+    from src.director import performance as PERF
+    out, errors_all, warn_all, sources, retries = {}, {}, {}, {}, 0
+    for i in range(0, len(clips), 4):
+        chunk = clips[i:i + 4]
+        base = {c["id"]: PERF.template_prompt(c, bible_data) for c in chunk}
+        rows = []
+        for c in chunk:
+            mus = c.get("music") or {}
+            lines = [ln["text"] for ln in ctx.get("lines") or [] if ln["id"] in (mus.get("line_ids") or [])][:2]
+            rows.append(f"{c['id']} [{PERF.KIND_PL[c['shot_kind']]}, plan: {PERF.FRAMING_PL.get(c['framing'])}, muzyka: segment "
+                        f"{mus.get('segment_id')} ({mus.get('segment_type')}), energia {mus.get('energy')}"
+                        + (f", śpiewane: „{' / '.join(lines)}”" if lines else ", bez śpiewu") + "]\nSzablon: "
+                        + json.dumps({k: base[c["id"]][k] for k in ("image_prompt_en", "video_prompt_en", "camera_movement", "shot_type",
+                                                                   "character_ids", "location_id")}, ensure_ascii=False))
+        prompt = (f"ETAP 6b — PROMPTY UJĘĆ ZESPOŁU.\nKoncepcja: {concept.get('title_pl')}, estetyka {concept.get('aesthetic')} "
+                  f"({concept.get('aesthetic_pl')}).\nVisual Bible zespołu:\n"
+                  f"{_bible_detail(bible_data, {x for c in chunk for x in c.get('member_ids') or []}, (PERF.venue_location(bible_data, chunk[0]['shot_kind']) or {}).get('id'), set())}\n"
+                  f"Oświetlenie występu: {((bible_data.get('band') or {}).get('performance_lighting_en')) or '—'}\n\n"
+                  "Popraw szablony tak, by pasowały do estetyki teledysku i muzyki w tym miejscu, ale NIE zmieniaj planu (shot_type), "
+                  "ruchu kamery (camera_movement), muzyków (character_ids) ani miejsca (location_id). Każdy muzyk w kadrze musi mieć "
+                  "dosłownie swoje niezmienne cechy. Nie opisuj dokładnego ruchu ust zsynchronizowanego ze słowami. "
+                  f"{PROMPT_RULES}{_framing(ctx)}\n\n" + "\n".join(rows) + f"\nZwróć klipy: {', '.join(base)}.")
+        try:
+            data = llm.json("6b_band_prompts", _msg(prompt), S.CLIP_PROMPTS, temperature=0.5, num_predict=900 * len(chunk),
+                            label=",".join(base))
+        except LLMError:
+            data = {}
+        got = {c.get("clip_id"): c for c in data.get("clips") or [] if c.get("clip_id") in base}
+        for c in chunk:
+            t = base[c["id"]]
+            g = got.get(c["id"])
+            if g:
+                g = {**t, **{k: g.get(k) for k in ("description_pl", "image_prompt_en", "video_prompt_en", "negative_prompt_en",
+                                                    "camera_position_en", "character_motion_en", "lighting_en", "color_en",
+                                                    "action_start_en", "action_end_en") if g.get(k)}, "source": "llm"}
+                e, w = V.clip_prompt(g, None, bible_data)
+                if not e:
+                    out[c["id"]], sources[c["id"]] = g, "llm"
+                    if w:
+                        warn_all[c["id"]] = w
+                    continue
+                retries += 1
+            e, w = V.clip_prompt(t, None, bible_data)
+            out[c["id"]], sources[c["id"]] = t, "template"
+            if e:
+                errors_all[c["id"]] = e
+            if w:
+                warn_all[c["id"]] = w
+    return {"clips": out, "validation": {"errors": errors_all, "warnings": warn_all, "retries": retries}, "sources": sources}

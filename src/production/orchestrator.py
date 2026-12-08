@@ -20,6 +20,7 @@ from pathlib import Path
 from src import paths
 from src.production import acestep as ACE
 from src.production import formats as FMT
+from src.production import regen as REGEN
 from src.production.state import ProductionState, STAGES
 
 COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
@@ -84,6 +85,7 @@ class Orchestrator:
     # ------------------------------------------------------------------ inputs
     def set_inputs(self, **inputs):
         aspect = inputs.pop("aspect", None)
+        band = {k: inputs.pop(k) for k in self.BAND_KEYS if k in inputs}
         self.state.data["inputs"].update({k: v for k, v in inputs.items() if v is not None})
         for k in ("gen_resolution", "export_resolution"):  # None = follow the quality profile
             if k in inputs:
@@ -94,6 +96,8 @@ class Orchestrator:
         self.state.save()
         if aspect is not None:
             self.set_format(aspect)
+        if band:
+            self.set_band(**band)
 
     # ------------------------------------------------------------------ 1.0.1 format / resolutions
     def aspect(self):
@@ -122,6 +126,74 @@ class Orchestrator:
             self.emit("scenario", "format", label_pl=f"Format zmieniony na {FMT.ASPECTS[a]} — scenariusz, storyboard i ujęcia "
                                                      "wymagają aktualizacji (poprzednie wersje zachowane, bez ponownej analizy muzyki).")
         return {"aspect": a, "changed": bool(changed), "previous": old}
+
+    # ------------------------------------------------------------------ 1.0.3 band performance shots
+    BAND_KEYS = ("band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals")
+
+    def band_settings(self) -> dict:
+        """Band settings of the project. The Director's budget is the shared source (the advanced Director tab and
+        the simple view both write it); the simple-view inputs are used until a scenario exists."""
+        from src.director import performance as PERF
+        inp = self.state.data["inputs"]
+        src_ = {k: inp.get(k) for k in self.BAND_KEYS if inp.get(k) is not None}
+        db = ((_read_json(self.pdir / "director" / "work" / "state.json") or {}).get("settings") or {}).get("budget") or {}
+        if "band_share" in db:
+            src_.update({k: db[k] for k in self.BAND_KEYS if db.get(k) is not None})
+        return PERF.settings_of(src_)
+
+    def band_budget(self) -> dict:
+        """Director budget keys of the band settings (the same keys the advanced Director tab writes)."""
+        return {k: v for k, v in self.band_settings().items() if k in self.BAND_KEYS}
+
+    def set_band(self, **kw) -> dict:
+        """Change the band share / venue / ratio / A2V. When the scenario was accepted with other values it needs a
+        new acceptance: only the montage and later Director stages are recomputed (Visual Bible and story stay
+        unless the band is switched on or off), generated images and clips are kept and reused when they fit."""
+        from src.director import performance as PERF
+        inp = self.state.data["inputs"]
+        old = self.band_settings()
+        new = PERF.settings_of({**old, **{k: kw[k] for k in self.BAND_KEYS if kw.get(k) is not None}})
+        inp.update({k: new[k] for k in self.BAND_KEYS})
+        self.state.save()
+        if (self.pdir / "director" / "work" / "state.json").exists():  # keep the advanced Director tab in step
+            d = self.get_director()
+            if any(d.settings["budget"].get(k) != new[k] for k in self.BAND_KEYS):
+                d.update_settings({"budget": {k: new[k] for k in self.BAND_KEYS}})
+        changed = PERF.deps(old, "montage") != PERF.deps(new, "montage")
+        if changed and self.state.gate("scenario").get("accepted"):
+            d = self.get_director()
+            if d.accepted:
+                d.accept_scenario(value=False)
+            self.state.unaccept("scenario")
+            self.emit("scenario", "band", label_pl="Zmieniono ujęcia zespołu — scenariusz wymaga ponownej akceptacji "
+                                                   "(materiał, który pasuje, zostanie użyty ponownie).")
+        return {"changed": changed, "settings": new}
+
+    def clip_kinds(self) -> dict:
+        """{clip_id: narrative | performance_concert | performance_studio} of the accepted / latest director plan."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        return {(c.get("id") or c.get("clip_id")): c.get("shot_kind") or "narrative" for c in (ep or {}).get("clips") or []}
+
+    def band_plan(self) -> dict:
+        """Planner result of the director plan: target vs planned screen-time shares, budget split, line-up."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        return (ep or {}).get("performance") or {}
+
+    def edit_kind_shares(self, plan=None) -> dict:
+        """Real screen-time share of the three kinds in the P6 editing plan (what the finished video shows)."""
+        if plan is None:
+            from src.editing import store as STORE
+            plan = STORE.EditingStore(self.pdir).load()
+        kinds = self.clip_kinds()
+        tot, acc = 0.0, {"narrative": 0.0, "performance_concert": 0.0, "performance_studio": 0.0}
+        for sh in (plan or {}).get("shots") or []:
+            dur = float(sh.get("duration") or (float(sh.get("end", 0)) - float(sh.get("start", 0))))
+            k = sh.get("shot_kind") or kinds.get(sh.get("clip_id")) or "narrative"
+            acc[k] = acc.get(k, 0.0) + dur
+            tot += dur
+        return {k: round(v / tot, 4) for k, v in acc.items()} if tot > 0 else {}
 
     def profile(self):
         from src.postprocess import profiles as PF
@@ -241,10 +313,32 @@ class Orchestrator:
         except Exception:  # noqa: BLE001 — auxiliary metadata must never block the scenario
             pass
 
+    PRODUCTION_ENGINES = {"Librosa": "Librosa", "Beat This!": "Beat This!", "SongFormer": "SongFormer",
+                          "Music Flamingo": "Music Flamingo 2601", "Qwen": "Qwen3.5 9B"}
+
+    def analysis_missing_engines(self, analysis=None):
+        """1.0.2: engines the production needs that an existing analysis.json never ran ("skipped"), e.g. a quick
+        analysis made in the advanced "Analizuj" bar (Beat This! + Librosa only, no SongFormer sections).
+        Engines that ran and failed are not listed (their result is final; the Director then uses the fallback split)."""
+        a = analysis if analysis is not None else _read_json(self.pdir / "analysis.json")
+        if not a:
+            return []
+        meta = a.get("model_metadata") or {}
+        out = []
+        for name, key in self.PRODUCTION_ENGINES.items():
+            rec = meta.get(key) or next((v for k, v in meta.items() if k.startswith(name)), None)
+            if rec is None or rec.get("status") == "skipped":
+                out.append(name)
+        return out
+
     def _p1_run(self):
         if (self.pdir / "analysis.json").exists():
-            self.emit("scenario", label_pl="Analiza muzyki: wynik z cache", percent=20)
-            return
+            missing = self.analysis_missing_engines()
+            if not missing:
+                self.emit("scenario", label_pl="Analiza muzyki: wynik z cache", percent=20)
+                return
+            # an incomplete (quick) analysis: run the full one; engine caches make the finished engines instant
+            self.emit("scenario", label_pl=f"Analiza muzyki: uzupełnianie ({', '.join(missing)})", percent=2)
         from src.pipeline import Pipeline
         from src.project.result import export
         t0 = time.perf_counter()
@@ -269,7 +363,7 @@ class Orchestrator:
         lp.mkdir(parents=True, exist_ok=True)
         tfile = lp / "lyrics.txt"
         old = tfile.read_text(encoding="utf-8") if tfile.exists() else None
-        if old == text and (lp / "lyrics_alignment.json").exists():
+        if old == text and (lp / "lyrics_alignment.json").exists() and self._alignment_matches_analysis(lp / "lyrics_alignment.json"):
             self.emit("scenario", label_pl="Synchronizacja tekstu: wynik z cache", percent=35)
             return
         tfile.write_text(text, encoding="utf-8")
@@ -290,6 +384,15 @@ class Orchestrator:
         export_all(res, lp)
         self.state.add_timing("P2", time.perf_counter() - t0)
 
+    def _alignment_matches_analysis(self, path):
+        """1.0.2: the cached P2 result was linked to the current P1 analysis (not to an older / quicker one)."""
+        try:
+            from src.lyrics.pipeline import analysis_id
+            al = (_read_json(path) or {}).get("p1_analysis") or {}
+            return not al.get("analysis_id") or al["analysis_id"] == analysis_id(_read_json(self.pdir / "analysis.json") or {})
+        except Exception:  # noqa: BLE001
+            return True
+
     def get_director(self, text=None):
         from src.director.engine import Director
         if self.director is None:
@@ -309,9 +412,15 @@ class Orchestrator:
             return
         analysis = _read_json(self.pdir / "analysis.json") if ace else None
         directions = "\n".join(x for x in (inp.get("hints"), extra_hints, ACE.director_hints(ace, analysis) if ace else None) if x)
+        from src.director import budget as DB
+        prof = inp.get("budget_profile") or "economy"
+        # 1.0.2: values the simple view controls are always set (an earlier override, e.g. a test excerpt or a clip
+        # limit, never stays behind when the user switches back to the whole song / the profile's limit)
+        base = {"excerpt_start": None, "excerpt_seconds": DB.PROFILES.get(prof, {}).get("excerpt_seconds"),
+                "max_clips": DB.PROFILES.get(prof, {}).get("max_clips")}
         settings = {"video_type": inp.get("video_type") or "auto", "directions": directions,
-                    "budget": {"profile": inp.get("budget_profile") or "economy", **(inp.get("budget_overrides") or {}),
-                               **FMT.director_budget(self.aspect(), d.settings.get("budget"))}}
+                    "budget": {"profile": prof, **base, **(inp.get("budget_overrides") or {}),
+                               **FMT.director_budget(self.aspect(), d.settings.get("budget")), **self.band_budget()}}
         style = (inp.get("style") or "").strip()
         if style:
             settings.update({"aesthetic": "custom", "custom_aesthetic": style})
@@ -333,6 +442,7 @@ class Orchestrator:
         except InterruptedError as e:
             raise Cancelled(str(e)) from e
         self._check()
+        self._repair_prompts(d)
         d.export(note="P7.1 tryb prosty")
         try:
             d.stop_llm()  # free VRAM for P4/P5
@@ -340,9 +450,79 @@ class Orchestrator:
             pass
         self.state.add_timing("P3", time.perf_counter() - t0)
 
+    def _repair_prompts(self, d) -> list:
+        """1.0.3: the prompts stage may finish with a clip that still fails the deterministic check (e.g. a camera
+        movement that contradicts the motion prompt after all LLM retries). Every Director stage is then 'done', so
+        running the Director again would change nothing: such clips get one fresh regeneration (new variant)."""
+        import re
+        try:
+            v = d.validate_all()
+        except Exception:  # noqa: BLE001
+            return []
+        kinds = {c["id"]: c.get("shot_kind") or "narrative" for c in (d.out("montage") or {}).get("clips") or []}
+        bad = sorted({m.group(1) for x in v["errors"] for m in [re.match(r"prompts: (CLIP_\d+)", x)] if m}
+                     & {k for k, kind in kinds.items() if kind == "narrative"})
+        fixed = []
+        for cid in bad:
+            self._check()
+            self.emit("scenario", label_pl=f"Scenariusz: poprawka promptu {cid}…")
+            try:
+                if not d.regenerate_clip(cid).get("errors"):
+                    fixed.append(cid)
+            except Exception:  # noqa: BLE001 — the scenario check reports what is still wrong
+                pass
+        if bad and d.first_pending():
+            d.run()  # stages after prompts (consistency) are brought up to date
+        if bad:
+            self.state.data.setdefault("x_prompt_repairs", []).append({"at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                                                       "clips": bad, "fixed": fixed})
+            self.state.save()
+        return fixed
+
+    def scenario_check(self) -> dict:
+        """1.0.2: is the current scenario complete and valid (accept is allowed only then)?
+        All Director stages done, scenes, shots and clips present, deterministic validation without errors."""
+        out = {"ok": False, "scenes": 0, "shots": 0, "clips": 0, "errors": [], "warnings": [], "segments_source": None}
+        try:
+            d = self.get_director()
+            d.load_context()
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(str(e))
+            return out
+        out["segments_source"] = d.ctx.get("segments_source")
+        status = d.status()
+        out["stages"] = {k: v.get("status") for k, v in status.items()}
+        m = d.out("montage") or {}
+        out["scenes"] = len(((d.out("story") or {}).get("data") or {}).get("scenes") or [])
+        out["shots"], out["clips"] = len(m.get("shots") or []), len(m.get("clips") or [])
+        bad = [k for k, v in status.items() if v.get("status") != "done"]
+        if bad:
+            first = bad[0]
+            err = (d.state["stages"].get(first) or {}).get("error")
+            from src.director.engine import STAGES_PL as DPL
+            spl = {"needs_update": "wymaga aktualizacji", "pending": "jeszcze nie wykonany", "error": "błąd",
+                   "cancelled": "anulowany", "waiting_for_user": "czeka na wybór koncepcji"}
+            out["errors"].append(f"Etap reżysera „{DPL.get(first, first)}”: {spl.get(status[first].get('status'), status[first].get('status'))}"
+                                 + (f" — {err}" if err else ""))
+        for k, n in (("scenes", "scen"), ("shots", "ujęć"), ("clips", "klipów")):
+            if not out[k]:
+                out["errors"].append(f"Scenariusz nie ma {n}.")
+        if not bad:
+            v = d.validate_all()
+            out["errors"] += v["errors"]
+            out["warnings"] = v["warnings"]
+        if self.state.format_mismatch("scenario"):
+            out["errors"].append("Scenariusz powstał dla innego formatu obrazu.")
+        out["ok"] = not out["errors"]
+        return out
+
     def accept_scenario(self, kind="manual"):
         if self.state.format_mismatch("scenario"):
             raise ValueError("Scenariusz powstał dla innego formatu obrazu — kliknij „Generuj scenariusz”, aby go zaktualizować.")
+        chk = self.scenario_check()
+        if not chk["ok"]:
+            raise ValueError("Scenariusz jest niekompletny i nie może zostać zaakceptowany:\n• " + "\n• ".join(chk["errors"][:6])
+                             + "\n\nKliknij „Generuj scenariusz” — powtórzony zostanie tylko wadliwy etap reżysera.")
         d = self.get_director()
         if not (d.state.get("exports") or []):
             d.export(note="akceptacja")
@@ -410,7 +590,8 @@ class Orchestrator:
         self.control_file.unlink(missing_ok=True)
         self.proc = subprocess.Popen([str(COMFY_PY), *args, "--parent-pipe"], cwd=str(paths.ROOT), env=env,
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                     encoding="utf-8", errors="replace")
+                                     encoding="utf-8", errors="replace",
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # 1.0.2: no console window
         self.state.set_running(stage, label_pl=label_pl, worker_pid=self.proc.pid)
         err = []
         threading.Thread(target=lambda: [err.append(x.rstrip()) for x in self.proc.stderr], daemon=True).start()
@@ -717,6 +898,121 @@ class Orchestrator:
 
     def reject_clip(self, cid, reason_pl="odrzucony w trybie prostym"):
         self.video_store().set_rejected(cid, reason_pl)
+
+    # ------------------------------------------------------------------ 1.0.3 automatic regeneration of rejected material
+    def auto_regen_enabled(self) -> bool:
+        return bool(self.state.data["inputs"].get("auto_regen_rejected", True))
+
+    def reject_image(self, slot, reason_pl="odrzucony w trybie prostym"):
+        """Mark the chosen image of ``slot`` rejected. The image stays in the slot history (never deleted)."""
+        s = self.image_store()
+        with s.transaction():
+            sl = s.slot(slot)
+            if not sl or not sl.get("chosen"):
+                raise ValueError(f"{slot}: brak obrazu do odrzucenia")
+            if sl.get("locked"):
+                raise PermissionError(f"{slot} jest zablokowany — najpierw odblokuj")
+            iid = sl["chosen"]
+            sl.update(accepted=False, status="rejected", rejected_reason_pl=reason_pl, rejected_image=iid)
+            im = s.data["images"][iid]
+            im.update(accepted=False, rejected=True, rejected_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+            s.data["history"].append({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "event": "reject", "slot": slot,
+                                      "image": iid, "reason": reason_pl})
+            s.save()
+        return iid
+
+    def reject_and_regenerate(self, what, key, reason_pl="odrzucony w trybie prostym"):
+        """Odrzuć: mark rejected (kept in history) and — when „Automatycznie regeneruj odrzucone” is on — queue
+        exactly one regeneration with a new seed and the same prompt / references. Returns the task (or None)."""
+        if what == "image":
+            rejected = self.reject_image(key, reason_pl)
+        else:
+            vs = self.video_store()
+            rejected = (vs.clip(key) or {}).get("chosen")
+            vs.set_rejected(key, reason_pl)
+        if not self.auto_regen_enabled():
+            return None
+        return self.request_regen(what, key, rejected)
+
+    def open_regen(self, what=None):
+        kinds = [REGEN.TASK_KIND[what]] if what else list(REGEN.TASK_KIND.values())
+        return [t for t in self.state.data["queue"] if t["kind"] in kinds and t["status"] in REGEN.OPEN]
+
+    def request_regen(self, what, key, rejected=None):
+        """One regeneration task per rejection; never a duplicate while one for the same item is open."""
+        st = self.state
+        for t in self.open_regen(what):
+            if t["params"].get("key") == key:
+                t.setdefault("duplicates", 0)
+                t["duplicates"] += 1
+                st.save()
+                return {**t, "duplicate": True}
+        n = sum(1 for t in st.data["queue"] if t["kind"] == REGEN.TASK_KIND[what] and t["params"].get("key") == key) + 1
+        params = {"key": key, "rejected": rejected, "n": n}
+        if what == "clip":  # P5 uses a fixed seed: a new one, same prompt / start frame
+            vs = self.video_store()
+            seed = REGEN.new_seed(vs.data.get("project_id") or self.pdir.name, key, n)
+            with vs.transaction():
+                c = vs.ensure_clip(key)
+                c.setdefault("override", {})
+                c["override"]["seed"] = seed
+                vs.save()
+            params["seed"] = seed
+        t = st.enqueue(REGEN.STAGE[what], REGEN.TASK_KIND[what], params, dedupe=False)
+        if self.worker_running(REGEN.STAGE[what]):
+            root = (self.image_store() if what == "image" else self.video_store()).root
+            REGEN.post(root, what, [key])
+            st.task_update(t["id"], status="running", handed_to_worker=True)
+            self.emit(REGEN.STAGE[what], "regen", label_pl=f"{key}: dodano do trwającej kolejki (nowy seed)")
+        return t
+
+    def worker_running(self, stage) -> bool:
+        """A P4/P5 worker of ``stage`` is generating right now (this process or another one)."""
+        if self.proc is not None and self.proc.poll() is None and (self.state.data.get("running") or {}).get("stage") == stage:
+            return True
+        return self.state.status(stage) == "generating"
+
+    def settle_regen(self):
+        """Close regeneration tasks whose item has a new chosen version; tasks a finished worker did not reach go
+        back to 'pending' (run next). Returns the open tasks per kind."""
+        st = self.state
+        ia = self.image_store().data
+        vs = self.video_store().data
+        for t in self.open_regen():
+            what = "image" if t["kind"] == REGEN.TASK_KIND["image"] else "clip"
+            key, rej = t["params"].get("key"), t["params"].get("rejected")
+            rec = (ia.get("slots") or {}).get(key) if what == "image" else (vs.get("clips") or {}).get(key)
+            if rec is None:
+                st.task_update(t["id"], status="superseded", note_pl="element nie istnieje w aktualnym planie")
+            elif rec.get("chosen") and rec.get("chosen") != rej and rec.get("status") not in ("rejected", "generating"):
+                st.task_update(t["id"], status="done", result=rec.get("chosen"))
+            elif rec.get("accepted") or rec.get("locked"):
+                st.task_update(t["id"], status="superseded", note_pl="zaakceptowany ręcznie")
+            elif t["status"] != "pending" and not self.worker_running(REGEN.STAGE[what]):
+                st.task_update(t["id"], status="pending", handed_to_worker=False)
+        return {w: [t["params"]["key"] for t in self.open_regen(w)] for w in ("image", "clip")}
+
+    def run_regen(self, what):
+        """Run the open regeneration tasks of one kind in ONE worker (images: P4, clips: P5). Items rejected while
+        it runs are handed to the same worker. Tasks are closed when a new version is chosen."""
+        keys = self.settle_regen()[what]
+        if not keys:
+            return []
+        for t in self.open_regen(what):
+            self.state.task_update(t["id"], status="running")
+        try:
+            if what == "image":
+                self.run_storyboard(slots=keys, mode="manual")
+            else:
+                self.run_shots(clips=keys)
+        finally:
+            REGEN.take((self.image_store() if what == "image" else self.video_store()).root, what)  # leftovers stay as tasks
+            left = self.settle_regen()[what]
+            for t in self.open_regen(what):  # tried once and still no new version: no endless retry loop
+                if t["params"].get("key") in keys:
+                    self.state.task_update(t["id"], status="failed",
+                                           note_pl="nie powstała nowa wersja — użyj „Generuj ponownie” lub „Ponów odrzucone”")
+        return [k for k in keys if k not in left]
 
     def choose_clip(self, cid, vid):
         self.video_store().choose(cid, vid)

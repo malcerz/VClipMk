@@ -1,0 +1,837 @@
+"""1.0.3: band performance shots inside the Director (P3) — deterministic part.
+
+Three kinds of material share one timeline and one clip budget:
+
+* ``narrative``            — the existing story (P3 scenes, LLM shot plan and prompts),
+* ``performance_concert``  — the musicians on a concert stage,
+* ``performance_studio``   — the same musicians in a studio / rehearsal room.
+
+The user sets the *screen-time* share of the band (0–100 %, step 5 %), never a number of clips. This module:
+
+* derives a line-up that fits the music (instrumentation, vocals, genre — never a forced rock band for electronic,
+  instrumental or solo music) and deterministic fallback descriptions of the musicians and both venues;
+* assigns every planned shot a kind so that the real performance share of the timeline matches the target within a
+  tolerance given by the shot lengths (cut points are never moved for it), spread over the whole song by error
+  diffusion weighted with the music (energy, instrumental parts, choruses, the scene's affinity) — never one block;
+* splits the existing clip budget between narrative and performance clips (no extra clips for the band) and lets one
+  performance clip serve several shots (consecutive shots of one take keep the song time; other shots reuse it);
+* gives every performance clip a framing (whole band, one musician, instrument, hands, backlit silhouette, drums,
+  vocalist at the microphone, stage-view camera, gear details); a frontal close-up of the singing vocalist is used
+  only when lip-sync was confirmed — otherwise profile / silhouette shots;
+* binds an optional Audio-to-Video clip to its real position in the song (``audio_sync``): such a clip is never moved
+  to another part of the song without being marked as unsynchronised;
+* keeps clip ids stable between montages (the same scene / framing keeps its id), so material that is already
+  generated stays in use when only the share changes. Nothing is ever deleted.
+
+Solo parts get a featured instrument only when the analysis names one (segment label / description); no timestamp is
+ever invented.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+KINDS = ("narrative", "performance_concert", "performance_studio")
+KIND_PL = {"narrative": "Fabuła", "performance_concert": "Koncert", "performance_studio": "Studio"}
+VENUES = ("concert", "studio", "mixed")
+VENUE_PL = {"concert": "Koncert", "studio": "Studio / sala prób", "mixed": "Mieszane"}
+DEFAULTS = {"band_share": 0.0, "band_venue": "concert", "band_concert_ratio": 0.5, "band_a2v": False,
+            "band_a2v_vocals": True, "band_lipsync_confirmed": False}
+SHARE_STEP = 0.05
+LEVELS_PL = {0: "wyłącznie narracja", 25: "sporadyczne ujęcia zespołu", 50: "równowaga fabuły i występu",
+             75: "dominują ujęcia zespołu", 100: "wyłącznie występ muzyczny"}
+BAND_ID0 = 81                         # musicians CHAR_81.. (never collide with story characters CHAR_01..)
+LOC_CONCERT, LOC_STUDIO = "LOC_81", "LOC_82"
+PLANNER_VERSION = 1
+
+
+# ------------------------------------------------------------------ settings
+def settings_of(budget: dict | None) -> dict:
+    b = budget or {}
+    out = {k: b.get(k, v) for k, v in DEFAULTS.items()}
+    out["band_share"] = snap_share(out["band_share"])
+    out["band_concert_ratio"] = min(1.0, max(0.0, round(float(out["band_concert_ratio"] or 0.0), 4)))
+    if out["band_venue"] not in VENUES:
+        out["band_venue"] = "concert"
+    return out
+
+
+def snap_share(v) -> float:
+    """0–1, exact value (the slider steps by 5 %, the number field accepts any value; a percentage > 1 works too)."""
+    try:
+        v = float(v or 0.0)
+    except (TypeError, ValueError):
+        v = 0.0
+    if v > 1.0:
+        v /= 100.0
+    return round(min(1.0, max(0.0, v)), 4)
+
+
+def enabled(budget) -> bool:
+    return settings_of(budget)["band_share"] > 0.0
+
+
+def deps(budget, level="montage"):
+    """Fingerprint parts of the band settings. Empty when the band is off: projects of 1.0.2 keep their fingerprints."""
+    st = settings_of(budget)
+    if st["band_share"] <= 0:
+        return {}
+    if level in ("bible", "story"):  # who plays and where — not how much
+        return {"band": True, "venue": st["band_venue"], "v": PLANNER_VERSION}
+    return {"band": st, "v": PLANNER_VERSION}
+
+
+def venue_targets(st) -> dict:
+    """Screen-time fractions of the three kinds."""
+    s = st["band_share"]
+    if st["band_venue"] == "concert":
+        c = s
+    elif st["band_venue"] == "studio":
+        c = 0.0
+    else:
+        c = s * st["band_concert_ratio"]
+    return {"narrative": round(1.0 - s, 4), "performance_concert": round(c, 4), "performance_studio": round(s - c, 4)}
+
+
+# ------------------------------------------------------------------ music → line-up
+ELECTRONIC = re.compile(r"\b(edm|electronic|electro|house|techno|trance|dubstep|drum and bass|dnb|synthwave|synth-?pop|"
+                        r"idm|ambient|downtempo|trap|hip[- ]?hop|lo-?fi|chillwave|electronica|club)\b", re.I)
+SOLO_GENRE = re.compile(r"\b(singer[- ]songwriter|folk|acoustic|ballad|chanson|piano ballad)\b", re.I)
+INSTR = [  # (role, regex on the instrumentation text, instrument description)
+    ("guitarist", r"\b(electric guitars?|guitars?|riffs?)\b", "electric guitar"),
+    ("bassist", r"\b(bass guitar|electric bass|double bass|upright bass|bass(?!\s*drum)(?![- ]?(?:line)?\s*synth))\b", "bass guitar"),
+    ("drummer", r"\b(drum kit|drums|drummer|snare|cymbals?|toms?)\b", "drum kit"),
+    ("keyboardist", r"\b(piano|keyboards?|organ|rhodes|electric piano|wurlitzer)\b", "keyboard"),
+    ("synth_player", r"\b(synth(?:esizer)?s?|pads?|arpeggiat\w*|sequencer)\b", "analog synthesizer"),
+    ("violinist", r"\b(violins?|fiddle|strings? section|string quartet)\b", "violin"),
+    ("cellist", r"\b(cellos?)\b", "cello"),
+    ("saxophonist", r"\b(sax(?:ophone)?s?)\b", "saxophone"),
+    ("trumpeter", r"\b(trumpets?|brass|horns? section)\b", "trumpet"),
+]
+ROLE_PL = {"vocalist": "Wokalista", "guitarist": "Gitarzysta", "bassist": "Basista", "drummer": "Perkusista",
+           "keyboardist": "Klawiszowiec", "synth_player": "Syntezatory", "producer": "Producent (elektronika)",
+           "violinist": "Skrzypek", "cellist": "Wiolonczelista", "saxophonist": "Saksofonista", "trumpeter": "Trębacz"}
+ROLE_EN = {"vocalist": "lead vocalist", "guitarist": "guitarist", "bassist": "bass player", "drummer": "drummer",
+           "keyboardist": "keyboard player", "synth_player": "synthesizer player", "producer": "electronic music producer",
+           "violinist": "violinist", "cellist": "cellist", "saxophonist": "saxophonist", "trumpeter": "trumpet player"}
+MAX_MEMBERS = 5
+
+
+def _txt(v):
+    if isinstance(v, dict):
+        en = v.get("en")
+        if isinstance(en, dict):
+            return str(en.get("value") or "")
+        return str(v.get("value") or en or "")
+    return str(v or "")
+
+
+def music_profile(analysis: dict | None, ctx: dict | None = None, extra_text: str = "") -> dict:
+    """What the analysis says about genre, instruments and vocals (texts of Music Flamingo / DSP), plus the solo parts
+    it names. Nothing is guessed beyond the texts: an empty analysis gives an empty profile."""
+    a = analysis or {}
+    mf = (a.get("music_flamingo") or {}).get("answers") or {}
+    genre = " ".join(x for x in (_txt(a.get("genre")), mf.get("genre") or "") if x)
+    instr = " ".join(x for x in (_txt(a.get("instrumentation")), mf.get("instruments") or "") if x)
+    vocals = " ".join(x for x in (_txt(a.get("vocals")), mf.get("vocals") or "") if x)
+    extra = extra_text or ""
+    has_text = bool(((ctx or {}).get("lyrics") or {}).get("has_text"))
+    no_voc = re.search(r"\b(no vocals?|instrumental (?:track|piece|only)|without vocals?|purely instrumental)\b", vocals + " " + instr, re.I)
+    voc_words = re.search(r"\b(vocals?|sing(?:s|ing|er)?|rap(?:s|ping|per)?|voice|choir)\b", vocals + " " + instr + " " + extra, re.I)
+    has_vocals = has_text or (bool(voc_words) and not no_voc)
+    gender = ("female" if re.search(r"\b(female|woman|women)\b", vocals, re.I) else
+              "male" if re.search(r"\b(male|man|men)\b", vocals, re.I) else None)
+    src = instr + " " + extra
+    found = []
+    for role, rx, desc in INSTR:
+        if re.search(rx, src, re.I):
+            found.append(role)
+    electronic = bool(ELECTRONIC.search(genre + " " + extra))
+    if electronic and re.search(r"\b(electronic drums?|drum machine|programmed drums?|808|kick)\b", src, re.I) \
+            and not re.search(r"\b(live drums?|acoustic drums?|drum kit|drummer)\b", src, re.I):
+        found = [r for r in found if r != "drummer"]
+    if re.search(r"\b(synth[- ]?bass|808|bass synth)\b", src, re.I) and not re.search(r"\b(bass guitar|electric bass|double bass)\b", src, re.I):
+        found = [r for r in found if r != "bassist"]
+    return {"genre_text": genre.strip(), "instrumentation_text": instr.strip(), "vocals_text": vocals.strip(),
+            "has_vocals": bool(has_vocals), "vocal_gender": gender, "instruments": found, "electronic": electronic,
+            "solo_genre": bool(SOLO_GENRE.search(genre + " " + extra)),
+            "solos": solo_parts(a, ctx)}
+
+
+def solo_parts(analysis, ctx=None):
+    """Segments the analysis itself calls a solo (label or per-segment description). Returns
+    [{segment_id, start, end, instrument|None}] — empty when nothing is recognised."""
+    out = []
+    det = {s.get("id"): s for s in ((analysis or {}).get("segments_detailed") or {}).get("items") or []}
+    for seg in (ctx or {}).get("segments") or []:
+        label = str(seg.get("type") or "")
+        d = det.get(seg["id"]) or {}
+        desc = " ".join(str(v) for v in ((d.get("music_flamingo") or {}).get("answers_en") or {}).values())
+        m = re.search(r"\b(guitar|bass|drum|piano|keyboard|synth\w*|sax\w*|violin|trumpet)\w*\s+solo\b", desc, re.I)
+        if "solo" in label.lower() or m:
+            out.append({"segment_id": seg["id"], "start": seg["start"], "end": seg["end"],
+                        "instrument": (m.group(1).lower() if m else None)})
+    return out
+
+
+def lineup(profile: dict) -> list[dict]:
+    """Performers that fit the music. Electronic → producer at synths / pads (+ singer); instrumental → no singer;
+    singer-songwriter → one singer playing the instrument; a rock line-up only when the instruments say so."""
+    roles = list(profile.get("instruments") or [])
+    voc = profile.get("has_vocals")
+    out = []
+    if profile.get("electronic"):
+        if voc:
+            out.append("vocalist")
+        out.append("producer")
+        out += [r for r in roles if r in ("guitarist", "drummer", "violinist", "cellist", "saxophonist", "trumpeter", "keyboardist")]
+    elif profile.get("solo_genre") and len(roles) <= 2:
+        out.append("vocalist" if voc else (roles[0] if roles else "keyboardist"))
+        if not voc:
+            out += roles[1:]
+    else:
+        if voc:
+            out.append("vocalist")
+        out += roles
+        if not out:
+            out = ["vocalist", "keyboardist"] if voc else ["keyboardist"]
+    seen, res = set(), []
+    for r in out:
+        if r not in seen:
+            seen.add(r)
+            res.append(r)
+    res = res[:MAX_MEMBERS]
+    solo_singer = profile.get("solo_genre") and len(roles) <= 2 and voc
+    members = []
+    for i, r in enumerate(res):
+        instr = None
+        if r == "vocalist" and solo_singer and roles:
+            instr = dict((x[0], x[2]) for x in INSTR).get(roles[0])
+        elif r != "vocalist":
+            instr = "synthesizers, sampler and drum pads" if r == "producer" else dict((x[0], x[2]) for x in INSTR).get(r)
+        members.append({"id": f"CHAR_{BAND_ID0 + i:02d}", "role": r, "role_pl": ROLE_PL.get(r, r), "role_en": ROLE_EN.get(r, r),
+                        "instrument_en": instr, "sings": r == "vocalist",
+                        "gender": profile.get("vocal_gender") if r == "vocalist" else None})
+    return members
+
+
+# ------------------------------------------------------------------ fallback bible items (LLM refines them)
+_LOOKS = [  # distinct, generator-friendly looks; LLM output replaces them when valid
+    ("short black hair with a shaved undercut", "angular face, sharp cheekbones, dark brown eyes", "lean",
+     "black leather jacket over a plain white T-shirt", ["short black undercut hair", "black leather jacket", "silver hoop earring"]),
+    ("shoulder-length wavy auburn hair", "freckled oval face, green eyes", "slim",
+     "dark green corduroy shirt with rolled sleeves", ["wavy auburn shoulder-length hair", "green corduroy shirt", "freckles"]),
+    ("shaved head", "broad face, short dark beard, brown eyes", "stocky",
+     "grey sleeveless band T-shirt and black jeans", ["shaved head", "short dark beard", "grey sleeveless T-shirt"]),
+    ("long straight platinum blonde hair", "pale narrow face, blue eyes, thin eyebrows", "tall and slim",
+     "oversized burgundy knit sweater", ["long platinum blonde hair", "burgundy knit sweater", "round wire glasses"]),
+    ("curly dark hair tied in a bun", "warm brown skin, round face, dark eyes", "medium build",
+     "mustard yellow bomber jacket", ["curly dark hair in a bun", "mustard yellow bomber jacket", "small nose ring"]),
+]
+
+
+def fallback_member(m: dict, i: int, style_en: str = "") -> dict:
+    hair, face, build, wear, traits = _LOOKS[i % len(_LOOKS)]
+    who = {"female": "woman", "male": "man"}.get(m.get("gender") or "", "musician")
+    instr = f" playing the {m['instrument_en']}" if m.get("instrument_en") else ""
+    return {"id": m["id"], "name_pl": m["role_pl"], "age_range": "25-35", "face_en": face, "build_en": build, "hair_en": hair,
+            "wardrobe_en": wear, "distinctive_features_en": traits[2], "personality_pl": "skupiony, pewny na scenie",
+            "story_role_pl": f"muzyk zespołu — {m['role_pl'].lower()}", "performer": True, "band_role": m["role"],
+            "instrument_en": m.get("instrument_en"), "sings": m.get("sings", False),
+            "reference_prompt_en": (f"Portrait of a {who}, {m['role_en']}{instr}, {face}, {hair}, wearing {wear}. "
+                                    f"{style_en}".strip()),
+            "invariant_traits_en": list(traits)}
+
+
+def fallback_venues(style_en: str = "") -> list[dict]:
+    return [
+        {"id": LOC_CONCERT, "name_pl": "Scena koncertowa", "architecture_en": "medium-sized club stage with a black drum riser, "
+         "amplifier stacks and a lighting truss", "era_en": "contemporary", "time_of_day_en": "night",
+         "weather_en": "indoor, light haze", "lighting_en": "coloured stage spotlights and backlight cutting through haze",
+         "key_elements_en": ["drum riser", "amplifier stacks", "lighting truss", "microphone stands", "haze"],
+         "reference_prompt_en": "Empty concert stage of a club at night, drum riser, amplifiers, microphone stands, coloured "
+                                f"spotlights in light haze, audience space in darkness. {style_en}".strip(),
+         "performance_venue": "concert"},
+        {"id": LOC_STUDIO, "name_pl": "Studio / sala prób", "architecture_en": "intimate recording studio live room with wooden "
+         "acoustic panels, rugs and cables on the floor", "era_en": "contemporary", "time_of_day_en": "evening",
+         "weather_en": "indoor", "lighting_en": "warm practical lamps and soft window light",
+         "key_elements_en": ["acoustic panels", "rugs", "studio microphones", "headphones", "cables"],
+         "reference_prompt_en": "Empty recording studio live room, wooden acoustic panels, rugs, studio microphones on stands, "
+                                f"headphones, warm practical lamps. {style_en}".strip(),
+         "performance_venue": "studio"},
+    ]
+
+
+def merge_band(bible_data: dict, members: list[dict], venues: list[dict], meta: dict) -> dict:
+    """Musicians as characters (``performer``), venues as locations, band metadata in ``bible['band']``.
+    Story characters / locations are untouched; earlier band items are replaced."""
+    import copy
+    b = copy.deepcopy(bible_data or {})
+    ids = {m["id"] for m in members} | {v["id"] for v in venues}
+    b["characters"] = [c for c in b.get("characters") or [] if not c.get("performer") and c.get("id") not in ids] + members
+    b["locations"] = [l for l in b.get("locations") or [] if not l.get("performance_venue") and l.get("id") not in ids] + venues
+    b["band"] = meta
+    return b
+
+
+def band_members(bible_data):
+    return [c for c in (bible_data or {}).get("characters") or [] if c.get("performer")]
+
+
+def venue_location(bible_data, kind):
+    want = "concert" if kind == "performance_concert" else "studio"
+    for l in (bible_data or {}).get("locations") or []:
+        if l.get("performance_venue") == want:
+            return l
+    return None
+
+
+# ------------------------------------------------------------------ shot kinds
+AFFINITY = {"low": -0.35, "medium": 0.0, "high": 0.35}
+CHORUS = re.compile(r"\b(chorus|refrain|hook|drop|climax)\b", re.I)
+
+
+def _seg_at(ctx, t):
+    for s in ctx.get("segments") or []:
+        if s["start"] - 1e-6 <= t < s["end"]:
+            return s
+    segs = ctx.get("segments") or []
+    return segs[-1] if segs else None
+
+
+def _overlap(a0, a1, regions):
+    tot = 0.0
+    for r in regions or []:
+        tot += max(0.0, min(a1, r["end"]) - max(a0, r["start"]))
+    return tot / max(1e-6, a1 - a0)
+
+
+def shot_weight(shot, ctx, scenes_by_id=None):
+    """How well a shot suits the band (music dramaturgy): energy, instrumental parts, choruses, scene affinity;
+    a verse line sung in the shot leans to the story."""
+    t0, t1 = shot["start"], shot["end"]
+    seg = _seg_at(ctx, (t0 + t1) / 2) or {}
+    e = seg.get("energy")
+    e = 0.5 if e is None else float(e)
+    inst = _overlap(t0, t1, ctx.get("instrumental_regions"))
+    chorus = 1.0 if CHORUS.search(str(seg.get("type") or "")) else 0.0
+    lyr = 1.0 if (shot.get("lines") or any(ln.get("tier") == "anchor" and ln.get("start") is not None and t0 <= ln["start"] < t1
+                                            for ln in ctx.get("lines") or [])) else 0.0
+    sc = (scenes_by_id or {}).get(shot.get("scene_id")) or {}
+    aff = AFFINITY.get(sc.get("performance_affinity") or "medium", 0.0)
+    return round(0.7 * e + 0.5 * inst + 0.3 * chorus - 0.2 * lyr * (1.0 - chorus) + aff, 4)
+
+
+def tolerance_frames(shots, total_frames):
+    """Half of the median shot: the share cannot be met more exactly without moving cuts (which never happens)."""
+    d = sorted(s["end_frame"] - s["start_frame"] for s in shots) or [0]
+    return max(1, int(round(d[len(d) // 2] / 2)))
+
+
+def assign_kinds(shots, ctx, settings, scenes_by_id=None):
+    """Set ``shot_kind`` on every shot. Returns statistics (target vs planned shares, spread over the song)."""
+    st = settings_of(settings) if "band_share" in (settings or {}) else settings
+    share = st["band_share"]
+    total = sum(s["end_frame"] - s["start_frame"] for s in shots) or 1
+    w = {s["id"]: shot_weight(s, ctx, scenes_by_id) for s in shots}
+    wm = sum(w.values()) / max(1, len(w))
+    perf = set()
+    if share >= 1.0 - 1e-9:
+        perf = {s["id"] for s in shots}
+    elif share > 0:
+        acc_t = acc_p = 0.0
+        prev = False
+        for s in shots:  # error diffusion: even spread over the song, music decides where exactly
+            d = s["end_frame"] - s["start_frame"]
+            acc_t += share * d
+            deficit = acc_t - acc_p
+            bias = 0.9 * (w[s["id"]] - wm) * d + (0.15 * d if prev else -0.05 * d)
+            if deficit + bias >= d / 2:
+                perf.add(s["id"])
+                acc_p += d
+                prev = True
+            else:
+                prev = False
+        tol = tolerance_frames(shots, total)
+        for _ in range(len(shots)):  # exact-share correction: flip the shot that fixes the most, music-wise best
+            got = sum(s["end_frame"] - s["start_frame"] for s in shots if s["id"] in perf)
+            err = got - share * total
+            if abs(err) <= tol:
+                break
+            cand = [s for s in shots if (s["id"] in perf) == (err > 0)]
+            best = None
+            for s in cand:
+                d = s["end_frame"] - s["start_frame"]
+                new = abs(err - d) if err > 0 else abs(err + d)
+                if new >= abs(err):
+                    continue
+                key = (new, w[s["id"]] if err > 0 else -w[s["id"]])
+                if best is None or key < best[0]:
+                    best = (key, s)
+            if best is None:
+                break
+            perf.symmetric_difference_update({best[1]["id"]})
+    tg = venue_targets(st)
+    _venues(shots, perf, st, ctx)
+    for s in shots:
+        if s["id"] not in perf:
+            s["shot_kind"] = "narrative"
+    return stats(shots, tg, ctx.get("duration"))
+
+
+def _venues(shots, perf, st, ctx):
+    """Concert / studio per run of consecutive performance shots (no flicker between venues inside one run)."""
+    runs, cur = [], []
+    for s in shots:
+        if s["id"] in perf:
+            if cur and cur[-1]["end_frame"] != s["start_frame"]:
+                runs.append(cur)
+                cur = []
+            cur.append(s)
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    if st["band_venue"] in ("concert", "studio"):
+        k = "performance_concert" if st["band_venue"] == "concert" else "performance_studio"
+        for r in runs:
+            for s in r:
+                s["shot_kind"] = k
+        return
+    ratio = st["band_concert_ratio"]
+    energy = []
+    for r in runs:
+        es = [(_seg_at(ctx, (s["start"] + s["end"]) / 2) or {}).get("energy") for s in r]
+        es = [x for x in es if x is not None]
+        energy.append(sum(es) / len(es) if es else 0.5)
+    em = sum(energy) / max(1, len(energy))
+    # a long run is split into blocks of ≤ 4 shots so a 50/50 mix is reachable inside one long performance part
+    blocks, ben = [], []
+    for r, e in zip(runs, energy):
+        for i in range(0, len(r), 4):
+            blocks.append(r[i:i + 4])
+            ben.append(e)
+    acc_t = acc_c = 0.0
+    for r, e in zip(blocks, ben):
+        d = sum(s["end_frame"] - s["start_frame"] for s in r)
+        acc_t += ratio * d
+        concert = (acc_t - acc_c) + 0.8 * (e - em) * d >= d / 2
+        if ratio >= 1.0:
+            concert = True
+        elif ratio <= 0.0:
+            concert = False
+        if concert:
+            acc_c += d
+        for s in r:
+            s["shot_kind"] = "performance_concert" if concert else "performance_studio"
+
+
+def stats(shots, targets=None, duration=None):
+    total = sum(s["end_frame"] - s["start_frame"] for s in shots) or 1
+    got = {k: 0 for k in KINDS}
+    for s in shots:
+        got[s.get("shot_kind") or "narrative"] += s["end_frame"] - s["start_frame"]
+    planned = {k: round(v / total, 4) for k, v in got.items()}
+    out = {"planned": planned, "target": targets, "tolerance_frames": tolerance_frames(shots, total),
+           "tolerance_share": round(tolerance_frames(shots, total) / total, 4)}
+    if shots:  # spread: performance share in each third of the song (a share in one block only = bad spread)
+        f0, f1 = shots[0]["start_frame"], shots[-1]["end_frame"]
+        thirds = []
+        for k in range(3):
+            a, b = f0 + (f1 - f0) * k / 3, f0 + (f1 - f0) * (k + 1) / 3
+            tot = perf = 0.0
+            for s in shots:
+                o = max(0.0, min(b, s["end_frame"]) - max(a, s["start_frame"]))
+                tot += o
+                if (s.get("shot_kind") or "narrative") != "narrative":
+                    perf += o
+            thirds.append(round(perf / tot, 3) if tot else 0.0)
+        out["performance_by_third"] = thirds
+    if targets:
+        perf_t = targets["performance_concert"] + targets["performance_studio"]
+        perf_p = planned["performance_concert"] + planned["performance_studio"]
+        out["performance_target"] = round(perf_t, 4)
+        out["performance_planned"] = round(perf_p, 4)
+        out["within_tolerance"] = abs(perf_t - perf_p) <= out["tolerance_share"] + 1e-9
+    return out
+
+
+# ------------------------------------------------------------------ clip budget
+def split_budget(max_clips, n_narr_need, n_perf_need, share):
+    """Clips for the story and for the band inside ONE budget (never max_clips for each)."""
+    max_clips = int(max_clips)
+    if n_perf_need <= 0:
+        return max_clips, 0
+    if n_narr_need <= 0:
+        return 0, min(max_clips, n_perf_need)
+    perf = min(n_perf_need, max(1, int(round(max_clips * share))))
+    narr = max(1, max_clips - perf)
+    if narr + perf > max_clips:
+        perf = max(1, max_clips - narr)
+    spare = max_clips - narr - perf
+    if spare > 0 and n_perf_need > perf:  # narrative needs fewer than its part: the rest serves the band
+        perf += min(spare, n_perf_need - perf)
+    return narr, perf
+
+
+def perf_windows(shots, clip_f):
+    """Consecutive performance shots of one kind form takes of at most one clip length; inside a take the clip time
+    follows the song time (source = shot start − take start)."""
+    wins, cur = [], None
+    for s in shots:
+        k = s.get("shot_kind") or "narrative"
+        if k == "narrative":
+            cur = None
+            continue
+        if cur and cur["kind"] == k and cur["end_frame"] == s["start_frame"] and s["end_frame"] - cur["anchor_frame"] <= clip_f:
+            cur["shots"].append(s)
+            cur["end_frame"] = s["end_frame"]
+        else:
+            cur = {"kind": k, "anchor_frame": s["start_frame"], "end_frame": s["end_frame"], "shots": [s]}
+            wins.append(cur)
+    return wins
+
+
+def _pick_even(n_items, n_pick):
+    if n_pick >= n_items:
+        return list(range(n_items))
+    if n_pick <= 0:
+        return []
+    return sorted({min(n_items - 1, int((i + 0.5) * n_items / n_pick)) for i in range(n_pick)})
+
+
+def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, settings, id_of=None):
+    """Performance clips for the performance shots. Returns (clips, info, conflicts). Shots get clip_id and source range;
+    takes beyond the budget reuse a clip of the same venue (marked, never audio-synchronised)."""
+    st = settings
+    clip_f = round(clip_s * fps)
+    wins = perf_windows(shots, clip_f)
+    n = min(len(wins), int(budget_clips))
+    conflicts = []
+    if wins and n <= 0:
+        conflicts.append({"kind": "no_clip_budget_for_band", "message_pl": "Budżet klipów nie zostawia miejsca na ujęcia zespołu."})
+        n = 1
+    # quota per kind ∝ duration, ≥ 1 for a kind that has takes
+    by_kind = {}
+    for i, w in enumerate(wins):
+        by_kind.setdefault(w["kind"], []).append(i)
+    dur = {k: sum(wins[i]["end_frame"] - wins[i]["anchor_frame"] for i in v) for k, v in by_kind.items()}
+    tot = sum(dur.values()) or 1
+    quota = {k: max(1, int(round(n * dur[k] / tot))) for k in by_kind}
+    while sum(quota.values()) > n and any(q > 1 for q in quota.values()):
+        k = max(quota, key=lambda x: quota[x] - n * dur[x] / tot)
+        quota[k] -= 1
+    while sum(quota.values()) < n:
+        k = max(quota, key=lambda x: (len(by_kind[x]) - quota[x], dur[x]))
+        if quota[k] >= len(by_kind[k]):
+            break
+        quota[k] += 1
+    own = set()
+    for k, idx in by_kind.items():
+        q = min(quota.get(k, 0), len(idx))
+        if q < len(idx):  # prefer takes with more musical weight, still evenly spread
+            weights = [sum(shot_weight(s, ctx) for s in wins[i]["shots"]) for i in idx]
+            even = _pick_even(len(idx), q)
+            chosen = set(idx[j] for j in even)
+            # swap an evenly chosen take for a stronger neighbour (±1) when it is clearly stronger
+            for j in even:
+                for nb in (j - 1, j + 1):
+                    if 0 <= nb < len(idx) and idx[nb] not in chosen and weights[nb] > weights[j] + 0.25:
+                        chosen.discard(idx[j])
+                        chosen.add(idx[nb])
+                        break
+            own |= chosen
+        else:
+            own |= set(idx)
+    vocal_member = next((m for m in members if m.get("sings")), None)
+    clips, by_id = [], {}
+    framing_state = {"i": 0, "prev": None}
+    for i, w in enumerate(wins):
+        if i not in own:
+            continue
+        t_a = w["anchor_frame"] / fps
+        fr, who = choose_framing(w, ctx, members, st, framing_state)
+        cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
+        sync = None
+        if st.get("band_a2v"):
+            sync = {"start_s": round(t_a, 4), "duration_s": float(clip_s),
+                    "source": "vocals" if (fr in ("vocalist_mic", "vocalist_profile") and st.get("band_a2v_vocals")
+                                           and vocal_member) else "mix",
+                    "lipsync_claimed": False}
+        c = {"id": cid, "scene_id": w["shots"][0]["scene_id"], "duration_seconds": clip_s, "duration_frames": clip_f,
+             "fps": fps, "used_by_shots": [], "uses": [], "shot_kind": w["kind"], "framing": fr, "member_ids": who,
+             "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
+             "music": music_at(ctx, t_a, t_a + clip_s)}
+        clips.append(c)
+        by_id[cid] = c
+        for s in w["shots"]:
+            a, b = s["start_frame"] - w["anchor_frame"], s["end_frame"] - w["anchor_frame"]
+            _use(c, s, a, b, fps, reuse=False, synced=bool(sync))
+    # takes without an own clip: reuse a clip of the same venue (least used, not the one just before)
+    prev_cid = None
+    for i, w in enumerate(wins):
+        if i in own:
+            prev_cid = w["shots"][-1].get("clip_id")
+            continue
+        pool = [c for c in clips if c["shot_kind"] == w["kind"]] or clips
+        for s in w["shots"]:
+            d = s["end_frame"] - s["start_frame"]
+            cand = [c for c in pool if c["id"] != prev_cid] or pool
+            # a synchronised clip with a singing vocalist must not land elsewhere in the song
+            cand = [c for c in cand if not (c.get("audio_sync") and c["framing"] in ("vocalist_mic", "vocalist_profile"))] or cand
+            c = min(cand, key=lambda x: (len(x["used_by_shots"]), x["id"]))
+            a = 0 if d >= clip_f else min(clip_f - d, (len(c["used_by_shots"]) * round(fps * 0.7)) % max(1, clip_f - d + 1))
+            _use(c, s, a, a + min(d, clip_f), fps, reuse=True, synced=False)
+            prev_cid = c["id"]
+    reused = sum(s["end_frame"] - s["start_frame"] for s in shots if s.get("shot_kind") != "narrative" and s.get("reuses_material"))
+    info = {"takes": len(wins), "clips": len(clips), "reused_seconds": round(reused / fps, 3),
+            "clips_by_kind": {k: sum(1 for c in clips if c["shot_kind"] == k) for k in KINDS if k != "narrative"},
+            "framings": {c["id"]: c["framing"] for c in clips}}
+    return clips, info, conflicts
+
+
+def _use(c, s, a, b, fps, reuse, synced):
+    c["used_by_shots"].append(s["id"])
+    c["uses"].append({"shot": s["id"], "source_in_frame": a, "source_out_frame": b})
+    s.update({"clip_id": c["id"], "source_in_frame": a, "source_out_frame": b, "source_in": round(a / fps, 4),
+              "source_out": round(b / fps, 4), "reuses_material": reuse, "audio_locked": bool(synced and not reuse)})
+
+
+def music_at(ctx, t0, t1):
+    seg = _seg_at(ctx, (t0 + t1) / 2) or {}
+    inst = _overlap(t0, t1, ctx.get("instrumental_regions"))
+    lines = [ln["id"] for ln in ctx.get("lines") or [] if ln.get("start") is not None and t0 - 0.05 <= ln["start"] < t1]
+    return {"segment_id": seg.get("id"), "segment_type": seg.get("type"), "energy": seg.get("energy"),
+            "instrumental_fraction": round(inst, 3), "line_ids": lines, "vocals": bool(lines) or inst < 0.5}
+
+
+FRAMINGS = ["full_band", "single_musician", "instrument_closeup", "hands", "backlit_silhouette", "drums",
+            "vocalist_mic", "stage_pov", "gear_detail"]
+FRAMING_PL = {"full_band": "cały zespół", "single_musician": "pojedynczy muzyk", "instrument_closeup": "instrument",
+              "hands": "dłonie muzyka", "backlit_silhouette": "sylwetka pod światło", "drums": "perkusja",
+              "vocalist_mic": "wokalista przy mikrofonie", "vocalist_profile": "wokalista z profilu / pod światło",
+              "stage_pov": "kamera z perspektywy sceny", "gear_detail": "detale sprzętu"}
+FRAMING_SHOT = {"full_band": "wide", "single_musician": "medium", "instrument_closeup": "close_up", "hands": "insert",
+                "backlit_silhouette": "medium_wide", "drums": "medium", "vocalist_mic": "medium_close",
+                "vocalist_profile": "medium_close", "stage_pov": "wide", "gear_detail": "insert"}
+FRAMING_CAM = {"full_band": "dolly_in", "single_musician": "orbit", "instrument_closeup": "static", "hands": "static",
+               "backlit_silhouette": "static", "drums": "handheld", "vocalist_mic": "dolly_in", "vocalist_profile": "static",
+               "stage_pov": "dolly_out", "gear_detail": "static"}
+
+
+def choose_framing(win, ctx, members, st, state):
+    """Rotation of varied framings fitting the musicians and the music at the take; returns (framing, member ids)."""
+    t0 = win["shots"][0]["start"]
+    t1 = win["shots"][-1]["end"]
+    mus = music_at(ctx, t0, t1)
+    roles = {(m.get("band_role") or m.get("role")): m for m in members}
+    instr = [m for m in members if m.get("instrument_en")]
+    singer = next((m for m in members if m.get("sings")), None)
+    solo = next((x for x in (ctx.get("_band_solos") or []) if x["start"] <= t0 < x["end"] and x.get("instrument")), None)
+    opts = list(FRAMINGS)
+    if "drummer" not in roles:
+        opts.remove("drums")
+    if not instr:
+        for f in ("instrument_closeup", "hands"):
+            opts.remove(f)
+    if not singer or not mus["vocals"]:
+        opts.remove("vocalist_mic")
+    if len(members) < 2:
+        opts.remove("full_band")
+    if solo:  # the analysis names the soloing instrument: feature it
+        feat = next((m for m in instr if solo["instrument"] and solo["instrument"][:4] in (m.get("instrument_en") or "")), None)
+        if feat:
+            state["prev"] = "instrument_closeup"
+            return "instrument_closeup", [feat["id"]]
+    i = state["i"]
+    for _ in range(len(opts)):
+        f = opts[i % len(opts)]
+        i += 1
+        if f != state["prev"]:
+            break
+    state["i"], state["prev"] = i, f
+    if f == "vocalist_mic" and not st.get("band_lipsync_confirmed"):
+        f = "vocalist_profile"  # lip-sync not confirmed: no long frontal close-up of the singing vocalist
+    if f in ("full_band", "stage_pov", "backlit_silhouette"):
+        who = [m["id"] for m in members]
+    elif f == "drums":
+        who = [roles["drummer"]["id"]]
+    elif f in ("vocalist_mic", "vocalist_profile"):
+        who = [singer["id"]]
+    elif f in ("instrument_closeup", "hands"):
+        who = [instr[(i // 2) % len(instr)]["id"]]
+    elif f == "single_musician":
+        pool = [m for m in members if not m.get("sings")] or members
+        who = [pool[(i // 3) % len(pool)]["id"]]
+    else:
+        who = []
+    return f, who
+
+
+# ------------------------------------------------------------------ prompts (deterministic fallback; LLM may refine)
+def _traits(c):
+    return ", ".join((c.get("invariant_traits_en") or [])[:3])
+
+
+def member_text(m):
+    instr = f" playing the {m['instrument_en']}" if m.get("instrument_en") else (" singing" if m.get("sings") else "")
+    return f"the {ROLE_EN.get(m.get('band_role'), 'musician')} ({_traits(m)}){instr}"
+
+
+def template_prompt(clip, bible_data, style_en=""):
+    """A complete, valid clip prompt (validate.clip_prompt rules) without the LLM."""
+    members = {m["id"]: m for m in band_members(bible_data)}
+    who = [members[i] for i in clip.get("member_ids") or [] if i in members]
+    loc = venue_location(bible_data, clip["shot_kind"]) or {}
+    meta = (bible_data or {}).get("band") or {}
+    light = meta.get("performance_lighting_en") or loc.get("lighting_en") or "stage light"
+    place = ("on the concert stage" if clip["shot_kind"] == "performance_concert" else "in the recording studio")
+    fr = clip["framing"]
+    names = "; ".join(member_text(m) for m in who)
+    look = (bible_data or {}).get("lens_and_texture_en") or ""
+    img = {
+        "full_band": f"Wide shot of the whole band {place}: {names}.",
+        "single_musician": f"Medium shot of {names} {place}.",
+        "instrument_closeup": f"Close-up of the instrument of {names} {place}, strings and hands in sharp focus.",
+        "hands": f"Insert shot of the hands of {names} on the instrument {place}.",
+        "backlit_silhouette": f"Backlit silhouettes of the band {place}, strong light behind them: {names}.",
+        "drums": f"Medium shot of {names} behind the drum kit {place}, cymbals catching the light.",
+        "vocalist_mic": f"Medium close-up of {names} at the microphone {place}.",
+        "vocalist_profile": f"Side profile medium close-up of {names} at the microphone {place}, face partly in shadow.",
+        "stage_pov": f"Wide view from the back of the stage over the shoulders of the band towards the lights: {names}.",
+        "gear_detail": f"Insert shot of music gear {place}: amplifier knobs, cables and pedals in shallow focus.",
+    }[fr]
+    img += f" {light}. {(loc.get('reference_prompt_en') or '')[:160]} {look}".rstrip()
+    motion = {
+        "full_band": "The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage.",
+        "single_musician": "The musician plays with focused intensity and sways to the rhythm as the camera orbits slowly around them.",
+        "instrument_closeup": "Fingers move quickly over the instrument in rhythm, light flickers softly over it; the camera stays static.",
+        "hands": "The hands play the rhythm with steady motion, small vibrations visible; the camera stays static.",
+        "backlit_silhouette": "The silhouettes move to the music while the backlight pulses and haze drifts slowly; static camera.",
+        "drums": "The drummer hits the snare and cymbals in a driving rhythm, sticks blurring with speed, handheld camera shakes slightly.",
+        "vocalist_mic": "The vocalist sings into the microphone with expressive gestures while the camera slowly dollies in.",
+        "vocalist_profile": "The vocalist sings with eyes half closed, the head moving gently with the melody; the camera stays static.",
+        "stage_pov": "The band plays toward the lights while the camera pulls back slowly across the stage.",
+        "gear_detail": "Indicator lights flicker and cables vibrate gently with the bass; the camera stays static.",
+    }[fr]
+    pres = [{"character_id": m["id"], "presence": "silhouette" if fr == "backlit_silhouette" else "physical",
+             "face_visible": fr not in ("backlit_silhouette", "hands", "instrument_closeup", "stage_pov")} for m in who]
+    return {"clip_id": clip["id"], "description_pl": f"{KIND_PL[clip['shot_kind']]}: {FRAMING_PL.get(fr, fr)}",
+            "image_prompt_en": re.sub(r"\s+", " ", img).strip(), "video_prompt_en": motion,
+            "negative_prompt_en": "extra fingers, deformed hands, deformed instrument, extra limbs, text, watermark, flicker, blurry face",
+            "character_ids": [m["id"] for m in who], "location_id": loc.get("id"), "prop_ids": [],
+            "shot_type": FRAMING_SHOT.get(fr, "medium"), "camera_position_en": "eye level at the stage edge",
+            "camera_movement": FRAMING_CAM.get(fr, "static"),
+            "character_motion_en": "playing music in rhythm" if who else "",
+            "lighting_en": light, "color_en": "consistent with the video palette",
+            "action_start_en": "The music is already playing.", "action_end_en": "The music continues.",
+            "continuity_en": [f"same musicians as in every performance shot ({', '.join(m['id'] for m in who)})"] if who else [],
+            "character_presence": pres, "material": "generated", "shot_kind": clip["shot_kind"], "framing": fr,
+            "source": "template"}
+
+
+# ------------------------------------------------------------------ stable clip ids (reuse of generated material)
+def signature(clip):
+    if (clip.get("shot_kind") or "narrative") == "narrative":
+        return ("narrative", clip.get("scene_id"), clip.get("_ordinal", 0))
+    sync = clip.get("audio_sync")
+    return (clip["shot_kind"], clip.get("framing"), tuple(clip.get("member_ids") or []),
+            round(float(sync["start_s"]), 2) if sync else None, clip.get("_ordinal", 0))
+
+
+def stable_ids(clips, shots, prev_clips):
+    """Give every new clip the id of an earlier clip with the same signature (same scene and position in it for the story;
+    same venue, framing and musicians for the band); new clips get ids above every earlier one. Returns {new: old}."""
+    new_sig = signatures(clips)
+    old = {}
+    for cid, sg in signatures(prev_clips or []).items():
+        old.setdefault(sg, cid)
+    used = set()
+    mapping = {}
+    for c in clips:
+        oid = old.get(new_sig[c["id"]])
+        if oid and oid not in used:
+            mapping[c["id"]] = oid
+            used.add(oid)
+
+    def num(x):
+        m = re.search(r"(\d+)$", x or "")
+        return int(m.group(1)) if m else 0
+    nxt = max([num(c["id"]) for c in prev_clips or []] + [0]) + 1
+    taken = set(mapping.values())
+    for c in clips:
+        if c["id"] in mapping:
+            continue
+        while f"CLIP_{nxt:03d}" in taken:
+            nxt += 1
+        mapping[c["id"]] = f"CLIP_{nxt:03d}"
+        taken.add(mapping[c["id"]])
+        nxt += 1
+    for c in clips:
+        c["id"] = mapping[c["id"]]
+    for s in shots:
+        if s.get("clip_id") in mapping:
+            s["clip_id"] = mapping[s["clip_id"]]
+    clips.sort(key=lambda c: num(c["id"]))
+    return mapping
+
+
+def signatures(clips) -> dict:
+    """{clip id: signature text} with ordinals inside a signature group (stable across montages)."""
+    out, cnt = {}, {}
+    for c in clips or []:
+        base = signature({**c, "_ordinal": 0})
+        o = cnt.get(base, 0)
+        cnt[base] = o + 1
+        out[c["id"]] = repr(signature({**c, "_ordinal": o}))
+    return out
+
+
+# ------------------------------------------------------------------ LLM band description → bible items
+def _english(t):
+    t = t or ""
+    return bool(t.strip()) and sum(1 for ch in t if ch.isascii()) / max(1, len(t)) >= 0.97
+
+
+def merge_llm(members, venues, got):
+    """LLM descriptions over the deterministic line-up: id, role, instrument and singing stay deterministic; an invalid
+    item (non-English prompt, < 3 invariant traits) keeps its fallback. Returns (members, venues, meta, validation)."""
+    val = {"errors": [], "fallback_items": []}
+    by_role = {}
+    for x in (got or {}).get("members") or []:
+        by_role.setdefault(x.get("role") or x.get("id"), x)
+    out = []
+    for i, m in enumerate(members):
+        x = by_role.get(m["band_role"]) or by_role.get(m["id"]) or (((got or {}).get("members") or [None] * (i + 1))[i]
+                                                                       if i < len((got or {}).get("members") or []) else None)
+        ok = bool(x) and _english(x.get("reference_prompt_en")) and len([t for t in x.get("invariant_traits_en") or [] if t]) >= 3
+        if not ok:
+            val["fallback_items"].append(m["id"])
+            out.append(m)
+            continue
+        item = dict(m)
+        for k in ("name_pl", "age_range", "face_en", "build_en", "hair_en", "wardrobe_en", "distinctive_features_en",
+                  "personality_pl", "reference_prompt_en"):
+            if x.get(k):
+                item[k] = x[k]
+        item["invariant_traits_en"] = [t for t in x["invariant_traits_en"] if t][:6]
+        out.append(item)
+    vout = []
+    for v in venues:
+        key = "concert_stage" if v["performance_venue"] == "concert" else "studio"
+        x = (got or {}).get(key) or {}
+        if _english(x.get("reference_prompt_en")):
+            item = dict(v)
+            for k in ("name_pl", "architecture_en", "era_en", "time_of_day_en", "weather_en", "lighting_en", "reference_prompt_en"):
+                if x.get(k):
+                    item[k] = x[k]
+            if x.get("key_elements_en"):
+                item["key_elements_en"] = list(x["key_elements_en"])[:8]
+            vout.append(item)
+        else:
+            val["fallback_items"].append(v["id"])
+            vout.append(v)
+    meta = {k: (got or {}).get(k) for k in ("performance_lighting_en", "performance_style_en", "band_link_pl")
+            if _english((got or {}).get(k)) or k.endswith("_pl")}
+    return out, vout, meta, val

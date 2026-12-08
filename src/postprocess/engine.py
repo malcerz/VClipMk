@@ -221,7 +221,8 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
     t0 = time.perf_counter()
     proc = subprocess.Popen([str(COMFY_PY), "-m", "src.postprocess.worker", str(spec_path)], cwd=str(paths.ROOT),
                             env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            encoding="utf-8", errors="replace")
+                            encoding="utf-8", errors="replace",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # 1.0.2: no console window
     tel = RND._RenderTelemetry(proc.pid).start()
     err_lines = []
     threading.Thread(target=lambda: [err_lines.append(x.rstrip()) for x in proc.stderr], daemon=True).start()

@@ -103,7 +103,7 @@ def recover_all() -> dict:
 
 def new_project(audio_path, name_suffix: str | None = None):
     audio = Path(audio_path)
-    pdir = paths.project_dir(audio) if not name_suffix else Path(str(paths.project_dir(audio)) + "_" + _safe(name_suffix))
+    pdir = paths.project_dir(audio) if not name_suffix else Path(str(paths.project_dir(audio, active=False)) + "_" + _safe(name_suffix))
     pdir.mkdir(parents=True, exist_ok=True)
     st = ProductionState(pdir)
     st.data["audio"] = str(audio)

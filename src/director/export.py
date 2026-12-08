@@ -98,7 +98,8 @@ def export_version(d, note=None):
                           "reference_images": [f"ref_{x}.png" for x in (p.get("character_ids") or [])] + ([f"ref_{p['location_id']}.png"] if p.get("location_id") else []),
                           "keyframe_placeholder": f"keyframes/{s['clip_id']}.png",
                           "locked": s["id"] in d.state["locks"]["shots"], "manual": bool(s.get("manual")),
-                          "flags": d.state["item_flags"].get(s["clip_id"])})
+                          "flags": d.state["item_flags"].get(s["clip_id"]),
+                          **({"shot_kind": s["shot_kind"], "audio_locked": bool(s.get("audio_locked"))} if s.get("shot_kind") else {})})
     dump("storyboard.json", {**H("storyboard"), "fps": (m or {}).get("fps"), "shots": board,
                              "shot_plan": (plan or {}).get("scenes"), "consistency": cons})
     queue = []
@@ -124,7 +125,8 @@ def export_version(d, note=None):
                                "statistics": (m or {}).get("statistics"), "allocation": (m or {}).get("allocation"),
                                "conflicts": (m or {}).get("conflicts"), "timeline_errors": (m or {}).get("timeline_errors"),
                                "estimate": (m or {}).get("estimate"), "budget_warnings": (m or {}).get("budget_warnings"),
-                               "planner": (m or {}).get("planner"), "notes": (m or {}).get("notes")})
+                               "planner": (m or {}).get("planner"), "notes": (m or {}).get("notes"),
+                               **({"performance": m["performance"]} if (m or {}).get("performance") else {})})
     (folder / "screenplay.md").write_text(_markdown(d, version, story, sp_scenes, bible, concepts, lines, m, pr), encoding="utf-8")
     (folder / "prompts.csv").write_text(_csv(m, pr), encoding="utf-8-sig")
     rec = {"version": version, "at": now(), "status": status["overall"], "errors": len(val["errors"]), "note": note}

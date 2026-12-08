@@ -1,0 +1,651 @@
+{
+ "started": "2026-12-08 14:09:03",
+ "shares": {
+  "25%": {
+   "planned": 0.2506,
+   "tolerance": 0.0065,
+   "thirds": [
+    0.252,
+    0.22,
+    0.28
+   ],
+   "clips": 28,
+   "budget": {
+    "max_clips": 30,
+    "narrative": 22,
+    "performance": 8,
+    "narrative_needed": 31,
+    "performance_takes": 18,
+    "used": 28
+   },
+   "shots": 71,
+   "reused_ids": 20
+  },
+  "50%": {
+   "planned": 0.496,
+   "tolerance": 0.0065,
+   "thirds": [
+    0.497,
+    0.498,
+    0.494
+   ],
+   "clips": 27,
+   "budget": {
+    "max_clips": 30,
+    "narrative": 15,
+    "performance": 15,
+    "narrative_needed": 21,
+    "performance_takes": 30,
+    "used": 27
+   },
+   "shots": 71,
+   "reused_ids": 20
+  },
+  "75%": {
+   "planned": 0.7491,
+   "tolerance": 0.0065,
+   "thirds": [
+    0.785,
+    0.732,
+    0.731
+   ],
+   "clips": 28,
+   "budget": {
+    "max_clips": 30,
+    "narrative": 8,
+    "performance": 22,
+    "narrative_needed": 14,
+    "performance_takes": 43,
+    "used": 28
+   },
+   "shots": 71,
+   "reused_ids": 20
+  },
+  "100%": {
+   "planned": 1.0,
+   "tolerance": 0.0065,
+   "thirds": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "clips": 30,
+   "budget": {
+    "max_clips": 30,
+    "narrative": 0,
+    "performance": 30,
+    "narrative_needed": 0,
+    "performance_takes": 54,
+    "used": 30
+   },
+   "shots": 71,
+   "reused_ids": 22
+  },
+  "concert 50/50": {
+   "concert_of_band": 1.0,
+   "clips": {
+    "narrative": 12,
+    "performance_concert": 15,
+    "performance_studio": 0
+   }
+  },
+  "studio 50/50": {
+   "concert_of_band": 0.0,
+   "clips": {
+    "narrative": 12,
+    "performance_concert": 0,
+    "performance_studio": 15
+   }
+  },
+  "mixed 50/50": {
+   "concert_of_band": 0.501,
+   "clips": {
+    "narrative": 12,
+    "performance_concert": 8,
+    "performance_studio": 7
+   }
+  },
+  "mixed 70/30": {
+   "concert_of_band": 0.71,
+   "clips": {
+    "narrative": 12,
+    "performance_concert": 11,
+    "performance_studio": 4
+   }
+  }
+ },
+ "reuse": {
+  "kept_ids": 17,
+  "same_prompt": 17,
+  "clips_before": 28,
+  "clips_after": 27
+ },
+ "a2v_export": {
+  "synced_clips": 15,
+  "export": "projects\\Lower_Loveday_-_Is_It_Right__84e34482\\director_unittest_103\\versions\\v010"
+ },
+ "p6": {
+  "script": {
+   "share": {
+    "narrative": 0.5042,
+    "performance_concert": 0.4958
+   },
+   "shots": 71
+  },
+  "dynamic": {
+   "share": {
+    "narrative": 0.5039,
+    "performance_concert": 0.4961
+   },
+   "shots": 133
+  },
+  "calm": {
+   "share": {
+    "narrative": 0.4972,
+    "performance_concert": 0.5028
+   },
+   "shots": 48
+  }
+ },
+ "electronic": {
+  "roles": [
+   "vocalist",
+   "producer"
+  ]
+ },
+ "regen": {
+  "queue": [
+   {
+    "kind": "regen_image",
+    "status": "done",
+    "params": {
+     "key": "clip:CLIP_001:start",
+     "rejected": "CLIP_001_start_v001",
+     "n": 1
+    },
+    "handed_to_worker": null,
+    "duplicates": 1
+   },
+   {
+    "kind": "regen_image",
+    "status": "done",
+    "params": {
+     "key": "clip:CLIP_003:start",
+     "rejected": "CLIP_003_start_v001",
+     "n": 1
+    },
+    "handed_to_worker": true,
+    "duplicates": null
+   },
+   {
+    "kind": "regen_image",
+    "status": "done",
+    "params": {
+     "key": "clip:CLIP_001:start",
+     "rejected": "CLIP_001_start_v002",
+     "n": 2
+    },
+    "handed_to_worker": null,
+    "duplicates": null
+   },
+   {
+    "kind": "regen_image",
+    "status": "done",
+    "params": {
+     "key": "clip:CLIP_003:start",
+     "rejected": "CLIP_003_start_v002",
+     "n": 2
+    },
+    "handed_to_worker": null,
+    "duplicates": null
+   },
+   {
+    "kind": "regen_image",
+    "status": "done",
+    "params": {
+     "key": "clip:CLIP_001:start",
+     "rejected": "CLIP_001_start_v003",
+     "n": 3
+    },
+    "handed_to_worker": false,
+    "duplicates": null
+   },
+   {
+    "kind": "regen_clip",
+    "status": "done",
+    "params": {
+     "key": "CLIP_001",
+     "rejected": "CLIP_001_v001",
+     "n": 1,
+     "seed": 110755835
+    },
+    "handed_to_worker": null,
+    "duplicates": 1
+   }
+  ],
+  "shot_items": {
+   "CLIP_001": "review",
+   "CLIP_002": "accepted",
+   "CLIP_003": "missing"
+  }
+ },
+ "results": [
+  {
+   "name": "skład: rock z gitarą/basem/perkusją → wokalista + 3 muzyków",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skład: muzyka elektroniczna → bez klasycznego zespołu rockowego (producent + wokal)",
+   "ok": true,
+   "detail": "['vocalist', 'producer']"
+  },
+  {
+   "name": "skład: utwór instrumentalny → bez wokalisty",
+   "ok": true,
+   "detail": "['guitarist', 'keyboardist', 'violinist']"
+  },
+  {
+   "name": "skład: singer-songwriter → jedna osoba śpiewająca z gitarą",
+   "ok": true,
+   "detail": "[{'id': 'CHAR_81', 'role': 'vocalist', 'role_pl': 'Wokalista', 'role_en': 'lead vocalist', 'instrument_en': 'electric guitar', 'sings': True, 'gender': 'female'}]"
+  },
+  {
+   "name": "solówka: brak rozpoznania → brak wymyślonego czasu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solówka: rozpoznana w opisie segmentu → tylko ten segment",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4 --slots: brakujące zależności dodane przechodnio, w kolejności (portret → sylwetka → klatka)",
+   "ok": true,
+   "detail": "['char:CHAR_81:master', 'char:CHAR_81:full_body', 'clip:CLIP_005:start']"
+  },
+  {
+   "name": "0 %: brak pól zespołu w montażu (zgodność ze starszymi projektami)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "0 %: odciski etapów identyczne jak bez ustawień zespołu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "25 %: rzeczywisty udział czasu zespołu w tolerancji (25.1% vs 25%, ±0.7%)",
+   "ok": true,
+   "detail": "{'planned': 0.2506, 'tolerance': 0.0065, 'thirds': [0.252, 0.22, 0.28], 'clips': 28, 'budget': {'max_clips': 30, 'narrative': 22, 'performance': 8, 'narrative_needed': 31, 'performance_takes': 18, 'used': 28}, 'shots': 71, 'reused_ids': 20}"
+  },
+  {
+   "name": "25 %: budżet klipów zachowany (≤ 30, wspólny dla fabuły i zespołu)",
+   "ok": true,
+   "detail": "28"
+  },
+  {
+   "name": "25 %: oś czasu bez błędów, cięcia jak przy 0 %",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "25 %: ujęcia zespołu rozłożone w całym teledysku (każda tercja > 0)",
+   "ok": true,
+   "detail": "[0.252, 0.22, 0.28]"
+  },
+  {
+   "name": "25 %: walidacja pakietu bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "50 %: rzeczywisty udział czasu zespołu w tolerancji (49.6% vs 50%, ±0.7%)",
+   "ok": true,
+   "detail": "{'planned': 0.496, 'tolerance': 0.0065, 'thirds': [0.497, 0.498, 0.494], 'clips': 27, 'budget': {'max_clips': 30, 'narrative': 15, 'performance': 15, 'narrative_needed': 21, 'performance_takes': 30, 'used': 27}, 'shots': 71, 'reused_ids': 20}"
+  },
+  {
+   "name": "50 %: budżet klipów zachowany (≤ 30, wspólny dla fabuły i zespołu)",
+   "ok": true,
+   "detail": "27"
+  },
+  {
+   "name": "50 %: oś czasu bez błędów, cięcia jak przy 0 %",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "50 %: ujęcia zespołu rozłożone w całym teledysku (każda tercja > 0)",
+   "ok": true,
+   "detail": "[0.497, 0.498, 0.494]"
+  },
+  {
+   "name": "50 %: walidacja pakietu bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "75 %: rzeczywisty udział czasu zespołu w tolerancji (74.9% vs 75%, ±0.7%)",
+   "ok": true,
+   "detail": "{'planned': 0.7491, 'tolerance': 0.0065, 'thirds': [0.785, 0.732, 0.731], 'clips': 28, 'budget': {'max_clips': 30, 'narrative': 8, 'performance': 22, 'narrative_needed': 14, 'performance_takes': 43, 'used': 28}, 'shots': 71, 'reused_ids': 20}"
+  },
+  {
+   "name": "75 %: budżet klipów zachowany (≤ 30, wspólny dla fabuły i zespołu)",
+   "ok": true,
+   "detail": "28"
+  },
+  {
+   "name": "75 %: oś czasu bez błędów, cięcia jak przy 0 %",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "75 %: ujęcia zespołu rozłożone w całym teledysku (każda tercja > 0)",
+   "ok": true,
+   "detail": "[0.785, 0.732, 0.731]"
+  },
+  {
+   "name": "75 %: walidacja pakietu bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "100 %: rzeczywisty udział czasu zespołu w tolerancji (100.0% vs 100%, ±0.7%)",
+   "ok": true,
+   "detail": "{'planned': 1.0, 'tolerance': 0.0065, 'thirds': [1.0, 1.0, 1.0], 'clips': 30, 'budget': {'max_clips': 30, 'narrative': 0, 'performance': 30, 'narrative_needed': 0, 'performance_takes': 54, 'used': 30}, 'shots': 71, 'reused_ids': 22}"
+  },
+  {
+   "name": "100 %: budżet klipów zachowany (≤ 30, wspólny dla fabuły i zespołu)",
+   "ok": true,
+   "detail": "30"
+  },
+  {
+   "name": "100 %: oś czasu bez błędów, cięcia jak przy 0 %",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "100 %: walidacja pakietu bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "100 %: wyłącznie występ (brak ujęć fabularnych)",
+   "ok": true,
+   "detail": "{'planned': 1.0, 'tolerance': 0.0065, 'thirds': [1.0, 1.0, 1.0], 'clips': 30, 'budget': {'max_clips': 30, 'narrative': 0, 'performance': 30, 'narrative_needed': 0, 'performance_takes': 54, 'used': 30}, 'shots': 71, 'reused_ids': 22}"
+  },
+  {
+   "name": "budżet 20 klipów i 50 % → łącznie ≤ 20 (nie 20 fabularnych + 20 koncertowych)",
+   "ok": true,
+   "detail": "{'max_clips': 20, 'narrative': 10, 'performance': 10, 'narrative_needed': 21, 'performance_takes': 30, 'used': 17}"
+  },
+  {
+   "name": "budżet: ujęcia zespołu ponownie wykorzystują materiał (różne fragmenty klipów)",
+   "ok": true,
+   "detail": "21"
+  },
+  {
+   "name": "tryb concert: wyłącznie koncert",
+   "ok": true,
+   "detail": "{'concert_of_band': 1.0, 'clips': {'narrative': 12, 'performance_concert': 15, 'performance_studio': 0}}"
+  },
+  {
+   "name": "tryb studio: wyłącznie studio",
+   "ok": true,
+   "detail": "{'concert_of_band': 0.0, 'clips': {'narrative': 12, 'performance_concert': 0, 'performance_studio': 15}}"
+  },
+  {
+   "name": "tryb mieszany mixed 50/50: koncert ≈ 50% czasu zespołu (±15 pp, bloki ujęć)",
+   "ok": true,
+   "detail": "{'concert_of_band': 0.501, 'clips': {'narrative': 12, 'performance_concert': 8, 'performance_studio': 7}, 'venue_switches': 0}"
+  },
+  {
+   "name": "tryb mieszany mixed 70/30: koncert ≈ 70% czasu zespołu (±15 pp, bloki ujęć)",
+   "ok": true,
+   "detail": "{'concert_of_band': 0.71, 'clips': {'narrative': 12, 'performance_concert': 11, 'performance_studio': 4}, 'venue_switches': 0}"
+  },
+  {
+   "name": "ci sami muzycy (stałe ID) w studiu i na koncercie",
+   "ok": true,
+   "detail": "{'performance_concert': ['CHAR_81', 'CHAR_82', 'CHAR_83', 'CHAR_84'], 'performance_studio': ['CHAR_81', 'CHAR_82', 'CHAR_83', 'CHAR_84']}"
+  },
+  {
+   "name": "różnorodne plany występu (≥ 5 rodzajów)",
+   "ok": true,
+   "detail": "['backlit_silhouette', 'drums', 'full_band', 'gear_detail', 'hands', 'instrument_closeup', 'single_musician', 'stage_pov', 'vocalist_profile']"
+  },
+  {
+   "name": "bez potwierdzonego lip-sync: brak frontalnych zbliżeń śpiewającego wokalisty",
+   "ok": true,
+   "detail": "['drums', 'hands', 'full_band', 'instrument_closeup', 'hands', 'vocalist_profile', 'gear_detail', 'single_musician', 'backlit_silhouette', 'full_band', 'stage_pov', 'gear_detail', 'instrument_closeup', 'backlit_silhouette', 'drums']"
+  },
+  {
+   "name": "Visual Bible: muzycy CHAR_8x z ≥ 3 niezmiennymi cechami, scena i studio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zmiana udziału 25 → 50 %: Visual Bible i historia bez zmian (tylko montaż i dalej)",
+   "ok": true,
+   "detail": "{'interpretation': 'done', 'concepts': 'done', 'bible': 'done', 'story': 'done', 'montage': 'needs_update', 'shot_plan': 'needs_update', 'prompts': 'needs_update', 'consistency': 'needs_update'}"
+  },
+  {
+   "name": "zmiana udziału: wcześniejsze klipy zachowują ID i prompty (materiał pozostaje aktualny)",
+   "ok": true,
+   "detail": "{'kept': 17, 'same_prompt': 17, 'carried': 17}"
+  },
+  {
+   "name": "zmiana udziału nie generuje ponownie historii (brak nowych wywołań etapu 4)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A2V: klip zsynchronizowany używany w swojej pozycji utworu (źródło = czas ujęcia − początek klipu)",
+   "ok": true,
+   "detail": "15"
+  },
+  {
+   "name": "A2V: użycie poza własnym fragmentem oznaczone jako niesynchroniczne (audio_locked = false)",
+   "ok": true,
+   "detail": "15"
+  },
+  {
+   "name": "A2V: brak deklaracji lip-sync",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "eksport: generation_queue z rodzajem ujęcia, planem i audio_sync",
+   "ok": true,
+   "detail": "['narrative', 'performance_concert']"
+  },
+  {
+   "name": "eksport: plan montażu z udziałem zadanym i zaplanowanym",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "P4: referencje muzyków, sceny i studia + klatki występu z referencjami muzyków",
+   "ok": true,
+   "detail": "{'refs': ['char:CHAR_01:full_body', 'char:CHAR_01:master', 'char:CHAR_01:three_quarter', 'char:CHAR_81:full_body', 'char:CHAR_81:master', 'char:CHAR_81:three_quarter', 'char:CHAR_82:full_body', 'char:CHAR_82:master', 'char:CHAR_82:three_quarter', 'char:CHAR_83:full_body', 'char:CHAR_83:master', 'char:CHAR_83:three_quarter'], 'perf_keyframes': 12}"
+  },
+  {
+   "name": "P6 tryb script: udział zespołu w montażu 49.6 % ≈ cel 50 % (±5 pp)",
+   "ok": true,
+   "detail": "{'share': {'narrative': 0.5042, 'performance_concert': 0.4958}, 'shots': 71}"
+  },
+  {
+   "name": "P6 tryb dynamic: udział zespołu w montażu 49.6 % ≈ cel 50 % (±5 pp)",
+   "ok": true,
+   "detail": "{'share': {'narrative': 0.5039, 'performance_concert': 0.4961}, 'shots': 133}"
+  },
+  {
+   "name": "P6 tryb dynamic: ujęcia zespołu tylko z klipów swojego rodzaju (koncert/studio/fabuła)",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "P6 tryb dynamic: ujęcia zsynchronizowane z utworem pozostają w swojej pozycji (25)",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "P6 tryb calm: udział zespołu w montażu 50.3 % ≈ cel 50 % (±5 pp)",
+   "ok": true,
+   "detail": "{'share': {'narrative': 0.4972, 'performance_concert': 0.5028}, 'shots': 48}"
+  },
+  {
+   "name": "P6 tryb calm: ujęcia zespołu tylko z klipów swojego rodzaju (koncert/studio/fabuła)",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "P6 tryb calm: ujęcia zsynchronizowane z utworem pozostają w swojej pozycji (3)",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "selektor: ujęcie zsynchronizowane zachowuje zakres źródła (1,5 s → klatka 36)",
+   "ok": true,
+   "detail": "{'id': 'S1', 'start_frame': 0, 'end_frame': 48, 'clip_id': 'C1', 'audio_locked': True, 'source_in': 1.5, 'source_in_frame': 36, 'source_out_frame': 84, 'source_fps': '24/1', 'source_out': 3.5, 'audio_sync_offset_frames': 0}"
+  },
+  {
+   "name": "selektor: zakres poza końcem klipu przycięty jawnie (offset raportowany, bez cichego przesunięcia)",
+   "ok": true,
+   "detail": "{'id': 'S2', 'start_frame': 48, 'end_frame': 96, 'clip_id': 'C1', 'audio_locked': True, 'source_in': 3.0, 'source_in_frame': 72, 'source_out_frame': 120, 'source_fps': '24/1', 'source_out': 5.0, 'audio_sync_offset_frames': -24}"
+  },
+  {
+   "name": "utwór elektroniczny (analiza P1): skład bez gitary/basu/perkusji rockowej",
+   "ok": true,
+   "detail": "['vocalist', 'producer']"
+  },
+  {
+   "name": "utwór elektroniczny: 50 % w tolerancji",
+   "ok": true,
+   "detail": "0.499903790648451"
+  },
+  {
+   "name": "niepoprawny opis zespołu z LLM → deterministyczne opisy (zespół nigdy pusty)",
+   "ok": true,
+   "detail": "{'errors': [], 'fallback_items': ['CHAR_81', 'CHAR_82', 'CHAR_83', 'CHAR_84']}"
+  },
+  {
+   "name": "ustawienie „Automatycznie regeneruj odrzucone” domyślnie włączone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Odrzuć obraz: status „odrzucony”, obraz zostaje w historii (plik istnieje)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Odrzuć obraz: zadanie regeneracji w kolejce produkcji (ten sam slot, prompt i referencje bez zmian)",
+   "ok": true,
+   "detail": "{'id': 'T1796735362979_0', 'stage': 'storyboard', 'kind': 'regen_image', 'params': {'key': 'clip:CLIP_001:start', 'rejected': 'CLIP_001_start_v001', 'n': 1}, 'status': 'pending', 'created_at': '2026-12-08T13:09:22+00:00'}"
+  },
+  {
+   "name": "storyboard: odrzucona klatka widoczna jako odrzucona",
+   "ok": true,
+   "detail": "{'clip:CLIP_001:start': 'rejected', 'clip:CLIP_002:start': 'accepted', 'clip:CLIP_003:start': 'review'}"
+  },
+  {
+   "name": "ponowne odrzucenie przed regeneracją: bez duplikatu zadania",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zaakceptowany materiał nienaruszony przy odrzuceniu innego obrazu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "trwająca kolejka: zadanie dopisane do działającego procesu (skrzynka workera), nie nowy generator",
+   "ok": true,
+   "detail": "['clip:CLIP_003:start']"
+  },
+  {
+   "name": "worker P4 pobiera dopisane sloty między zadaniami (zaakceptowany pomijany)",
+   "ok": true,
+   "detail": "['clip:CLIP_003:start']"
+  },
+  {
+   "name": "po regeneracji: nowy obraz do akceptacji, zadanie zakończone",
+   "ok": true,
+   "detail": "({'clip:CLIP_001:start': 'review', 'clip:CLIP_002:start': 'accepted', 'clip:CLIP_003:start': 'review'}, {'image': [], 'clip': []})"
+  },
+  {
+   "name": "odrzucony obraz zachowany (wersje + plik w alternatives/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "regeneracja z innym seedem",
+   "ok": true,
+   "detail": "{1001, 5001}"
+  },
+  {
+   "name": "kolejne ręczne odrzucenie nowej wersji → dokładnie jedna nowa regeneracja",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "bez nieskończonej pętli: rozliczanie kolejki nie tworzy nowych zadań",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "run_regen: jeden przebieg generatora dla wszystkich odrzuconych obrazów, zadania zamknięte",
+   "ok": true,
+   "detail": "[['clip:CLIP_001:start', 'clip:CLIP_003:start']]"
+  },
+  {
+   "name": "zadanie nieodebrane przez zakończony worker wraca do kolejki („pending”)",
+   "ok": true,
+   "detail": "pending"
+  },
+  {
+   "name": "opcja wyłączona: tylko odrzucenie, bez zadania regeneracji",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zablokowany obraz nie może być odrzucony ani nadpisany",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Odrzuć klip: status „odrzucony”, zadanie regeneracji klipu w kolejce",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "regeneracja klipu z nowym seedem (prompt i klatka startowa bez zmian)",
+   "ok": true,
+   "detail": "110755835"
+  },
+  {
+   "name": "ponowne odrzucenie klipu: bez duplikatu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "worker P5 pobiera odrzucony klip między zadaniami (zaakceptowany pomijany)",
+   "ok": true,
+   "detail": "['CLIP_001']"
+  },
+  {
+   "name": "po regeneracji klipu: nowa wersja do akceptacji, zadanie zakończone, poprzednia zachowana",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "zaakceptowany klip nienaruszony",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "passed": 83,
+ "failed": 0
+}

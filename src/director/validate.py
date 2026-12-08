@@ -153,9 +153,10 @@ def bible(data, budget, locked_ids=()):
         for i, x in enumerate(items):
             if not re.fullmatch(pref + r"\d{2}", x.get("id") or ""):
                 err.append(f"{group}[{i}].id: format {pref}NN")
-    if len(ch) > int(budget["max_characters"]):
+    # 1.0.3: musicians and performance venues do not count against the story limits
+    if len([c for c in ch if not c.get("performer")]) > int(budget["max_characters"]):
         err.append(f"characters: maks. {budget['max_characters']} postaci (budżet)")
-    if len(lo) > int(budget["max_locations"]):
+    if len([l for l in lo if not l.get("performance_venue")]) > int(budget["max_locations"]):
         err.append(f"locations: maks. {budget['max_locations']} lokalizacji (budżet)")
     if not lo:
         err.append("locations: co najmniej jedna lokalizacja")

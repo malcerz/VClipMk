@@ -111,8 +111,8 @@ def clear_layout(layout):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f'VClipMk — Music Analyzer {__version__}')
-        self.resize(1480, 960)
+        self.setWindowTitle(f'VClipMk — Generator teledysków {__version__}')
+        self._initial_size()
         self.setAcceptDrops(True)
         self.result = None
         self.worker = None
@@ -240,6 +240,23 @@ class MainWindow(QMainWindow):
         self.setup_modes()
 
     # ---------------------------------------------------------------- setup
+    def _initial_size(self):
+        """1.0.2: start size fits the available screen area (Windows DPI scaling included); never larger than it.
+        VCLIPMK_GEOMETRY=WxH: process-only override used by the window-size checks."""
+        from PySide6.QtGui import QGuiApplication
+        g = QGuiApplication.primaryScreen().availableGeometry()
+        want = os.environ.get('VCLIPMK_GEOMETRY')
+        if want and 'x' in want:
+            w, h = (int(x) for x in want.lower().split('x', 1))
+            self.resize(w, h)
+            self.move(g.x(), g.y())
+            return
+        w, h = min(1480, g.width() - 16), min(960, g.height() - 40)
+        self.resize(w, h)
+        self.move(g.x() + (g.width() - w) // 2, g.y() + max(0, (g.height() - h) // 2 - 10))
+        if g.width() < 1500 or g.height() < 900:
+            self.setWindowState(Qt.WindowMaximized)
+
     def apply_mode(self, mode):
         if mode == 'Własna':
             return
@@ -500,24 +517,27 @@ class MainWindow(QMainWindow):
         self.simple_page = QWidget()
         QVBoxLayout(self.simple_page).setContentsMargins(0, 0, 0, 0)
         self.mode_stack.addWidget(self.simple_page)
-        self.mode_stack.addWidget(adv)
+        # 1.0.2: the advanced tabs are dense (P1 bar, P3–P7 editors): in a scroll area they never set the window's
+        # minimum width (a QStackedWidget takes the largest page minimum, so they made the simple view overflow too)
+        from src.gui.production_view import scroll as _scroll
+        self.adv_scroll = _scroll(adv, horizontal=True)
+        self.mode_stack.addWidget(self.adv_scroll)
         v.addWidget(self.mode_stack, 1)
         self.setCentralWidget(shell)
         self.production = ProductionView(self)
         self.production.project_changed.connect(self._production_project_changed)
         self.production.advanced_requested.connect(self._open_advanced_tab)
         self.tabs.currentChanged.connect(self._tab_changed_sync)
-        st = PRJ.ui_state()
         self.ui_mode = None
-        # VCLIPMK_UI_MODE / VCLIPMK_NO_RESUME: process-only overrides (automated GUI regression checks)
-        self.set_ui_mode(os.environ.get('VCLIPMK_UI_MODE') or st.get('mode') or 'simple')
+        # VCLIPMK_UI_MODE: process-only override (automated GUI regression checks)
+        # 1.0.2: the program always starts clean in simple mode (no project, no restored stage, no auto-resume).
+        # The user opens a previous project with "Otwórz…" / "Ostatnie" and resumes interrupted work there.
+        self.set_ui_mode(os.environ.get('VCLIPMK_UI_MODE') or 'simple')
         # P7.1: tasks left 'running' by a crashed / killed / slept-through process become 'interrupted' (resumable)
         try:
             self.recovered_tasks = PRJ.recover_all()
         except Exception:  # noqa: BLE001 — never block the start
             self.recovered_tasks = {}
-        if os.environ.get('VCLIPMK_NO_RESUME') != '1':
-            self.production.open_last()
 
     def set_ui_mode(self, mode):
         from src.production import projects as PRJ
@@ -1414,8 +1434,39 @@ class MainWindow(QMainWindow):
         return paths.project_dir(self.current)
 
 
+def _install_excepthook():
+    """1.0.2: pythonw has no console: an exception in a GUI handler is written to logs/gui_errors.log and shown,
+    instead of silently doing nothing."""
+    import traceback
+
+    def hook(et, ev, tb):
+        text = ''.join(traceback.format_exception(et, ev, tb))
+        try:
+            log = paths.ensure_inside(paths.ROOT / 'logs' / 'gui_errors.log', 'log błędów GUI')
+            with open(log, 'a', encoding='utf-8') as fh:
+                fh.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} VClipMk {__version__}\n{text}\n")
+        except Exception:  # noqa: BLE001
+            pass
+        print(text, file=sys.stderr)
+        try:
+            QMessageBox.warning(QApplication.activeWindow(), 'Błąd programu',
+                                f'{ev}\n\nSzczegóły zapisano w logs\\gui_errors.log.')
+        except Exception:  # noqa: BLE001
+            pass
+    sys.excepthook = hook
+
+
 def main():
+    _install_excepthook()
     app = QApplication(sys.argv)
+    # 1.0.2: Qt's own texts in Polish (Tak / Nie / Anuluj in message boxes and dialogs)
+    from PySide6.QtCore import QTranslator, QLibraryInfo, QLocale
+    app._translators = []
+    for name in ('qtbase', 'qtmultimedia'):
+        tr = QTranslator(app)
+        if tr.load(QLocale('pl_PL'), name, '_', QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+            app.installTranslator(tr)
+            app._translators.append(tr)
     w = MainWindow()
     w.show()
     return app.exec()

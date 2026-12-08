@@ -76,7 +76,10 @@ DEFAULT = {
                               "work_mode": "semi",
                               # 1.0.1: picture format + separate AI generation / final export resolutions
                               # (None = the quality profile decides)
-                              "aspect": "16:9", "gen_resolution": None, "export_resolution": None},
+                              "aspect": "16:9", "gen_resolution": None, "export_resolution": None,
+                              # 1.0.3: automatic regeneration of rejected material + band performance shots
+                              "auto_regen_rejected": True, "band_share": 0.0, "band_venue": "concert",
+                              "band_concert_ratio": 0.5, "band_a2v": False, "band_a2v_vocals": True},
     "gates": {s: None for s in STAGES},
     "current_stage": "scenario",
     "queue": [],

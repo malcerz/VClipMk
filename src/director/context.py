@@ -105,6 +105,15 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
     segs_src = (analysis.get("segments_detailed") or {}).get("items") or []
     if not segs_src:
         segs_src = [{"id": f"S{s['index']:02d}", "type": s.get("label"), **s} for s in (analysis.get("sections") or {}).get("items") or []]
+    segments_source = "P1"
+    if not segs_src:
+        # 1.0.2: no music segments (SongFormer skipped / failed): an explicitly marked deterministic split on the
+        # measured bar grid. Never presented as SongFormer output (type "segment", ids F01…, source "fallback").
+        segs_src, info = fallback_segments(analysis, duration)
+        segments_source = "fallback"
+        sf = ((analysis.get("model_metadata") or {}).get("SongFormer") or {}).get("status") or "brak"
+        warnings.append(f"Analiza muzyki nie dostarczyła segmentów (SongFormer: {sf}) — zastosowano jawnie oznaczony "
+                        f"deterministyczny podział zastępczy: {info}.")
     segments = []
     for s in segs_src:
         mf = s.get("music_flamingo") or {}
@@ -112,7 +121,8 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
         segments.append({"id": s["id"], "type": s.get("type"), "start": round(s["start"], 3), "end": round(s["end"], 3),
                          "energy": s.get("energy_mean_relative"), "energy_max": s.get("energy_max_relative"),
                          "trend": s.get("intensity_trend"), "bpm": s.get("local_bpm"), "silent": s.get("silent", False),
-                         "mood_en": (ans.get("mood") or "")[:240] if isinstance(ans.get("mood"), str) else None})
+                         "mood_en": (ans.get("mood") or "")[:240] if isinstance(ans.get("mood"), str) else None,
+                         **({"source": "fallback"} if segments_source == "fallback" else {})})
     for ln in lines:
         if ln["start"] is not None:
             ln["segment_ids"] = [s["id"] for s in segments if s["start"] < (ln["end"] or ln["start"]) and ln["start"] < s["end"]]
@@ -136,7 +146,7 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
         "lyrics": {"has_text": has_text, "text_sha256": _sha_text(text) if has_text else None, "lines": len(lines),
                    "tiers": tiers, "language": (alignment or {}).get("language", {}).get("value") if alignment else None},
         "original_text": text if has_text else "",
-        "lines": lines, "stanzas": stanzas, "segments": segments,
+        "lines": lines, "stanzas": stanzas, "segments": segments, "segments_source": segments_source,
         "beats": (analysis.get("beats") or {}).get("items") or [],
         "downbeats": (analysis.get("downbeats") or {}).get("items") or [],
         "strong_accents": analysis.get("strong_accents") or [],
@@ -152,9 +162,61 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
         "directions": directions or {},
         "warnings": warnings, "needs_update": needs_update,
     }
-    ctx["inputs_fingerprint"] = fingerprint({"audio": sha, "p1": p1["analysis_id"], "p2": (p2 or {}).get("fingerprint"),
-                                             "text": ctx["lyrics"]["text_sha256"]})
+    fp = {"audio": sha, "p1": p1["analysis_id"], "p2": (p2 or {}).get("fingerprint"), "text": ctx["lyrics"]["text_sha256"]}
+    if segments_source != "P1":  # only then: fingerprints of projects with real P1 segments stay unchanged
+        fp["segments"] = [segments_source, FALLBACK_VERSION, [[s["id"], s["start"], s["end"]] for s in segments]]
+    ctx["inputs_fingerprint"] = fingerprint(fp)
     return ctx
+
+
+FALLBACK_VERSION = 1
+
+
+def _mean(xs):
+    return sum(xs) / len(xs) if xs else 0.0
+
+
+def fallback_segments(analysis, duration):
+    """Deterministic segments when P1 has no sections: phrases of 2/4/8/16 bars on the measured downbeat grid
+    (beats / 4 when there are no downbeats, a fixed 10 s grid when there is no rhythm at all), so that a phrase
+    lasts about 8–16 s. A tail shorter than half a phrase joins the previous segment. Energy, trend and local BPM
+    come from the measured Librosa RMS curve and Beat This! beats. Returns (items, description_pl)."""
+    duration = float(duration)
+    downs = sorted(float(x) for x in (analysis.get("downbeats") or {}).get("items") or [] if 0.0 <= float(x) < duration)
+    beats = sorted(float(x) for x in (analysis.get("beats") or {}).get("items") or [] if 0.0 <= float(x) < duration)
+    if len(downs) < 4 and len(beats) >= 16:
+        downs = beats[::4]
+    if len(downs) >= 4:
+        bar = sorted(b - a for a, b in zip(downs, downs[1:]))[len(downs) // 2]
+        n = min((2, 4, 8, 16), key=lambda k: abs(k * bar - 12.0))
+        cuts = [downs[i] for i in range(n, len(downs), n)]
+        how = f"co {n} taktów (siatka taktów z analizy rytmu, takt ≈ {bar:.2f} s)"
+        min_len = 0.5 * n * bar
+    else:
+        cuts = [float(t) for t in range(10, int(duration), 10)]
+        how = "co 10 s (brak siatki rytmu)"
+        min_len = 5.0
+    bounds = [0.0] + [c for c in cuts if 1.0 < c < duration - 1.0] + [duration]
+    if len(bounds) > 2 and bounds[-1] - bounds[-2] < min_len:
+        del bounds[-2]
+    ec = analysis.get("energy_curve") or {}
+    ts, rms = ec.get("time_seconds") or [], ec.get("rms") or []
+    top = max(rms) if rms else 0.0
+    en = [v / top for v in rms] if top > 0 else []  # RMS relative to the loudest moment of the song
+    items = []
+    for i, (a, b) in enumerate(zip(bounds, bounds[1:]), 1):
+        e = [v for t, v in zip(ts, en) if a <= t < b]
+        mid = (a + b) / 2
+        e1, e2 = _mean([v for t, v in zip(ts, en) if a <= t < mid]), _mean([v for t, v in zip(ts, en) if mid <= t < b])
+        trend = "rising" if e2 > e1 * 1.25 else "falling" if e2 < e1 * 0.8 else "stable"
+        bb = [x for x in beats if a <= x < b]
+        bpm = round(60.0 / sorted(y - x for x, y in zip(bb, bb[1:]))[(len(bb) - 1) // 2], 1) if len(bb) >= 3 else None
+        items.append({"id": f"F{i:02d}", "index": i, "start": round(a, 3), "end": round(b, 3), "duration": round(b - a, 3),
+                      "type": "segment", "type_source": "fallback (deterministyczny podział zastępczy)",
+                      "energy_mean_relative": round(_mean(e), 3) if e else None,
+                      "energy_max_relative": round(max(e), 3) if e else None, "intensity_trend": trend if e else None,
+                      "local_bpm": bpm, "silent": bool(e) and max(e) < 0.05})
+    return items, f"{len(items)} segmentów {how}"
 
 
 def _val(field, lang):

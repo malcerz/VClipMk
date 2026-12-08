@@ -1,0 +1,86 @@
+{
+ "passed": 16,
+ "total": 16,
+ "results": [
+  {
+   "name": "fallback: segments cover the whole song without gaps",
+   "ok": true,
+   "info": "7 segmentów co 4 taktów (siatka taktów z analizy rytmu, takt ≈ 2.40 s)"
+  },
+  {
+   "name": "fallback: about 8–16 s per segment (bar grid)",
+   "ok": true,
+   "info": "[9.64, 9.6, 9.6, 9.6, 9.6, 9.6, 13.36]"
+  },
+  {
+   "name": "fallback: explicitly marked, never SongFormer",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "fallback: deterministic",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "fallback: energy from the measured RMS (rising song -> rising energy)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "fallback without rhythm: fixed 10 s grid",
+   "ok": true,
+   "info": "7 segmentów co 10 s (brak siatki rytmu)"
+  },
+  {
+   "name": "reported project: P1 had no sections (SongFormer skipped)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "reported project: Director context now has segments (fallback)",
+   "ok": true,
+   "info": "8 segm.; Analiza muzyki nie dostarczyła segmentów (SongFormer: skipped) — zastosowano jawnie oznaczony deterministyczny podział zastępczy: 8 segmentów co 4 taktów (siatka taktów z analizy rytmu, takt ≈ 2.40 s)."
+  },
+  {
+   "name": "reported project: quick analysis detected as incomplete",
+   "ok": true,
+   "info": "['SongFormer', 'Music Flamingo', 'Qwen']"
+  },
+  {
+   "name": "reported project: incomplete scenario cannot be accepted",
+   "ok": true,
+   "info": "Etap reżysera „3. Visual Bible”: wymaga aktualizacji; Scenariusz nie ma ujęć."
+  },
+  {
+   "name": "accept_scenario refuses an incomplete scenario",
+   "ok": true,
+   "info": "Scenariusz powstał dla innego formatu obrazu — kliknij „Generuj scenariusz”, aby go zaktua"
+  },
+  {
+   "name": "complete project: scenario check OK (segments from P1, unchanged fingerprints)",
+   "ok": true,
+   "info": "sceny 5 ujęcia 4 klipy 4"
+  },
+  {
+   "name": "complete project: full analysis is not redone",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "window title: Generator teledysków",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "clean start: no automatic opening of the last project",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "clean start: always simple mode",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

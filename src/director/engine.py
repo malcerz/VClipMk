@@ -17,6 +17,7 @@ it; editing a scene marks its own clips. Locked and approved items are kept
 verbatim by every regeneration.
 """
 import copy
+import math
 import hashlib
 import json
 import time
@@ -25,6 +26,7 @@ from pathlib import Path
 
 from src import __version__, paths
 from src.director import budget as B
+from src.director import performance as PERF
 from src.director import planner as P
 from src.director import stages as ST
 from src.director import validate as V
@@ -150,11 +152,14 @@ class Director:
             return fingerprint([self.ctx["lyrics"]["text_sha256"], [l["id"] for l in self.ctx["lines"]], self.ctx["p1"]["analysis_id"], user])
         if stage == "concepts":
             return fingerprint([fp("interpretation"), user])
+        band = PERF.deps(b, "bible")  # 1.0.3: empty when the band is off (fingerprints of earlier projects unchanged)
         if stage == "bible":
-            return fingerprint([fp("concepts"), s.get("chosen_concept"), b["max_characters"], b["max_locations"], b.get("aspect"), b.get("width"), b.get("height")])
+            return fingerprint([fp("concepts"), s.get("chosen_concept"), b["max_characters"], b["max_locations"], b.get("aspect"), b.get("width"), b.get("height")]
+                               + ([band] if band else []))
         if stage == "story":
             a = b.get("aspect")
-            return fingerprint([fp("bible"), self.ctx["inputs_fingerprint"], fp("interpretation")] + ([a] if a not in (None, "16:9") else []))
+            return fingerprint([fp("bible"), self.ctx["inputs_fingerprint"], fp("interpretation")] + ([a] if a not in (None, "16:9") else [])
+                               + ([band] if band else []))
         if stage == "montage":
             keys = ("fps", "clip_seconds", "max_clips", "max_reuse_ratio", "target_shot_seconds", "min_shot_seconds",
                     "max_shot_seconds", "excerpt_seconds", "excerpt_start")
@@ -162,6 +167,8 @@ class Director:
             # 0.4.0 keys count only when changed from neutral, so montages of 0.3.0 stay valid
             deps.update({k: b.get(k) for k, neutral in (("edit_intensity", "auto"), ("fill_clip_budget", False))
                          if b.get(k) not in (None, neutral)})
+            if PERF.deps(b):  # 1.0.3: band share / venue / A2V (only when the band is on)
+                deps["band"] = PERF.deps(b)
             return fingerprint([fp("story"), self.ctx["inputs_fingerprint"], deps])
         if stage == "shot_plan":
             a = b.get("aspect")
@@ -332,14 +339,62 @@ class Director:
         locked = {g: self._locked_items(g, prev) for g in ("characters", "locations", "props")}
         r = ST.bible(self.llm, self.ctx, self._user(), self.out("interpretation"), self.concept(), self.settings["budget"],
                      locked=locked, nonce=nonce)
+        if PERF.enabled(self.settings["budget"]):  # 1.0.3: musicians, concert stage and studio
+            r["data"], r["band_validation"] = self._band_bible(r["data"], nonce)
         self._finish("bible", r, self._calls_since(n0), t0)
+
+    # ----------------------------------------------------------- 1.0.3 band
+    def analysis(self):
+        try:
+            return json.loads(self.analysis_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def band_profile(self):
+        return PERF.music_profile(self.analysis(), self.ctx, self.settings.get("directions") or "")
+
+    def _band_bible(self, bible_data, nonce=None):
+        """Line-up from the music; the LLM describes the musicians, stage and studio in the video's aesthetics.
+        Invalid LLM items fall back to deterministic descriptions (never an empty band)."""
+        prof = self.band_profile()
+        lineup = PERF.lineup(prof)
+        style = " ".join(x for x in (bible_data.get("lens_and_texture_en"), bible_data.get("cinematography_en")) if x)[:300]
+        members = [PERF.fallback_member(m, i, style) for i, m in enumerate(lineup)]
+        venues = PERF.fallback_venues(style)
+        meta = {"lineup": [{k: m[k] for k in ("id", "role", "role_pl", "instrument_en", "sings")} for m in lineup],
+                "music_profile": {k: prof[k] for k in ("genre_text", "instrumentation_text", "vocals_text", "has_vocals",
+                                                       "electronic", "solo_genre", "instruments", "solos")},
+                "performance_lighting_en": None, "performance_style_en": None, "source": "deterministic"}
+        val = {"errors": [], "fallback_items": []}
+        try:
+            got = ST.band(self.llm, self.ctx, self._user(), self.concept(), bible_data, lineup, self.settings["budget"], nonce=nonce)
+            members, venues, extra, val = PERF.merge_llm(members, venues, got)
+            meta.update(extra)
+            meta["source"] = "llm" if not val["fallback_items"] else "llm+deterministic"
+        except Exception as e:  # noqa: BLE001 — the band never blocks the scenario
+            val["errors"].append(f"opis zespołu przez model: {e}"[:300])
+        return PERF.merge_band(bible_data, members, venues, meta), val
 
     def _stage_story(self, nonce=None):
         t0, n0 = time.perf_counter(), len(self.llm.calls)
         prev = (self.out("story") or {}).get("data")
         locked = [s for s in (prev or {}).get("scenes") or [] if s["id"] in set(self._locked("scenes")) | set(self._approved("scenes"))]
+        band = None
+        if PERF.enabled(self.settings["budget"]):
+            st = PERF.settings_of(self.settings["budget"])
+            band = {"members": PERF.band_members(self.out("bible")["data"]), "venue": st["band_venue"]}
         r = ST.story(self.llm, self.ctx, self._user(), self.out("interpretation"), self.concept(), self.out("bible")["data"],
-                     locked_scenes=locked, nonce=nonce)
+                     locked_scenes=locked, nonce=nonce, band=band)
+        # 1.0.2: scenes that do not cover the music segments make an unusable scenario (no shots, no clips):
+        # the stage ends with an error, so the next run repeats only this stage (earlier stages stay cached)
+        scenes = (r.get("data") or {}).get("scenes") or []
+        broken = [e for e in (r.get("validation") or {}).get("errors") or []
+                  if ".segment_ids:" in e or e.startswith("segmenty bez sceny") or "kolejności segmentów" in e]
+        if not scenes or broken:
+            self._write("story", r)
+            raise ValueError("Scenariusz niekompletny: sceny nie obejmują segmentów muzyki ("
+                             + ("; ".join(broken[:3]) if broken else "brak scen") + "). Ponów generowanie — powtórzony "
+                             "zostanie tylko etap scen.")
         self._finish("story", r, self._calls_since(n0), t0)
 
     def _stage_montage(self):
@@ -367,7 +422,15 @@ class Director:
         from src.director import pacing
         song = pacing.apply(sf, self.ctx, fps, b.get("edit_intensity") or "auto")
         shots, info = P.plan_shots(self.ctx, sf, fps, float(b["clip_seconds"]), user=b, t_range=t_range)
-        clips, cinfo, conflicts = P.allocate_clips(sf, shots, fps, b)
+        for s in shots:  # lines are needed by the band weights; recomputed identically below
+            s["lines"] = [l["id"] for l in self.ctx["lines"] if l["start"] is not None and s["start"] - 1e-6 <= l["start"] < s["end"]]
+        prev = self.out("montage") or {}
+        prev_band = any((c.get("shot_kind") or "narrative") != "narrative" for c in prev.get("clips") or [])
+        perf_info = None
+        if PERF.enabled(b) or prev_band:
+            clips, cinfo, conflicts, perf_info = self._montage_with_band(sf, shots, fps, b, scenes, prev)
+        else:
+            clips, cinfo, conflicts = P.allocate_clips(sf, shots, fps, b)
         f0, f1 = round(t_range[0] * fps), round(t_range[1] * fps)
         errs = P.validate_timeline(shots, clips, fps, f0, f1)
         bible_d = self.out("bible")["data"]
@@ -386,7 +449,48 @@ class Director:
                 "song_profile": song, "planner_version": "0.4.0",
                 "shots": shots, "clips": clips, "planner": info, "allocation": cinfo, "conflicts": conflicts,
                 "timeline_errors": errs, "estimate": est, "budget_warnings": warns, "notes": notes + info.get("notes", []),
-                "statistics": P.cut_statistics(shots, fps)}
+                "statistics": P.cut_statistics(shots, fps), **({"performance": perf_info} if perf_info else {})}
+
+    def _montage_with_band(self, sf, shots, fps, b, story_scenes, prev):
+        """1.0.3: shot kinds by screen time, one clip budget for story + band, stable clip ids (material reuse)."""
+        st = PERF.settings_of(b)
+        clip_s = float(b["clip_seconds"])
+        clip_f = round(clip_s * fps)
+        by_id = {s["id"]: s for s in story_scenes}
+        kstats = PERF.assign_kinds(shots, self.ctx, st, by_id)
+        narr = [s for s in shots if s["shot_kind"] == "narrative"]
+        n_perf_need = len(PERF.perf_windows(shots, clip_f))
+        need_n = {}
+        for s in narr:
+            need_n[s["scene_id"]] = need_n.get(s["scene_id"], 0) + s["duration_frames"]
+        n_narr_need = sum(max(1, math.ceil(v / clip_f)) for v in need_n.values())
+        nb, pb = PERF.split_budget(int(b["max_clips"]), n_narr_need, n_perf_need, st["band_share"])
+        clips, cinfo, conflicts = (P.allocate_clips(sf, narr, fps, {**b, "max_clips": max(1, nb)}) if narr else ([], {}, []))
+        for c in clips:
+            c["shot_kind"] = "narrative"
+        bible_d = (self.out("bible") or {}).get("data") or {}
+        members = PERF.band_members(bible_d)
+        prof = self.band_profile()
+        self.ctx["_band_solos"] = prof.get("solos") or []
+        pclips, pinfo, pconf = PERF.allocate_performance(shots, pb, clip_s, fps, self.ctx, members, st,
+                                                         id_of=lambda i: f"PERF_{i + 1:03d}")
+        self.ctx.pop("_band_solos", None)
+        conflicts += pconf
+        clips = clips + pclips
+        prev_clips = [dict(c) for c in prev.get("clips") or []]
+        mapping = PERF.stable_ids(clips, shots, prev_clips)
+        kept = sorted(set(mapping.values()) & {c["id"] for c in prev_clips})
+        if len(clips) > int(b["max_clips"]):
+            conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{len(clips)} klipów > budżet {b['max_clips']}"})
+        info = {"settings": st, "stats": kstats, "allocation": pinfo,
+                "budget": {"max_clips": int(b["max_clips"]), "narrative": nb, "performance": pb,
+                           "narrative_needed": n_narr_need, "performance_takes": n_perf_need, "used": len(clips)},
+                "reused_clip_ids": kept, "previous_clip_signatures": PERF.signatures(prev_clips),
+                "lineup": (bible_d.get("band") or {}).get("lineup"),
+                "lipsync_note_pl": ("Synchronizacja ust nie jest potwierdzona — zamiast frontalnych zbliżeń śpiewającego wokalisty "
+                                    "używane są ujęcia z profilu, sylwetki, plany ogólne i instrumenty.")
+                if not st.get("band_lipsync_confirmed") else "Synchronizacja ust oznaczona przez użytkownika jako potwierdzona."}
+        return clips, cinfo, conflicts, info
 
     def _stage_shot_plan(self):
         t0, n0 = time.perf_counter(), len(self.llm.calls)
@@ -398,7 +502,8 @@ class Director:
             if self.cancelled():
                 raise InterruptedError("Generowanie anulowane.")
             self.on_progress("shot_plan", k / max(1, len(ids)), f"Plan ujęć {sid}")
-            r = ST.shot_plan(self.llm, self.ctx, self.concept(), self.out("bible")["data"], scenes[sid], m["shots"], m["clips"])
+            r = ST.shot_plan(self.llm, self.ctx, self.concept(), self.out("bible")["data"], scenes[sid], m["shots"],
+                             [c for c in m["clips"] if (c.get("shot_kind") or "narrative") == "narrative"])
             res["scenes"][sid] = r["data"]
             res["validation"][sid] = r["validation"]
         self._finish("shot_plan", res, self._calls_since(n0), t0)
@@ -417,15 +522,32 @@ class Director:
         for cid in keep:
             if cid in prev["clips"] and cid not in clip_ids:
                 res["orphaned_locked"].append({"clip": prev["clips"][cid], "note_pl": "zablokowany klip nie występuje w nowym montażu"})
+        # 1.0.3: band mode — performance clips get their own prompts; a narrative clip whose signature (scene, position)
+        # and basis (story + bible) did not change keeps its prompt, so its generated images / videos stay valid
+        band_mode = bool(m.get("performance"))
+        carry = set()
+        if band_mode:
+            sigs = PERF.signatures(m["clips"])
+            basis = {k: (self.state["stages"].get(k) or {}).get("output_fp") for k in ("story", "bible")}
+            prev_sigs = prev.get("signatures") or {}
+            if prev.get("basis") == basis:
+                carry = {cid for cid, sg in sigs.items() if cid in prev["clips"] and prev_sigs.get(cid) == sg}
+            res["signatures"], res["basis"] = sigs, basis
+            res["carried_over"] = sorted(carry)
+        perf = [c for c in m["clips"] if (c.get("shot_kind") or "narrative") != "narrative"]
         sids = [s["id"] for s in m["scenes"]]
         for k, sid in enumerate(sids):
             if self.cancelled():
                 raise InterruptedError("Generowanie anulowane.")
             self.on_progress("prompts", k / max(1, len(sids)), f"Prompty {sid}")
-            own = [c for c in m["clips"] if c["scene_id"] == sid and c["id"] not in keep]
+            own = [c for c in m["clips"] if c["scene_id"] == sid and c["id"] not in keep
+                   and (c.get("shot_kind") or "narrative") == "narrative"]
             for c in m["clips"]:
                 if c["scene_id"] == sid and c["id"] in keep and c["id"] in prev["clips"]:
                     res["clips"][c["id"]] = prev["clips"][c["id"]]
+            for c in [c for c in own if c["id"] in carry]:
+                res["clips"][c["id"]] = prev["clips"][c["id"]]
+            own = [c for c in own if c["id"] not in carry]
             if not own:
                 continue
             r = ST.clip_prompts(self.llm, self.ctx, self.concept(), self.out("bible")["data"], scenes[sid], self._plan_for(sid), own)
@@ -433,6 +555,18 @@ class Director:
             res["validation"]["errors"].update(r["validation"]["errors"])
             res["validation"]["warnings"].update(r["validation"]["warnings"])
             res["validation"]["retries"] += r["validation"]["retries"]
+        if perf:
+            self.on_progress("prompts", 0.95, "Prompty ujęć zespołu")
+            todo = [c for c in perf if c["id"] not in keep and c["id"] not in carry]
+            for c in perf:
+                if c["id"] in prev["clips"] and (c["id"] in keep or c["id"] in carry):
+                    res["clips"][c["id"]] = prev["clips"][c["id"]]
+            r = ST.performance_prompts(self.llm, self.ctx, self.concept(), self.out("bible")["data"], todo)
+            res["clips"].update(r["clips"])
+            res["validation"]["errors"].update(r["validation"]["errors"])
+            res["validation"]["warnings"].update(r["validation"]["warnings"])
+            res["validation"]["retries"] += r["validation"]["retries"]
+            res["performance_prompt_sources"] = r["sources"]
         for cid in list(self.state["item_flags"]):
             if cid in res["clips"] and cid not in keep:
                 self.state["item_flags"].pop(cid, None)
@@ -448,8 +582,9 @@ class Director:
         scenes = {s["id"]: s for s in self.out("story")["data"]["scenes"]}
         keep = set(self._locked("clips")) | set(self._approved("clips"))
         high = {}
+        perf_ids = {c["id"] for c in (self.out("montage") or {}).get("clips") or [] if (c.get("shot_kind") or "narrative") != "narrative"}
         for it in issues:
-            if it.get("severity") == "high" and it["clip_id"] not in keep:
+            if it.get("severity") == "high" and it["clip_id"] not in keep and it["clip_id"] not in perf_ids:
                 high.setdefault(it["clip_id"], []).append(f"{it.get('field')}: {it.get('issue_pl')}")
         for cid, errs in list(high.items())[:12]:
             clip = next((c for c in m["clips"] if c["id"] == cid), None)
@@ -494,7 +629,8 @@ class Director:
                 if p is None:
                     out["errors"].append(f"prompts: brak promptu dla {c['id']}")
                     continue
-                e, w = V.clip_prompt(p, scenes.get(c["scene_id"]), bible_d)
+                narrative = (c.get("shot_kind") or "narrative") == "narrative"
+                e, w = V.clip_prompt(p, scenes.get(c["scene_id"]) if narrative else None, bible_d)
                 out["errors"] += [f"prompts: {x}" for x in e]
                 out["warnings"] += [f"prompts: {x}" for x in w]
             for s in m["shots"]:

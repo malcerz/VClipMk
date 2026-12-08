@@ -1141,6 +1141,38 @@ class DirectorTab(QWidget):
         self.casp = QLineEdit()
         self.casp.setPlaceholderText("np. 4:5")
         f.addRow("Własne proporcje", self.casp)
+        # 1.0.3: band performance shots (the same settings as in the simple view)
+        self.band_share = QDoubleSpinBox()
+        self.band_share.setRange(0.0, 100.0)
+        self.band_share.setDecimals(1)
+        self.band_share.setSingleStep(5.0)
+        self.band_share.setSuffix(" %")
+        self.band_share.setToolTip("Część czasu ekranowego teledysku pokazująca zespół (nie liczba klipów). 0 % = sama fabuła.")
+        f.addRow("Udział ujęć zespołu", self.band_share)
+        self.band_venue = QComboBox()
+        for k, t in (("concert", "Koncert"), ("studio", "Studio / sala prób"), ("mixed", "Mieszane")):
+            self.band_venue.addItem(t, k)
+        f.addRow("Miejsce występu", self.band_venue)
+        self.band_ratio = QDoubleSpinBox()
+        self.band_ratio.setRange(0.0, 100.0)
+        self.band_ratio.setDecimals(0)
+        self.band_ratio.setSingleStep(5.0)
+        self.band_ratio.setSuffix(" % koncert")
+        f.addRow("Koncert / studio (mieszane)", self.band_ratio)
+        self.band_a2v = QCheckBox("Audio-to-Video (eksperymentalne, bez gwarancji lip-sync)")
+        self.band_a2v_vocals = QCheckBox("wokal z P2 dla wokalisty")
+        f.addRow("Występ", self.band_a2v)
+        f.addRow("", self.band_a2v_vocals)
+
+        def band_enable(*_):
+            on = self.band_share.value() > 0
+            self.band_venue.setEnabled(on)
+            self.band_ratio.setEnabled(on and self.band_venue.currentData() == "mixed")
+            self.band_a2v.setEnabled(on)
+            self.band_a2v_vocals.setEnabled(on and self.band_a2v.isChecked())
+        for sig in (self.band_share.valueChanged, self.band_venue.currentIndexChanged, self.band_a2v.toggled):
+            sig.connect(band_enable)
+        self._band_enable = band_enable
         box = QWidget()
         box.setLayout(f)
         sc = QScrollArea()
@@ -1172,6 +1204,14 @@ class DirectorTab(QWidget):
         self.casp.setText(f"{ca[0]}:{ca[1]}" if ca else "")
         self.intensity.setCurrentIndex(max(0, self.intensity.findData(b.get("edit_intensity") or "auto")))
         self.fill_budget.setChecked(bool(b.get("fill_clip_budget")))
+        from src.director import performance as PERF
+        bs = PERF.settings_of(b)
+        self.band_share.setValue(100.0 * bs["band_share"])
+        self.band_venue.setCurrentIndex(max(0, self.band_venue.findData(bs["band_venue"])))
+        self.band_ratio.setValue(100.0 * bs["band_concert_ratio"])
+        self.band_a2v.setChecked(bool(bs["band_a2v"]))
+        self.band_a2v_vocals.setChecked(bool(bs["band_a2v_vocals"]))
+        self._band_enable()
 
     def _settings_changed_elsewhere(self, d):
         import json
@@ -1181,7 +1221,8 @@ class DirectorTab(QWidget):
             return False
         mem = d.settings
         return any(disk.get(k) != mem.get(k) for k in ("video_type", "aesthetic", "directions", "concept_mode")) or             any((disk.get("budget") or {}).get(k) != (mem.get("budget") or {}).get(k)
-                for k in ("aspect", "width", "height", "profile", "max_clips", "excerpt_seconds", "excerpt_start"))
+                for k in ("aspect", "width", "height", "profile", "max_clips", "excerpt_seconds", "excerpt_start",
+                          "band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals"))
 
     def _load_settings(self):
         s = self.director.settings
@@ -1209,6 +1250,9 @@ class DirectorTab(QWidget):
         b["aspect"] = self.asp.currentData()
         b["edit_intensity"] = self.intensity.currentData() or "auto"
         b["fill_clip_budget"] = self.fill_budget.isChecked()
+        b.update(band_share=round(self.band_share.value() / 100.0, 4), band_venue=self.band_venue.currentData(),
+                 band_concert_ratio=round(self.band_ratio.value() / 100.0, 4), band_a2v=self.band_a2v.isChecked(),
+                 band_a2v_vocals=self.band_a2v_vocals.isChecked())
         b["custom_aspect"] = None
         if b["aspect"] == "custom":
             try:
@@ -1283,6 +1327,18 @@ class DirectorTab(QWidget):
                                        + (f" (LLM: {_h(sc.get('pace_llm'))})" if sc.get('pace_llm') and sc.get('pace_llm') != sc.get('pace') else "")
                                        + (f" — {_h('; '.join(sc.get('pace_reasons_pl') or []))}" if sc.get('pace_reasons_pl') else "")
                                        for sc in m.get("scenes") or []) + "</p>")
+            perf = m.get("performance") or {}
+            if perf.get("stats"):  # 1.0.3: band performance shots — target vs planned screen time
+                pst, pb = perf["stats"], perf.get("budget") or {}
+                kpl = {"narrative": "fabuła", "performance_concert": "koncert", "performance_studio": "studio"}
+                h.append("<p><b>Ujęcia zespołu</b> — cel / plan: " + " · ".join(
+                    f"{kpl[k]} {100 * (pst.get('target') or {}).get(k, 0):.0f} % / <b>{100 * (pst.get('planned') or {}).get(k, 0):.1f} %</b>"
+                    for k in kpl) + (" ✓" if pst.get("within_tolerance") else " ⚠ poza tolerancją")
+                    + f" (tolerancja ±{100 * pst.get('tolerance_share', 0):.1f} pp) · w tercjach: "
+                    + ", ".join(f"{100 * x:.0f} %" for x in pst.get("performance_by_third") or [])
+                    + f"<br>Budżet klipów {pb.get('max_clips')}: fabuła {pb.get('narrative')}, zespół {pb.get('performance')} · "
+                    f"skład: {_h(', '.join(x.get('role_pl', '') for x in perf.get('lineup') or []))}"
+                    + (f"<br><i>{_h(perf['lipsync_note_pl'])}</i>" if perf.get("lipsync_note_pl") else "") + "</p>")
             for c in (m.get("conflicts") or []) + (m.get("budget_warnings") or []):
                 h.append(f"<p style='color:#e0b84a'>⚠ {_h(c.get('message_pl'))}" + ("<br>→ " + "<br>→ ".join(_h(x) for x in c.get("suggestions_pl") or []) if c.get("suggestions_pl") else "") + "</p>")
             for x in m.get("timeline_errors") or []:

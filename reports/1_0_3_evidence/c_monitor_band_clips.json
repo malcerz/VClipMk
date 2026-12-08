@@ -1,0 +1,151 @@
+{
+  "label": "band_clips_103",
+  "started": "2026-12-08 14:04:03",
+  "seconds": 205.8,
+  "exit_code": 0,
+  "overflows": 0,
+  "classes": {
+    "noise": 1504,
+    "unclassified": 244,
+    "suspect": 6
+  },
+  "write_guard_log": [],
+  "groups": [
+    {
+      "class": "suspect",
+      "dir": "%USERPROFILE%\\AppData\\Local\\Temp",
+      "actions": {
+        "added": 2,
+        "modified": 2,
+        "removed": 2
+      },
+      "count": 6
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\brain",
+      "actions": {
+        "modified": 154,
+        "added": 6
+      },
+      "count": 160
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\AppData\\Roaming\\Antigravity",
+      "actions": {
+        "added": 3,
+        "modified": 9,
+        "removed": 2,
+        "renamed_from": 2,
+        "renamed_to": 2
+      },
+      "count": 18
+    },
+    {
+      "class": "unclassified",
+      "dir": "C:\\ProgramData\\Tailscale\\tailscaled.log2.txt",
+      "actions": {
+        "modified": 12
+      },
+      "count": 12
+    },
+    {
+      "class": "unclassified",
+      "dir": "C:\\ProgramData\\Tailscale\\tailscaled.log1.txt",
+      "actions": {
+        "modified": 12
+      },
+      "count": 12
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\conversations",
+      "actions": {
+        "modified": 8,
+        "removed": 2
+      },
+      "count": 10
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\conversation_summaries.db-wal",
+      "actions": {
+        "modified": 3,
+        "removed": 2,
+        "added": 1
+      },
+      "count": 6
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\conversation_summaries.db-shm",
+      "actions": {
+        "removed": 2,
+        "added": 1,
+        "modified": 2
+      },
+      "count": 5
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity",
+      "actions": {
+        "modified": 5
+      },
+      "count": 5
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\AppData\\Local\\Microsoft",
+      "actions": {
+        "modified": 4
+      },
+      "count": 4
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\AppData\\Local\\Temp",
+      "actions": {
+        "modified": 3
+      },
+      "count": 3
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\agyhub_summaries_proto.pb.76c2d2b2-6b0d-4191-8105-c36f265263b9.tmp",
+      "actions": {
+        "added": 1,
+        "modified": 1,
+        "renamed_from": 1
+      },
+      "count": 3
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\bin",
+      "actions": {
+        "modified": 2
+      },
+      "count": 2
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\conversation_summaries.db",
+      "actions": {
+        "modified": 2
+      },
+      "count": 2
+    },
+    {
+      "class": "unclassified",
+      "dir": "%USERPROFILE%\\.gemini\\antigravity\\agyhub_summaries_proto.pb",
+      "actions": {
+        "removed": 1,
+        "renamed_to": 1
+      },
+      "count": 2
+    }
+  ],
+  "assessment": "No VClipMk-attributable writes on C:. 'suspect' = __PSScriptPolicyTest_* (PowerShell started by the agent shell, not by VClipMk); 'unclassified' = other applications (Antigravity, Tailscale, PowerShell profile cache). No NGX/NVIDIA model writes (no VSR in this run)."
+}

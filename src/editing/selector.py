@@ -476,6 +476,20 @@ def select_segments_for_shots(
 
         an = clip_analyses[cid]
 
+        # 1.0.3: a band take synced to the song (audio_locked) keeps its source range = its own song position
+        if preserve_locked and s.get("audio_locked") and not (s.get("locked") or s.get("manual_trim")):
+            want = int(round(float(s.get("source_in") or 0.0) * float(src_fps)))
+            sin = max(0, min(want, an["num_frames"] - req_src_f))
+            sout = min(an["num_frames"], sin + req_src_f)
+            s["source_in_frame"], s["source_out_frame"] = sin, sout
+            s["source_fps"] = TL.fps_to_str(src_fps)
+            s["source_in"] = TL.frame_to_float(sin, src_fps, 4)
+            s["source_out"] = TL.frame_to_float(sout, src_fps, 4)
+            s["audio_sync_offset_frames"] = sin - want  # 0 = exactly at its song position
+            used_ranges_by_clip.setdefault(cid, []).append((sin, sout))
+            updated.append(s)
+            continue
+
         # Preserve locked or manually trimmed shots
         if preserve_locked and (s.get("locked") or s.get("manual_trim")):
             sin = int(s.get("source_in_frame", 0))

@@ -12,15 +12,15 @@ import subprocess
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QObject, QPoint, QRect, QSize, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QFontMetrics, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton,
                                QScrollArea, QSlider, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
-                               QDoubleSpinBox, QSpinBox)
+                               QDoubleSpinBox, QSpinBox, QLayout, QMenu, QSizePolicy, QToolButton)
 
 from src import paths
 from src.production import acestep as ACE
@@ -33,6 +33,12 @@ STATUS_COLORS = {"not_started": "#59606e", "generating": "#2d78c8", "paused": "#
 ITEM_PL = {"accepted": "zaakceptowany", "review": "do akceptacji", "rejected": "odrzucony", "missing": "brak",
            "stale": "wymaga aktualizacji"}
 AUDIO_FILTER = "Audio (*.mp3 *.wav *.flac *.m4a *.ogg)"
+# 1.0.3: shot kinds (narrative story / band on stage / band in the studio or rehearsal room)
+KIND_PL = {"narrative": "Fabuła", "performance_concert": "Koncert", "performance_studio": "Studio"}
+KIND_FILTER = [("all", "Wszystkie rodzaje"), ("narrative", "Fabuła"), ("performance", "Zespół (koncert + studio)"),
+               ("performance_concert", "Koncert"), ("performance_studio", "Studio / sala prób")]
+MAIN_BTN = ("QPushButton {font-weight:700;background:#2e7d4f;} "
+            "QPushButton:disabled {background:#30343d;color:#6b7080;font-weight:400;}")
 
 
 def fmt_s(s):
@@ -73,6 +79,241 @@ class TaskThread(QThread):
             self.bridge.failed.emit(self.name, str(e))
 
 
+# ---------------------------------------------------------------------------- 1.0.2 layout helpers
+class FitScrollArea(QScrollArea):
+    """QScrollArea that gives its widget the height its layout needs for the current width (height-for-width).
+    A plain QScrollArea sizes the widget from its size hint at a narrow width, so word-wrapped labels in a form
+    get far too tall rows (large empty gaps)."""
+
+    def setWidget(self, w):
+        super().setWidget(w)
+        w.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        from PySide6.QtCore import QEvent
+        if obj is self.widget() and ev.type() == QEvent.LayoutRequest:
+            QTimer.singleShot(0, self._fit)  # a label got new text: recompute the height for this width
+        return False
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit()
+
+    def _fit(self):
+        w = self.widget()
+        lay = w.layout() if w is not None else None
+        if lay is not None and lay.hasHeightForWidth() and self.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff:
+            h = lay.totalHeightForWidth(self.viewport().width())
+            if h > 0 and w.minimumHeight() != h:
+                w.setMinimumHeight(h)
+
+
+class _WheelGuard(QObject):
+    """A list or number field changes with the mouse wheel only after it was clicked (has focus): scrolling a long
+    form never changes a value by accident; the wheel scrolls the page instead."""
+
+    def eventFilter(self, obj, ev):
+        from PySide6.QtCore import QEvent
+        if ev.type() == QEvent.Wheel and not obj.hasFocus():
+            from PySide6.QtWidgets import QAbstractScrollArea
+            p = obj.parentWidget()
+            while p is not None and not isinstance(p, QAbstractScrollArea):
+                p = p.parentWidget()
+            if p is not None:  # the page scrolls instead
+                QApplication.sendEvent(p.verticalScrollBar(), ev)
+            return True
+        return False
+
+
+_WHEEL_GUARD = None
+
+
+def guard_wheel(widget):
+    global _WHEEL_GUARD
+    from PySide6.QtWidgets import QAbstractSpinBox
+    if _WHEEL_GUARD is None:
+        _WHEEL_GUARD = _WheelGuard()
+    for w in widget.findChildren(QComboBox) + widget.findChildren(QAbstractSpinBox):
+        w.setFocusPolicy(Qt.StrongFocus)
+        w.installEventFilter(_WHEEL_GUARD)
+
+
+def set_grid(gallery, icon):
+    """1.0.2: a fixed cell = thumbnail + three caption lines. Without it QListWidget took the cell size from a
+    text-only item and the thumbnails were drawn over each other."""
+    fm = QFontMetrics(gallery.font())
+    gallery.setIconSize(icon)
+    gallery.setGridSize(QSize(icon.width() + 16, icon.height() + fm.lineSpacing() * 3 + 14))
+
+
+def placeholder(icon, text="brak obrazu"):
+    pm = QPixmap(icon)
+    pm.fill(QColor("#2a2f3a"))
+    pa = QPainter(pm)
+    pa.setPen(QColor("#8a909c"))
+    pa.drawRect(0, 0, icon.width() - 1, icon.height() - 1)
+    pa.drawText(pm.rect(), Qt.AlignCenter, text)
+    pa.end()
+    return pm
+
+
+def with_note(field, note):
+    """A form field with its explanation below, in one cell (a QFormLayout row holding only a word-wrapped label
+    gets a wrong, far too tall height)."""
+    box = QWidget()
+    v = QVBoxLayout(box)
+    v.setContentsMargins(0, 0, 0, 0)
+    v.setSpacing(3)
+    if isinstance(field, QWidget):
+        v.addWidget(field)
+    else:
+        v.addLayout(field)
+    v.addWidget(note)
+    v.addStretch(1)  # any extra height goes below the note, never between the field and its note
+    return box
+
+
+def scroll(widget, horizontal=False):
+    """Content in a scroll area: a long form or a long LLM text never forces the window to grow."""
+    sa = FitScrollArea()
+    sa.setWidgetResizable(True)
+    sa.setFrameShape(QFrame.NoFrame)
+    sa.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded if horizontal else Qt.ScrollBarAlwaysOff)
+    sa.setWidget(widget)
+    return sa
+
+
+def wrap_label(text="", muted=False):
+    lab = QLabel(text)
+    lab.setWordWrap(True)  # a word-wrapped label has a small minimum width and a correct height for its width
+    if muted:
+        lab.setStyleSheet("color:#9fb3c8;")
+    return lab
+
+
+def fit_to_screen(widget, w, h, frac=0.92):
+    """Dialog size that never exceeds the available screen (DPI scaling included)."""
+    scr = (widget.screen() if widget is not None else None) or QGuiApplication.primaryScreen()
+    g = scr.availableGeometry()
+    return min(w, int(g.width() * frac)), min(h, int(g.height() * frac))
+
+
+class ElidedLabel(QLabel):
+    """One-line label that elides instead of widening the window (full text in the tooltip)."""
+
+    def __init__(self, text=""):
+        super().__init__()
+        self._full = ""
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.setMinimumWidth(60)
+        self.setText(text)
+
+    def setText(self, text):
+        self._full = text or ""
+        self.setToolTip(self._full)
+        self._elide()
+
+    def text(self):
+        return self._full
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._elide()
+
+    def _elide(self):
+        super().setText(QFontMetrics(self.font()).elidedText(self._full, Qt.ElideMiddle, max(self.width(), 60)))
+
+
+class FlowLayout(QLayout):
+    """Buttons that wrap to the next line when the window is narrow (no clipped or overlapping buttons)."""
+
+    def __init__(self, parent=None, spacing=6):
+        super().__init__(parent)
+        self._items = []
+        self.setSpacing(spacing)
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientations(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._do(QRect(0, 0, w, 0), True)
+
+    def setGeometry(self, r):
+        super().setGeometry(r)
+        self._do(r, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        s = QSize()
+        for it in self._items:
+            s = s.expandedTo(it.minimumSize())
+        m = self.contentsMargins()
+        return s + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _do(self, rect, test):
+        x, y, line_h = rect.x(), rect.y(), 0
+        sp = self.spacing()
+        # right-aligned lines: the main action button stays at the right edge like before
+        lines, cur, cur_w = [], [], 0
+        for it in self._items:
+            if it.widget() is not None and not it.widget().isVisibleTo(self.parentWidget() or it.widget()):
+                continue
+            w = it.sizeHint().width()
+            if cur and cur_w + sp + w > rect.width():
+                lines.append(cur)
+                cur, cur_w = [], 0
+            cur_w += (sp if cur else 0) + w
+            cur.append(it)
+        if cur:
+            lines.append(cur)
+        for ln in lines:
+            line_h = max(it.sizeHint().height() for it in ln)
+            total = sum(it.sizeHint().width() for it in ln) + sp * (len(ln) - 1)
+            x = rect.x() + max(0, rect.width() - total)
+            for it in ln:
+                if not test:
+                    it.setGeometry(QRect(QPoint(x, y), it.sizeHint()))
+                x += it.sizeHint().width() + sp
+            y += line_h + sp
+        return y - rect.y() - (sp if lines else 0)
+
+
+def action_bar(info_label, buttons):
+    """Bottom bar of a stage: status text on its own line, buttons wrapping right-aligned below it.
+    It sits outside the page's scroll area, so it is always visible."""
+    bar = QFrame()
+    bar.setStyleSheet("QFrame#actionbar {border-top:1px solid #3a3f4b;}")
+    bar.setObjectName("actionbar")
+    v = QVBoxLayout(bar)
+    v.setContentsMargins(0, 4, 0, 0)
+    if info_label is not None:
+        v.addWidget(info_label)
+    holder = QWidget()
+    fl = FlowLayout(holder)
+    for b in buttons:
+        fl.addWidget(b)
+    v.addWidget(holder)
+    return bar
+
+
 # ---------------------------------------------------------------------------- small widgets
 class StageButton(QPushButton):
     def __init__(self, idx, key):
@@ -81,6 +322,8 @@ class StageButton(QPushButton):
         self.idx = idx
         self.setCheckable(True)
         self.setMinimumHeight(54)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.setMinimumWidth(120)
         self.set_status("not_started")
 
     def set_status(self, status):
@@ -130,7 +373,7 @@ class ImageDialog(QDialog):
         lab.setPixmap(QPixmap(str(path)))  # 100 % zoom
         sc.setWidget(lab)
         lay.addWidget(sc)
-        self.resize(1400, 860)
+        self.resize(*fit_to_screen(parent, 1400, 860))
 
 
 class StoryboardPlayer(QDialog):
@@ -143,7 +386,8 @@ class StoryboardPlayer(QDialog):
         lay = QVBoxLayout(self)
         self.view = QLabel()
         self.view.setAlignment(Qt.AlignCenter)
-        self.view.setMinimumSize(*((405, 720) if vertical else (960, 540)))
+        self.view.setMinimumSize(*((180, 320) if vertical else (320, 180)))
+        self.view.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         lay.addWidget(self.view, 1)
         self.cap = QLabel()
         lay.addWidget(self.cap)
@@ -164,7 +408,7 @@ class StoryboardPlayer(QDialog):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(40)
-        self.resize(*((560, 900) if vertical else (1100, 720)))
+        self.resize(*fit_to_screen(parent, *((560, 900) if vertical else (1100, 720))))
         self.player.play()
 
     def tick(self):
@@ -172,8 +416,9 @@ class StoryboardPlayer(QDialog):
         self.seek.setValue(self.player.position())
         for a, b, cid, sid in self.timeline:
             if a <= t < b:
-                if (cid, sid) != self._cur:
+                if (cid, sid) != self._cur or self.view.size() != getattr(self, "_vsize", None):
                     self._cur = (cid, sid)
+                    self._vsize = self.view.size()
                     p = self.images.get(cid)
                     pm = QPixmap(str(p)) if p else QPixmap()
                     self.view.setPixmap(pm.scaled(self.view.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation) if not pm.isNull() else QPixmap())
@@ -215,16 +460,25 @@ class ProductionView(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 6, 10, 6)
         top = QHBoxLayout()
-        self.project_label = QLabel("Brak projektu — wybierz muzykę, aby zacząć.")
+        self.project_label = ElidedLabel("Brak projektu — wybierz muzykę, aby zacząć.")
         self.project_label.setStyleSheet("font-size:12pt;font-weight:600;")
         top.addWidget(self.project_label, 1)
-        for text, fn in (("Nowy", self.new_project), ("Otwórz…", self.open_dialog), ("Ostatnie", self.recent_menu),
-                         ("Duplikuj", self.duplicate), ("Eksport projektu", self.export_project), ("Dysk", self.disk_info)):
+        for text, fn in (("Nowy", self.new_project), ("Otwórz…", self.open_dialog), ("Ostatnie", self.recent_menu)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             top.addWidget(b)
-        self.auto_btn = QPushButton("⚡ Wszystko automatycznie")
-        self.auto_btn.setToolTip("Tryb A: wszystkie etapy bez zatrzymywania (akceptacja oznaczona jako automatyczna).")
+        # 1.0.2: rarely used project actions in one menu (the header fits a 1280 px window at 150 % scaling)
+        more = QToolButton()
+        more.setText("Więcej ▾")
+        more.setPopupMode(QToolButton.InstantPopup)
+        mm = QMenu(more)
+        for text, fn in (("Duplikuj projekt", self.duplicate), ("Eksport projektu…", self.export_project),
+                         ("Miejsce na dysku", self.disk_info)):
+            mm.addAction(text, fn)
+        more.setMenu(mm)
+        top.addWidget(more)
+        self.auto_btn = QPushButton("⚡ Automatycznie")
+        self.auto_btn.setToolTip("Wszystko automatycznie: wszystkie etapy bez zatrzymywania (akceptacja oznaczona jako automatyczna).")
         self.auto_btn.clicked.connect(self.run_all_auto)
         top.addWidget(self.auto_btn)
         lay.addLayout(top)
@@ -243,14 +497,13 @@ class ProductionView(QWidget):
         lay.addLayout(bar)
 
         st = QHBoxLayout()
-        self.activity = QLabel("Gotowy.")
-        self.activity.setWordWrap(True)
+        self.activity = wrap_label("Gotowy.")
         st.addWidget(self.activity, 3)
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         st.addWidget(self.progress, 2)
         self.eta = QLabel("")
-        self.eta.setMinimumWidth(170)
+        self.eta.setMinimumWidth(110)
         st.addWidget(self.eta)
         self.pause_btn = QPushButton("Pauza")
         self.pause_btn.clicked.connect(self.toggle_pause)
@@ -263,8 +516,7 @@ class ProductionView(QWidget):
         self.problem = QFrame()
         self.problem.setStyleSheet("QFrame {background:#3a1f22;border-radius:6px;} QLabel {background:transparent;}")
         pl = QHBoxLayout(self.problem)
-        self.problem_text = QLabel()
-        self.problem_text.setWordWrap(True)
+        self.problem_text = wrap_label()
         pl.addWidget(self.problem_text, 1)
         self.problem_retry = QPushButton("Ponów")
         self.problem_retry.clicked.connect(self.retry_failed_task)
@@ -275,7 +527,7 @@ class ProductionView(QWidget):
         self.resume_box = QFrame()
         self.resume_box.setStyleSheet("QFrame {background:#22324a;border-radius:6px;} QLabel {background:transparent;}")
         rl = QHBoxLayout(self.resume_box)
-        self.resume_text = QLabel()
+        self.resume_text = wrap_label()
         rl.addWidget(self.resume_text, 1)
         self.resume_btn = QPushButton("Dokończ")
         self.resume_btn.clicked.connect(self.resume_interrupted)
@@ -289,6 +541,24 @@ class ProductionView(QWidget):
         self.pages.addWidget(self._page_shots())
         self.pages.addWidget(self._page_edit())
         lay.addWidget(self.pages, 1)
+        guard_wheel(self)
+        for sig in (self.profile_combo.currentIndexChanged, self.budget_combo.currentIndexChanged,
+                    self.max_clips.valueChanged, self.excerpt_from.valueChanged, self.excerpt_to.valueChanged,
+                    self.style_edit.editingFinished, self.auto_regen.toggled):
+            sig.connect(self._autosave)
+        self._lyrics_timer = QTimer(self)
+        self._lyrics_timer.setSingleShot(True)
+        self._lyrics_timer.setInterval(800)
+        self._lyrics_timer.timeout.connect(self._autosave)
+        self.lyrics.textChanged.connect(self._lyrics_timer.start)
+        self.hints.textChanged.connect(self._lyrics_timer.start)
+        for sig in (self.band_share.valueChanged, self.band_venue.currentIndexChanged, self.band_ratio.valueChanged,
+                    self.band_a2v.toggled, self.band_a2v_vocals.toggled):
+            sig.connect(self._lyrics_timer.start)  # a dragged slider saves once, after it stops
+        for cb in self.findChildren(QComboBox):  # 1.0.2: a combo is never as wide as its longest item
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(10)
+            cb.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self._set_running(False)
 
     # ---------------------------------------------------------------- stage 1
@@ -318,11 +588,8 @@ class ProductionView(QWidget):
         jrow.addWidget(self.ace_edit, 1)
         jrow.addWidget(jpick)
         jrow.addWidget(jclear)
-        f.addRow("JSON ACE-Step Music", jrow)
-        self.ace_info = QLabel("")
-        self.ace_info.setWordWrap(True)
-        self.ace_info.setStyleSheet("color:#9fb3c8;")
-        f.addRow("", self.ace_info)
+        self.ace_info = wrap_label("", muted=True)
+        f.addRow("JSON ACE-Step Music", with_note(jrow, self.ace_info))
         self.lyrics = QPlainTextEdit()
         self.lyrics.setPlaceholderText("Tekst piosenki (opcjonalnie). Pusty = utwór instrumentalny. "
                                        "Możesz przeciągnąć tu plik muzyczny razem z JSON ACE-Step.")
@@ -354,14 +621,12 @@ class ProductionView(QWidget):
             self.exp_res_combo.addItem(FMT.EXPORT_LABELS[k], k)
         self.exp_res_combo.setToolTip("Rozdzielczość gotowego teledysku. Zmiana nie wymaga ponownego generowania obrazów ani klipów.")
         self.exp_res_combo.currentIndexChanged.connect(self._res_changed)
-        f.addRow("Rozdzielczość końcowa", self.exp_res_combo)
-        self.res_info = QLabel("")
-        self.res_info.setWordWrap(True)
-        self.res_info.setStyleSheet("color:#9fb3c8;")
-        f.addRow("", self.res_info)
+        self.res_info = wrap_label("", muted=True)
+        f.addRow("Rozdzielczość końcowa", with_note(self.exp_res_combo, self.res_info))
         self.style_edit = QLineEdit()
         self.style_edit.setPlaceholderText("np. akwarela, noir, anime, dokumentalny… (puste = dobór automatyczny)")
         f.addRow("Styl", self.style_edit)
+        self._build_band_controls(f)
         self.hints = QPlainTextEdit()
         self.hints.setPlaceholderText("Wskazówki dla reżysera (opcjonalnie)")
         self.hints.setMaximumHeight(90)
@@ -372,11 +637,8 @@ class ProductionView(QWidget):
             self.profile_combo.addItem(PF.DEFAULTS[k]["label_pl"], k)
         self.profile_combo.setCurrentIndex(1)
         self.profile_combo.currentIndexChanged.connect(self._profile_changed)
-        f.addRow("Profil jakości", self.profile_combo)
-        self.profile_desc = QLabel("")
-        self.profile_desc.setWordWrap(True)
-        self.profile_desc.setStyleSheet("color:#9fb3c8;")
-        f.addRow("", self.profile_desc)
+        self.profile_desc = wrap_label("", muted=True)
+        f.addRow("Profil jakości", with_note(self.profile_combo, self.profile_desc))
         from src.director import budget as B
         self.budget_combo = QComboBox()
         for k, v in B.PROFILES.items():
@@ -393,50 +655,232 @@ class ProductionView(QWidget):
             sb.setDecimals(1)
             sb.setSuffix(" s")
             sb.setValue(v)
-        self.max_clips = QSpinBox()
-        self.max_clips.setRange(1, 10)
-        self.max_clips.setValue(10)
-        for wdg in (QLabel("od"), self.excerpt_from, QLabel("do"), self.excerpt_to, QLabel("maks. klipów"), self.max_clips):
+        for wdg in (QLabel("od"), self.excerpt_from, QLabel("do"), self.excerpt_to):
             er.addWidget(wdg)
         er.addStretch(1)
-        f.addRow("Fragment", self.excerpt_row)
+        f.addRow("Fragment (budżet testowy)", self.excerpt_row)
         self.budget_combo.currentIndexChanged.connect(
             lambda *_: self.excerpt_row.setEnabled(self.budget_combo.currentData() == "test"))
         self.excerpt_row.setEnabled(False)
+        # 1.0.2: the limit of unique AI clips works for every budget (0 = the budget's own limit)
+        self.max_clips = QSpinBox()
+        self.max_clips.setRange(0, 80)
+        self.max_clips.setValue(0)
+        self.max_clips.setSpecialValueText("wg budżetu")
+        self.max_clips.setToolTip("Największa liczba unikalnych klipów AI. „wg budżetu” = limit wybranego budżetu. "
+                                  "Klipy mogą być użyte wielokrotnie w montażu — utwór nie jest skracany.")
+        f.addRow("Maks. klipów AI", self.max_clips)
+        self.auto_regen = QCheckBox("Automatycznie regeneruj odrzucone")
+        self.auto_regen.setChecked(True)
+        self.auto_regen.setToolTip("„Odrzuć” w Storyboardzie lub Ujęciach od razu dodaje do kolejki nowy obraz / klip "
+                                   "(nowy seed, ten sam prompt i referencje). Odrzucona wersja zostaje w historii. "
+                                   "Jedno odrzucenie = jedna regeneracja.")
+        f.addRow("Odrzucone", self.auto_regen)
         self.btn_scenario = QPushButton("Generuj scenariusz")
         self.btn_scenario.setStyleSheet("font-weight:700;padding:11px;")
         self.btn_scenario.clicked.connect(lambda: self.run_scenario())
         f.addRow("", self.btn_scenario)
-        split.addWidget(left)
+        f.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        f.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        left.setMinimumWidth(300)
+        split.addWidget(scroll(left))
 
         right = QWidget()
         rv = QVBoxLayout(right)
+        rv.setContentsMargins(4, 0, 0, 0)
+        # 1.0.2: concept cards wrap their text and scroll; a long LLM description never widens the window
         self.concept_box = QGroupBox("Koncepcje")
-        self.concept_layout = QHBoxLayout(self.concept_box)
-        rv.addWidget(self.concept_box)
+        cb = QVBoxLayout(self.concept_box)
+        cb.setContentsMargins(4, 4, 4, 4)
+        inner = QWidget()
+        self.concept_layout = QHBoxLayout(inner)
+        self.concept_layout.setContentsMargins(0, 0, 0, 0)
+        self.concept_scroll = scroll(inner)
+        self.concept_scroll.setMinimumHeight(80)
+        cb.addWidget(self.concept_scroll)
         self.scenario_view = QTextBrowser()
         self.scenario_view.setOpenExternalLinks(False)
-        rv.addWidget(self.scenario_view, 1)
-        brow = QHBoxLayout()
+        self.scenario_view.setLineWrapMode(QTextBrowser.WidgetWidth)
+        self.scenario_view.setMinimumWidth(200)
+        vsplit = QSplitter(Qt.Vertical)
+        vsplit.addWidget(self.concept_box)
+        vsplit.addWidget(self.scenario_view)
+        vsplit.setStretchFactor(0, 2)
+        vsplit.setStretchFactor(1, 3)
+        vsplit.setSizes([260, 390])
+        vsplit.setChildrenCollapsible(False)
+        rv.addWidget(vsplit, 1)
+        split.addWidget(right)
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 2)
+        split.setStretchFactor(1, 3)
         self.btn_regen = QPushButton("Generuj ponownie")
+        self.btn_regen.setToolTip("Nowy scenariusz od interpretacji tekstu (analiza muzyki nie jest powtarzana).")
         self.btn_regen.clicked.connect(lambda: self.run_scenario(regenerate=True))
         self.btn_edit_scn = QPushButton("Edytuj scenariusz")
         self.btn_edit_scn.clicked.connect(self.edit_scenario)
         self.btn_accept_scn = QPushButton("Akceptuj i generuj storyboard")
-        self.btn_accept_scn.setStyleSheet("font-weight:700;background:#2e7d4f;")
+        self.btn_accept_scn.setStyleSheet(MAIN_BTN)
         self.btn_accept_scn.clicked.connect(self.accept_scenario)
-        brow.addWidget(self.btn_regen)
-        brow.addWidget(self.btn_edit_scn)
-        brow.addStretch(1)
-        brow.addWidget(self.btn_accept_scn)
-        rv.addLayout(brow)
-        split.addWidget(right)
-        split.setSizes([480, 900])
+        # 1.0.2: what the scenario contains and why it can(not) be accepted
+        self.scn_check = wrap_label("")
         l = QVBoxLayout(w)
         l.setContentsMargins(0, 0, 0, 0)
-        l.addWidget(split)
+        l.addWidget(split, 1)
+        l.addWidget(action_bar(self.scn_check, [self.btn_regen, self.btn_edit_scn, self.btn_accept_scn]))
         self._profile_changed()
         return w
+
+    # ---------------------------------------------------------------- 1.0.3 band performance controls
+    def _build_band_controls(self, f):
+        """„Udział ujęć zespołu” (screen time in the finished video, not a number of clips) + venue + mixed ratio."""
+        row = QWidget()
+        h = QHBoxLayout(row)
+        h.setContentsMargins(0, 0, 0, 0)
+        self.band_slider = QSlider(Qt.Horizontal)
+        self.band_slider.setRange(0, 100)
+        self.band_slider.setSingleStep(5)
+        self.band_slider.setPageStep(5)
+        self.band_slider.setTickInterval(5)
+        self.band_slider.setTickPosition(QSlider.TicksBelow)
+        self.band_share = QDoubleSpinBox()
+        self.band_share.setRange(0.0, 100.0)
+        self.band_share.setDecimals(1)
+        self.band_share.setSingleStep(5.0)
+        self.band_share.setSuffix(" %")
+        self.band_share.setToolTip("Dokładna wartość (np. 33 %). Suwak zmienia co 5 %.")
+        self.band_slider.valueChanged.connect(self._band_slider_moved)
+        self.band_share.valueChanged.connect(self._band_share_typed)
+        h.addWidget(self.band_slider, 1)
+        h.addWidget(self.band_share)
+        self.band_slider.setToolTip("Udział ujęć zespołu = część czasu ekranowego gotowego teledysku (nie liczba klipów). "
+                                    "0 % = sama fabuła (jak w starszych projektach). Ujęcia zespołu mieszczą się w tym "
+                                    "samym budżecie klipów.")
+        f.addRow("Udział ujęć zespołu", row)
+        self.band_venue = QComboBox()
+        for k, t in (("concert", "Koncert"), ("studio", "Studio / sala prób"), ("mixed", "Mieszane")):
+            self.band_venue.addItem(t, k)
+        self.band_venue.currentIndexChanged.connect(self._band_enable)
+        f.addRow("Miejsce występu", self.band_venue)
+        self.band_ratio_row = QWidget()
+        rh = QHBoxLayout(self.band_ratio_row)
+        rh.setContentsMargins(0, 0, 0, 0)
+        self.band_ratio = QSlider(Qt.Horizontal)
+        self.band_ratio.setRange(0, 100)
+        self.band_ratio.setSingleStep(5)
+        self.band_ratio.setPageStep(5)
+        self.band_ratio.setValue(50)
+        self.band_ratio_label = QLabel()
+        self.band_ratio_label.setMinimumWidth(150)
+        self.band_ratio.valueChanged.connect(self._band_ratio_moved)
+        rh.addWidget(self.band_ratio, 1)
+        rh.addWidget(self.band_ratio_label)
+        self._band_ratio_lab = QLabel("Koncert / studio")
+        f.addRow(self._band_ratio_lab, self.band_ratio_row)
+        self.band_a2v = QCheckBox("Eksperymentalnie: Audio-to-Video (dźwięk utworu w miejscu ujęcia)")
+        self.band_a2v.setToolTip("LTX-2.5 dostaje fragment utworu z pozycji ujęcia, aby ruch zespołu podążał za muzyką. "
+                                 "To NIE jest gwarantowana synchronizacja ust. Dźwiękiem teledysku zawsze jest oryginalny utwór.")
+        self.band_a2v_vocals = QCheckBox("dla wokalisty: wokal wyodrębniony w P2 (jeśli dostępny)")
+        self.band_a2v_vocals.setChecked(True)
+        av = QWidget()
+        al = QVBoxLayout(av)
+        al.setContentsMargins(0, 0, 0, 0)
+        al.addWidget(self.band_a2v)
+        al.addWidget(self.band_a2v_vocals)
+        self.band_a2v.toggled.connect(self._band_enable)
+        self.band_info = wrap_label("", muted=True)
+        al.addWidget(self.band_info)
+        f.addRow("Występ zespołu", av)
+        self._band_ratio_moved(50)
+        self._band_enable()
+
+    def _band_slider_moved(self, v):
+        snapped = int(round(v / 5.0) * 5)
+        if snapped != v:
+            self.band_slider.setValue(snapped)
+            return
+        if int(round(self.band_share.value() / 5.0) * 5) != snapped:  # an exact typed value stays while it maps here
+            self.band_share.setValue(float(snapped))
+        self._band_enable()
+
+    def _band_share_typed(self, v):
+        self.band_slider.blockSignals(True)
+        self.band_slider.setValue(int(round(v / 5.0) * 5))
+        self.band_slider.blockSignals(False)
+        self._band_enable()
+
+    def _band_ratio_moved(self, v):
+        snapped = int(round(v / 5.0) * 5)
+        if snapped != v:
+            self.band_ratio.setValue(snapped)
+            return
+        self.band_ratio_label.setText(f"{snapped} % koncert / {100 - snapped} % studio")
+
+    def _band_enable(self, *_):
+        on = self.band_share.value() > 0
+        mixed = self.band_venue.currentData() == "mixed"
+        for wdg in (self.band_venue, self.band_a2v):
+            wdg.setEnabled(on)
+        self.band_a2v_vocals.setEnabled(on and self.band_a2v.isChecked())
+        self.band_ratio_row.setVisible(mixed)
+        self._band_ratio_lab.setVisible(mixed)
+        self.band_ratio_row.setEnabled(on and mixed)
+        self._band_info()
+
+    def _band_info(self):
+        if not hasattr(self, "band_info"):
+            return
+        if self.band_share.value() <= 0:
+            self.band_info.setText("Bez ujęć zespołu — sama fabuła.")
+            return
+        txt = (f"Cel: {self.band_share.value():.0f} % czasu teledysku. Skład zespołu dobierany do muzyki "
+               "(gatunek, instrumentacja, wokal). Bez gwarancji synchronizacji ust — zbliżenia śpiewu ograniczone.")
+        plan = self.orch.band_plan() if getattr(self, "orch", None) else {}
+        stt = plan.get("stats") or {}
+        if stt:
+            pl = stt.get("planned") or {}
+            txt += (f"<br>Zaplanowano w scenariuszu: <b>{100 * (stt.get('performance_planned') or 0):.1f} %</b> "
+                    f"(fabuła {100 * pl.get('narrative', 0):.0f} %, koncert {100 * pl.get('performance_concert', 0):.0f} %, "
+                    f"studio {100 * pl.get('performance_studio', 0):.0f} %)")
+        self.band_info.setText(txt)
+
+    def _band_inputs(self):
+        return {"band_share": round(self.band_share.value() / 100.0, 4), "band_venue": self.band_venue.currentData(),
+                "band_concert_ratio": round(self.band_ratio.value() / 100.0, 4), "band_a2v": self.band_a2v.isChecked(),
+                "band_a2v_vocals": self.band_a2v_vocals.isChecked()}
+
+    def _load_band(self, inp):
+        widgets = (self.band_share, self.band_slider, self.band_venue, self.band_ratio, self.band_a2v, self.band_a2v_vocals)
+        for wdg in widgets:
+            wdg.blockSignals(True)
+        try:
+            v = 100.0 * float(inp.get("band_share") or 0.0)
+            self.band_share.setValue(v)
+            self.band_slider.setValue(int(round(v / 5.0) * 5))
+            self.band_venue.setCurrentIndex(max(0, self.band_venue.findData(inp.get("band_venue") or "concert")))
+            r = int(round(100 * float(inp.get("band_concert_ratio") if inp.get("band_concert_ratio") is not None else 0.5)))
+            self.band_ratio.setValue(r)
+            self.band_ratio_label.setText(f"{r} % koncert / {100 - r} % studio")
+            self.band_a2v.setChecked(bool(inp.get("band_a2v")))
+            self.band_a2v_vocals.setChecked(bool(inp.get("band_a2v_vocals", True)))
+        finally:
+            for wdg in widgets:
+                wdg.blockSignals(False)
+        self._band_enable()
+
+    def _kind_filter(self, on_change):
+        box = QComboBox()
+        for k, t in KIND_FILTER:
+            box.addItem(t, k)
+        box.setToolTip("Pokaż tylko ujęcia fabularne albo ujęcia zespołu (koncert / studio).")
+        box.currentIndexChanged.connect(lambda *_: on_change())
+        box.hide()
+        return box
+
+    @staticmethod
+    def _kind_ok(flt, kind):
+        kind = kind or "narrative"
+        return flt in (None, "all") or flt == kind or (flt == "performance" and kind.startswith("performance"))
 
     # ---------------------------------------------------------------- stage 2
     def _gallery(self, size):
@@ -448,12 +892,15 @@ class ProductionView(QWidget):
         g.setSpacing(8)
         g.setWordWrap(True)
         g.setUniformItemSizes(True)
+        set_grid(g, size)
         return g
 
     def _page_storyboard(self):
         w = QWidget()
         v = QVBoxLayout(w)
         split = QSplitter(Qt.Horizontal)
+        self.sb_filter = self._kind_filter(lambda: self._refresh_storyboard())
+        v.addWidget(self.sb_filter)
         self.sb_gallery = self._gallery(QSize(320, 180))
         self.sb_gallery.currentItemChanged.connect(lambda *_: self._sb_selected())
         self.sb_gallery.itemDoubleClicked.connect(lambda *_: self._sb_zoom())
@@ -462,10 +909,10 @@ class ProductionView(QWidget):
         sv = QVBoxLayout(side)
         self.sb_preview = QLabel("Wybierz obraz")
         self.sb_preview.setAlignment(Qt.AlignCenter)
-        self.sb_preview.setMinimumHeight(240)
-        sv.addWidget(self.sb_preview)
-        self.sb_info = QLabel()
-        self.sb_info.setWordWrap(True)
+        self.sb_preview.setMinimumSize(200, 160)
+        self.sb_preview.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        sv.addWidget(self.sb_preview, 3)
+        self.sb_info = wrap_label()
         sv.addWidget(self.sb_info)
         self.sb_versions = QComboBox()
         self.sb_versions.activated.connect(self._sb_choose_version)
@@ -478,29 +925,30 @@ class ProductionView(QWidget):
         grid = QGridLayout()
         acts = [("Powiększ (100 %)", self._sb_zoom), ("Zapisz prompt i generuj", self._sb_prompt_regen),
                 ("Generuj ponownie", self._sb_regen), ("Zastąp własnym…", self._sb_replace),
-                ("Akceptuj", lambda: self._sb_accept(True)), ("Cofnij akceptację", lambda: self._sb_accept(False))]
+                ("Akceptuj", lambda: self._sb_accept(True)), ("Odrzuć", self._sb_reject),
+                ("Cofnij akceptację", lambda: self._sb_accept(False))]
         for i, (t, fn) in enumerate(acts):
             b = QPushButton(t)
             b.clicked.connect(fn)
             grid.addWidget(b, i // 2, i % 2)
         sv.addLayout(grid)
-        sv.addStretch(1)
-        split.addWidget(side)
-        split.setSizes([950, 420])
+        side.setMinimumWidth(280)
+        split.addWidget(scroll(side))
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 3)
+        split.setStretchFactor(1, 2)
         v.addWidget(split, 1)
-        row = QHBoxLayout()
-        self.sb_count = QLabel()
-        row.addWidget(self.sb_count, 1)
+        self.sb_count = wrap_label()
+        btns = []
         for t, fn in (("Generuj brakujące", lambda: self.run_storyboard()), ("Ponów odrzucone", lambda: self.run_storyboard(retry_failed=True)),
                       ("Akceptuj wszystkie poprawne", self._sb_accept_valid), ("Odtwórz storyboard", self._sb_play)):
             b = QPushButton(t)
             b.clicked.connect(fn)
-            row.addWidget(b)
+            btns.append(b)
         self.btn_accept_sb = QPushButton("Akceptuj i generuj ujęcia")
-        self.btn_accept_sb.setStyleSheet("font-weight:700;background:#2e7d4f;")
+        self.btn_accept_sb.setStyleSheet(MAIN_BTN)
         self.btn_accept_sb.clicked.connect(self.accept_storyboard)
-        row.addWidget(self.btn_accept_sb)
-        v.addLayout(row)
+        v.addWidget(action_bar(self.sb_count, btns + [self.btn_accept_sb]))
         return w
 
     # ---------------------------------------------------------------- stage 3
@@ -508,19 +956,20 @@ class ProductionView(QWidget):
         w = QWidget()
         v = QVBoxLayout(w)
         split = QSplitter(Qt.Horizontal)
+        self.sh_filter = self._kind_filter(lambda: self._refresh_shots())
+        v.addWidget(self.sh_filter)
         self.sh_gallery = self._gallery(QSize(288, 162))
         self.sh_gallery.currentItemChanged.connect(lambda *_: self._sh_selected())
         split.addWidget(self.sh_gallery)
         side = QWidget()
         sv = QVBoxLayout(side)
         self.sh_video = QVideoWidget()
-        self.sh_video.setMinimumHeight(240)
+        self.sh_video.setMinimumSize(200, 150)
         self.sh_player = QMediaPlayer(self)
         self.sh_player.setVideoOutput(self.sh_video)
         self.sh_player.setLoops(QMediaPlayer.Infinite)
-        sv.addWidget(self.sh_video)
-        self.sh_info = QLabel()
-        self.sh_info.setWordWrap(True)
+        sv.addWidget(self.sh_video, 3)
+        self.sh_info = wrap_label()
         sv.addWidget(self.sh_info)
         self.sh_versions = QComboBox()
         self.sh_versions.activated.connect(self._sh_choose_version)
@@ -539,23 +988,23 @@ class ProductionView(QWidget):
             b.clicked.connect(fn)
             grid.addWidget(b, i // 2, i % 2)
         sv.addLayout(grid)
-        sv.addStretch(1)
-        split.addWidget(side)
-        split.setSizes([900, 470])
+        side.setMinimumWidth(280)
+        split.addWidget(scroll(side))
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 3)
+        split.setStretchFactor(1, 2)
         v.addWidget(split, 1)
-        row = QHBoxLayout()
-        self.sh_count = QLabel()
-        row.addWidget(self.sh_count, 1)
+        self.sh_count = wrap_label()
+        btns = []
         for t, fn in (("Generuj brakujące", lambda: self.run_shots()), ("Ponów odrzucone", lambda: self.run_shots(retry_failed=True)),
                       ("Odtwórz podgląd całego teledysku", self._sh_preview_all)):
             b = QPushButton(t)
             b.clicked.connect(fn)
-            row.addWidget(b)
+            btns.append(b)
         self.btn_accept_sh = QPushButton("Akceptuj i przejdź do montażu")
-        self.btn_accept_sh.setStyleSheet("font-weight:700;background:#2e7d4f;")
+        self.btn_accept_sh.setStyleSheet(MAIN_BTN)
         self.btn_accept_sh.clicked.connect(self.accept_shots)
-        row.addWidget(self.btn_accept_sh)
-        v.addLayout(row)
+        v.addWidget(action_bar(self.sh_count, btns + [self.btn_accept_sh]))
         return w
 
     # ---------------------------------------------------------------- stage 4
@@ -563,12 +1012,15 @@ class ProductionView(QWidget):
         from src.postprocess import profiles as PF
         w = QWidget()
         h = QHBoxLayout(w)
+        h.setContentsMargins(0, 0, 0, 0)
         left = QWidget()
         f = QFormLayout(left)
+        f.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        f.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.ed_intensity = QSlider(Qt.Horizontal)
         self.ed_intensity.setRange(0, 100)
         self.ed_intensity.setValue(50)
-        f.addRow("Intensywność (spokojny ↔ dynamiczny)", self.ed_intensity)
+        f.addRow("Intensywność\n(spokojny ↔ dynamiczny)", self.ed_intensity)
         self.ed_res = QComboBox()
         for k in PF.RESOLUTIONS:
             self.ed_res.addItem({"2160p": "4K (2160p)"}.get(k, k), k)
@@ -581,7 +1033,8 @@ class ProductionView(QWidget):
         self.ed_ai_up = QCheckBox("Skalowanie AI (NVIDIA RTX Video)")
         self.ed_ai_up.setChecked(True)
         f.addRow("", self.ed_ai_up)
-        self.ed_ai_interp = QCheckBox("Interpolacja AI (RTX Frame Generation, tylko wewnątrz ujęć)")
+        self.ed_ai_interp = QCheckBox("Interpolacja AI (RTX Frame Generation)")
+        self.ed_ai_interp.setToolTip("Tylko wewnątrz ujęć, nigdy na cięciach.")
         f.addRow("", self.ed_ai_interp)
         self.ed_subs = QCheckBox("Napisy / teksty ekranowe")
         self.ed_subs.setChecked(True)
@@ -613,12 +1066,13 @@ class ProductionView(QWidget):
         f.addRow("", brow)
         self.ed_result = QGroupBox("Wynik")
         rl = QHBoxLayout(self.ed_result)
+        rl.setDirection(QHBoxLayout.TopToBottom)
         self.ed_thumb = QLabel()
         self.ed_thumb.setFixedSize(256, 144)
-        rl.addWidget(self.ed_thumb)
+        rl.addWidget(self.ed_thumb, 0, Qt.AlignHCenter)
         rr = QVBoxLayout()
-        self.ed_result_text = QLabel("Brak eksportu.")
-        self.ed_result_text.setWordWrap(True)
+        self.ed_result_text = wrap_label("Brak eksportu.")
+        self.ed_result_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         rr.addWidget(self.ed_result_text)
         rb = QHBoxLayout()
         b3 = QPushButton("Odtwórz")
@@ -630,16 +1084,20 @@ class ProductionView(QWidget):
         rr.addLayout(rb)
         rl.addLayout(rr, 1)
         f.addRow(self.ed_result)
-        h.addWidget(left, 2)
+        left.setMinimumWidth(300)
+        lsc = scroll(left)
         right = QWidget()
         rv = QVBoxLayout(right)
         self.ed_video = QVideoWidget()
+        self.ed_video.setMinimumSize(240, 135)
         self.ed_player = QMediaPlayer(self)
         self.ed_audio = QAudioOutput(self)
         self.ed_player.setAudioOutput(self.ed_audio)
         self.ed_player.setVideoOutput(self.ed_video)
         rv.addWidget(self.ed_video, 1)
         self.ed_timeline = Timeline()
+        self.ed_kinds = wrap_label("", muted=True)  # 1.0.3: real screen-time share of story / concert / studio
+        rv.addWidget(self.ed_kinds)
         self.ed_player.positionChanged.connect(lambda ms: self.ed_timeline.set_pos(ms / 1000))
         rv.addWidget(self.ed_timeline)
         prow = QHBoxLayout()
@@ -654,7 +1112,13 @@ class ProductionView(QWidget):
         self.ed_now = QLabel("")
         prow.addWidget(self.ed_now)
         rv.addLayout(prow)
-        h.addWidget(right, 3)
+        esplit = QSplitter(Qt.Horizontal)
+        esplit.addWidget(lsc)
+        esplit.addWidget(right)
+        esplit.setChildrenCollapsible(False)
+        esplit.setStretchFactor(0, 2)
+        esplit.setStretchFactor(1, 3)
+        h.addWidget(esplit)
         return w
 
     # ================================================================ project
@@ -669,9 +1133,25 @@ class ProductionView(QWidget):
         return False
 
     def open_project(self, project_dir, audio=None, stage=None):
-        from src.production.orchestrator import Orchestrator
         if self.busy():
             return
+        self._proj_loading = True  # widgets are filled from the project: nothing is saved back meanwhile
+        try:
+            self._open_project(project_dir, audio, stage)
+        finally:
+            self._proj_loading = False
+
+    def _autosave(self, *_):
+        """1.0.2: every setting of stage 1 is saved in the project as soon as it changes (not only on "Generuj")."""
+        if not self.orch or getattr(self, "_proj_loading", False) or self._fmt_loading or self.busy():
+            return
+        inp = self._inputs()
+        for k in ("aspect", "gen_resolution", "export_resolution"):  # saved by their own handlers
+            inp.pop(k, None)
+        self.orch.set_inputs(**inp)
+
+    def _open_project(self, project_dir, audio=None, stage=None):
+        from src.production.orchestrator import Orchestrator
         pdir, audio = PRJ.open_project(project_dir, audio)
         self.pdir, self.audio = Path(pdir), Path(audio)
         self.orch = Orchestrator(self.pdir, self.audio, on_event=lambda ev: None)
@@ -703,8 +1183,9 @@ class ProductionView(QWidget):
         if bo.get("excerpt_seconds"):
             self.excerpt_from.setValue(float(bo.get("excerpt_start") or 0.0))
             self.excerpt_to.setValue(float(bo.get("excerpt_start") or 0.0) + float(bo["excerpt_seconds"]))
-        if bo.get("max_clips"):
-            self.max_clips.setValue(int(bo["max_clips"]))
+        self.max_clips.setValue(int(bo.get("max_clips") or 0))
+        self.auto_regen.setChecked(bool(inp.get("auto_regen_rejected", True)))
+        self._load_band(self.orch.band_settings())
         self._load_edit_settings()
         self._load_format()
         self.project_label.setText(f"Projekt: {self.pdir.name}  ·  {self.audio.name}")
@@ -737,7 +1218,8 @@ class ProductionView(QWidget):
 
     def _dispatch(self, kind, params):
         fn = {"scenario": self.run_scenario, "storyboard": self.run_storyboard, "shots": self.run_shots,
-              "edit": self.run_edit, "auto": lambda **_: self.run_all_auto()}.get(kind)
+              "edit": self.run_edit, "auto": lambda **_: self.run_all_auto(),
+              "regen_images": lambda **_: self._drain_regen(), "regen_clips": lambda **_: self._drain_regen()}.get(kind)
         if fn:
             fn(**params)
 
@@ -815,7 +1297,7 @@ class ProductionView(QWidget):
             self._auto_pair_json()
         self.show_stage("scenario")
 
-    def _new_from_audio(self, audio, keep_inputs=True):
+    def _new_from_audio(self, audio, keep_inputs=True, suffix=None):
         if self.busy():
             return
         saved = self._inputs() if keep_inputs else {}
@@ -823,7 +1305,7 @@ class ProductionView(QWidget):
         if not keep_inputs:  # a new music video keeps the chosen format and resolutions
             fmt = {"aspect": self.format_combo.currentData(), "gen_resolution": self.gen_res_combo.currentData(),
                    "export_resolution": self.exp_res_combo.currentData()}
-        pdir, audio = PRJ.new_project(audio)
+        pdir, audio = PRJ.new_project(audio, name_suffix=suffix)
         self.open_project(pdir, audio, stage="scenario")
         if keep_inputs:
             for k, v in saved.items():
@@ -841,9 +1323,30 @@ class ProductionView(QWidget):
         self.ace_info.clear()
         self.ace_edit.clear()
         p, _ = QFileDialog.getOpenFileName(self, "Nowy teledysk — wybierz muzykę", str(paths.ROOT), AUDIO_FILTER)
-        if p:
-            self._new_from_audio(p, keep_inputs=False)
-            self._auto_pair_json()
+        if not p:
+            return
+        suffix = None
+        old = paths.project_dir(Path(p), active=False)
+        if old.exists() and any(old.iterdir()):
+            # 1.0.2: "Nowy" never silently reopens an earlier project of the same song
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Question)
+            box.setWindowTitle("Nowy teledysk")
+            box.setText(f"Ten utwór ma już projekt „{old.name}”.")
+            box.setInformativeText("Utworzyć nowy, osobny projekt (poprzedni zostaje bez zmian) czy otworzyć istniejący?")
+            b_new = box.addButton("Utwórz nowy projekt", QMessageBox.AcceptRole)
+            b_open = box.addButton("Otwórz istniejący", QMessageBox.ActionRole)
+            box.addButton("Anuluj", QMessageBox.RejectRole)
+            box.setDefaultButton(b_new)
+            box.exec()
+            if box.clickedButton() is b_open:
+                self.open_project(old, p, stage="scenario")
+                return
+            if box.clickedButton() is not b_new:
+                return
+            suffix = time.strftime("%Y%m%d_%H%M")
+        self._new_from_audio(p, keep_inputs=False, suffix=suffix)
+        self._auto_pair_json()
 
     def open_dialog(self):
         items = PRJ.list_projects()
@@ -912,13 +1415,18 @@ class ProductionView(QWidget):
         prof = PF.load().get(k, PF.DEFAULTS["standard"])
         self.profile_desc.setText(PF.describe_pl(prof))
         if hasattr(self, "gen_res_combo") and not self._fmt_loading:
+            # 1.0.2: a profile sets the resolutions only where the user has not chosen one himself
+            # (choosing "Szybki" after "480p" no longer silently switches the final resolution back to 720p)
+            mine = self._res_user()
             self._fmt_loading = True
             try:
-                self.gen_res_combo.setCurrentIndex(max(0, self.gen_res_combo.findData(PF.gen_tier(prof))))
-                self.exp_res_combo.setCurrentIndex(max(0, self.exp_res_combo.findData(prof.get("resolution", "1080p"))))
+                if "gen" not in mine:
+                    self.gen_res_combo.setCurrentIndex(max(0, self.gen_res_combo.findData(PF.gen_tier(prof))))
+                if "export" not in mine:
+                    self.exp_res_combo.setCurrentIndex(max(0, self.exp_res_combo.findData(prof.get("resolution", "1080p"))))
             finally:
                 self._fmt_loading = False
-            self._res_changed()
+            self._res_changed(user=False)
         if hasattr(self, "ed_res") and not getattr(self, "_loading_edit", False):
             self._apply_profile_to_edit(prof)
 
@@ -961,9 +1469,28 @@ class ProductionView(QWidget):
                                   "Kliknij „Generuj scenariusz”.")
         self.refresh_all()
 
-    def _res_changed(self):
+    def _res_user(self):
+        """Resolutions the user chose himself in this project ("gen" / "export")."""
+        return set(((self.orch.state.data.get("inputs") or {}).get("resolution_user_set") or []) if self.orch else
+                   getattr(self, "_res_user_noproj", set()))
+
+    def _mark_res_user(self, which):
+        if self.orch:
+            inp = self.orch.state.data.setdefault("inputs", {})
+            inp["resolution_user_set"] = sorted(set(inp.get("resolution_user_set") or []) | {which})
+            self.orch.state.save()
+        else:
+            self._res_user_noproj = getattr(self, "_res_user_noproj", set()) | {which}
+
+    def _res_changed(self, *_, user=True):
         if self._fmt_loading:
             return
+        if user:
+            snd = self.sender()
+            if snd is self.gen_res_combo:
+                self._mark_res_user("gen")
+            elif snd is self.exp_res_combo:
+                self._mark_res_user("export")
         if self.orch:
             self.orch.set_inputs(gen_resolution=self.gen_res_combo.currentData(),
                                  export_resolution=self.exp_res_combo.currentData())
@@ -982,6 +1509,7 @@ class ProductionView(QWidget):
             self._fmt_loading = False
             if self.orch:
                 self.orch.set_inputs(export_resolution=k)
+                self._mark_res_user("export")
             self._update_res_info()
 
     def _update_res_info(self):
@@ -1010,8 +1538,8 @@ class ProductionView(QWidget):
         if not hasattr(self, "ed_thumb"):  # still building the pages
             return
         v = (self.format_combo.currentData() or "16:9") == "9:16"
-        self.sb_gallery.setIconSize(QSize(180, 320) if v else QSize(320, 180))
-        self.sh_gallery.setIconSize(QSize(162, 288) if v else QSize(288, 162))
+        set_grid(self.sb_gallery, QSize(180, 320) if v else QSize(320, 180))
+        set_grid(self.sh_gallery, QSize(162, 288) if v else QSize(288, 162))
         self.ed_thumb.setFixedSize(*((144, 256) if v else (256, 144)))
         self.sb_preview.setMinimumHeight(360 if v else 240)
         self.sh_video.setMinimumHeight(360 if v else 240)
@@ -1036,15 +1564,17 @@ class ProductionView(QWidget):
                 "hints": self.hints.toPlainText().strip(), "quality_profile": self.profile_combo.currentData(),
                 "budget_profile": self.budget_combo.currentData(), "budget_overrides": self._budget_overrides(),
                 "aspect": self.format_combo.currentData(), "gen_resolution": self.gen_res_combo.currentData(),
-                "export_resolution": self.exp_res_combo.currentData()}
+                "export_resolution": self.exp_res_combo.currentData(), "auto_regen_rejected": self.auto_regen.isChecked(),
+                **self._band_inputs()}
 
     def _budget_overrides(self):
+        out = {"max_clips": int(self.max_clips.value())} if self.max_clips.value() > 0 else {}
         if self.budget_combo.currentData() != "test":
-            return {}
+            return out
         a, b = self.excerpt_from.value(), self.excerpt_to.value()
         if b <= a:
             b = a + 30.0
-        return {"excerpt_start": a, "excerpt_seconds": round(b - a, 3), "max_clips": int(self.max_clips.value())}
+        return {"excerpt_start": a, "excerpt_seconds": round(b - a, 3), **out}
 
     def paste_lyrics(self):
         self.lyrics.setPlainText(QApplication.clipboard().text())
@@ -1157,6 +1687,8 @@ class ProductionView(QWidget):
         self._after = None
         if cb and status == "done":
             cb(result)
+        if status == "done" and not self.busy():
+            QTimer.singleShot(0, self._drain_regen)  # 1.0.3: rejections made during the task
 
     def _on_failed(self, name, msg):
         self._finish_task("failed", msg)
@@ -1179,6 +1711,14 @@ class ProductionView(QWidget):
         for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_accept_scn, self.btn_accept_sb,
                   self.btn_accept_sh, self.btn_export, self.auto_btn):
             b.setEnabled(not on)
+        if hasattr(self, "scn_check"):
+            self.btn_accept_scn.setEnabled(False)  # enabled only by the scenario check (after the task object is gone)
+            self.btn_accept_sb.setEnabled(False)
+            self.btn_accept_sh.setEnabled(False)
+            if on and self.task_stage == "scenario":
+                self.scn_check.setText("Trwa generowanie scenariusza…")
+            if not on:
+                QTimer.singleShot(0, self._update_scenario_check)
 
     def cancel(self):
         if self.orch and self.busy():
@@ -1397,6 +1937,7 @@ class ProductionView(QWidget):
             it = self.concept_layout.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
+        self._update_scenario_check()
         if not sv:
             self.scenario_view.setHtml("<p style='color:#9fb3c8'>Wybierz muzykę, opcjonalnie wklej tekst i styl, "
                                        "a następnie kliknij <b>Generuj scenariusz</b>.</p>")
@@ -1404,31 +1945,65 @@ class ProductionView(QWidget):
             return
         self.concept_box.show()
         self._concept_radios = []
+        from PySide6.QtWidgets import QButtonGroup
+        self._concept_group = QButtonGroup(self.concept_box)  # radios sit in separate cards: exclusive only in a group
+        self._concept_cards = []
         for i, c in enumerate(sv["concepts"]):
             box = QFrame()
-            box.setStyleSheet("QFrame {background:#20232b;border-radius:6px;}")
+            box.setObjectName("conceptcard")
+            box.setMinimumWidth(160)
+            box.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             bl = QVBoxLayout(box)
-            r = QRadioButton(f"{c.get('id')}: {c.get('title_pl')}")
+            # 1.0.2: short radio text + wrapped title and full description (a radio button never wraps)
+            r = QRadioButton(f"Koncepcja {i + 1}" + (" (wybrana)" if i == sv.get("chosen_concept") else ""))
             r.setChecked(i == sv.get("chosen_concept"))
+            r.setStyleSheet("QRadioButton {font-weight:600;} QRadioButton::indicator {width:14px;height:14px;"
+                            "border:2px solid #9fb3c8;border-radius:9px;background:#20232b;}"
+                            "QRadioButton::indicator:checked {background:#4ea1ff;border-color:#4ea1ff;}")
+            self._concept_group.addButton(r, i)
+            r.toggled.connect(self._paint_concepts)
+            self._concept_cards.append(box)
             self._concept_radios.append(r)
             bl.addWidget(r)
-            d = QLabel((c.get("description_pl") or "")[:260] + "…")
-            d.setWordWrap(True)
+            t = wrap_label(f"<b>{c.get('title_pl') or c.get('id')}</b>")
+            bl.addWidget(t)
+            d = wrap_label(c.get("description_pl") or "", muted=True)
+            d.setToolTip(c.get("description_pl") or "")
             bl.addWidget(d)
+            bl.addStretch(1)
             self.concept_layout.addWidget(box, 1)
-        use = QPushButton("Użyj zaznaczonej")
-        use.setToolTip("Ponownie zbuduje scenariusz od wybranej koncepcji.")
+        self._paint_concepts()
+        use = QPushButton("Użyj\nzaznaczonej")
+        use.setToolTip("Ponownie zbuduje scenariusz od wybranej koncepcji (bez ponownej analizy muzyki i interpretacji).")
         use.clicked.connect(self._use_concept)
-        self.concept_layout.addWidget(use)
+        self.concept_layout.addWidget(use, 0, Qt.AlignVCenter)
         it = sv["interpretation"]
         stt, est = sv["statistics"], sv["estimate"]
         h = [f"<h3>{sv.get('logline_pl') or ''}</h3>"]
         if sv.get("synopsis_pl"):
             h.append(f"<p>{sv['synopsis_pl']}</p>")
         h.append(f"<h4>Interpretacja</h4><p>{it.get('main_theme_pl', '')}</p><p><i>{it.get('message_pl', '')}</i></p>")
-        if sv["characters"]:
+        story_chars = [c for c in sv["characters"] if not c.get("performer")]
+        band = [c for c in sv["characters"] if c.get("performer")]
+        if story_chars:
             h.append("<h4>Postacie</h4><ul>" + "".join(f"<li><b>{c.get('name_pl')}</b> ({c.get('age_range', '')})</li>"
-                                                       for c in sv["characters"]) + "</ul>")
+                                                       for c in story_chars) + "</ul>")
+        bp = self.orch.band_plan()
+        if band or bp:
+            stt = bp.get("stats") or {}
+            pl, tg = stt.get("planned") or {}, stt.get("target") or {}
+            h.append("<h4>Zespół</h4><ul>" + "".join(
+                f"<li><b>{c.get('name_pl')}</b> — {c.get('story_role_pl') or c.get('band_role') or ''}</li>" for c in band) + "</ul>")
+            if stt:
+                h.append("<p>Udział czasu ekranowego — cel / plan: " + " · ".join(
+                    f"{KIND_PL[k]} {100 * tg.get(k, 0):.0f} % / <b>{100 * pl.get(k, 0):.1f} %</b>" for k in KIND_PL)
+                    + (" ✓" if stt.get("within_tolerance") else " (poza tolerancją)") + "</p>")
+            bud = bp.get("budget") or {}
+            if bud:
+                h.append(f"<p style='color:#9fb3c8'>Budżet klipów: {bud.get('max_clips')} wspólny — fabuła {bud.get('narrative')}, "
+                         f"zespół {bud.get('performance')} (ujęcia zespołu wykorzystują różne fragmenty tych samych klipów).</p>")
+            if bp.get("lipsync_note_pl"):
+                h.append(f"<p style='color:#9fb3c8'>{bp['lipsync_note_pl']}</p>")
         if sv["locations"]:
             h.append("<h4>Miejsca</h4><ul>" + "".join(f"<li>{x.get('name_pl')}</li>" for x in sv["locations"]) + "</ul>")
         h.append("<h4>Sceny</h4><ol>")
@@ -1441,6 +2016,45 @@ class ProductionView(QWidget):
                  f"Szacowany czas produkcji (storyboard + ujęcia + montaż + eksport): <b>{fmt_s(est.get('total_seconds'))}</b> "
                  f"<span style='color:#9fb3c8'>({est.get('basis_pl')})</span></p>")
         self.scenario_view.setHtml("".join(h))
+
+    def _paint_concepts(self, *_):
+        for box, r in zip(getattr(self, "_concept_cards", []), getattr(self, "_concept_radios", [])):
+            box.setStyleSheet("QFrame#conceptcard {background:%s;border-radius:6px;border:2px solid %s;}"
+                              % (("#243247", "#4ea1ff") if r.isChecked() else ("#20232b", "#20232b")))
+
+    def _update_scenario_check(self):
+        """1.0.2: "Akceptuj i generuj storyboard" is active only for a complete, valid scenario."""
+        if not self.orch:
+            self.btn_accept_scn.setEnabled(False)
+            self.scn_check.setText("")
+            return
+        if self.busy():
+            self.btn_accept_scn.setEnabled(False)
+            return
+        try:
+            chk = self.orch.scenario_check()
+        except Exception as e:  # noqa: BLE001
+            chk = {"ok": False, "errors": [str(e)], "scenes": 0, "shots": 0, "clips": 0}
+        accepted = bool(self.orch.state.gate("scenario").get("accepted"))
+        counts = f"Sceny: <b>{chk['scenes']}</b> · ujęcia: <b>{chk['shots']}</b> · klipy: <b>{chk['clips']}</b>"
+        if chk.get("segments_source") == "fallback":
+            counts += (" · <span style='color:#e0b050'>segmenty muzyki: podział zastępczy (analiza nie wykryła "
+                       "sekcji utworu)</span>")
+        no_scn = not (chk.get("stages") or {}) or all(v in ("pending", None) for v in (chk.get("stages") or {}).values())
+        if accepted:
+            self.scn_check.setText(counts + " · <span style='color:#5fd38d'>scenariusz zaakceptowany</span>")
+        elif chk["ok"]:
+            self.scn_check.setText(counts + " · <span style='color:#5fd38d'>scenariusz kompletny — można zaakceptować</span>")
+        elif no_scn:
+            self.scn_check.setText("")
+        else:
+            errs = chk.get("errors") or []
+            self.scn_check.setText(counts + "<br><span style='color:#ff8a80'>Nie można zaakceptować: "
+                                   + "; ".join(e.replace("<", "&lt;") for e in errs[:3])
+                                   + (f" (+{len(errs) - 3})" if len(errs) > 3 else "")
+                                   + "</span> — kliknij <b>Generuj scenariusz</b>, aby dokończyć tylko wadliwy etap.")
+        self.btn_accept_scn.setEnabled(bool(chk["ok"]) and not accepted)
+        self.btn_accept_scn.setToolTip("" if chk["ok"] else "Scenariusz musi zawierać poprawne sceny, ujęcia i klipy.")
 
     def _use_concept(self):
         for i, r in enumerate(getattr(self, "_concept_radios", [])):
@@ -1455,18 +2069,33 @@ class ProductionView(QWidget):
         refs = st.reference_items()
         tl = {cid: (a, sid) for a, b, cid, sid in reversed(self.orch.storyboard_timeline())}
         cur = self.sb_gallery.currentItem().data(Qt.UserRole) if self.sb_gallery.currentItem() else None
+        keep = self._keep_scroll(self.sb_gallery)
         self.sb_gallery.clear()
         for r in refs:
             self._add_item(self.sb_gallery, r.get("path"), f"REF · {r.get('label_pl') or r['slot']}\n{ITEM_PL.get(r['status'], r['status'])}",
                            {"slot": r["slot"], "ref": True, **r}, r["status"])
+        kinds = self.orch.clip_kinds()
+        flt = self.sb_filter.currentData()
+        self.sb_filter.setVisible(any(k != "narrative" for k in kinds.values()))
         for n, it in enumerate(items, 1):
             a, sid = tl.get(it["clip_id"], (0.0, ""))
-            self._add_item(self.sb_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {int(a // 60)}:{a % 60:04.1f}\n"
-                                                            f"{ITEM_PL.get(it['status'], it['status'])}", it, it["status"])
+            kind = kinds.get(it["clip_id"], "narrative")
+            if not self._kind_ok(flt, kind):
+                continue
+            self._add_item(self.sb_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {KIND_PL[kind]} · {int(a // 60)}:{a % 60:04.1f}\n"
+                                                            f"{ITEM_PL.get(it['status'], it['status'])}", {**it, "shot_kind": kind},
+                           it["status"])
         cnt = {s: sum(1 for i in items if i["status"] == s) for s in ITEM_PL}
         self.sb_count.setText(f"Klatki: {len(items)} · zaakceptowane {cnt['accepted']} · do akceptacji {cnt['review']} · "
                               f"brak {cnt['missing']} · odrzucone {cnt['rejected']} · do aktualizacji {cnt['stale']}")
+        # 1.0.2: "Akceptuj i generuj ujęcia" only when every frame exists (it used to fail with "Brakujące klatki")
+        sb_ok = bool(items) and not (cnt["missing"] or cnt["rejected"] or any(i.get("format_mismatch") for i in items))
+        self.btn_accept_sb.setEnabled(sb_ok and not self.busy())
+        self.btn_accept_sb.setToolTip("" if sb_ok else "Najpierw wygeneruj brakujące klatki („Generuj brakujące”).")
+        if not sb_ok and cnt["missing"] and not self.busy():
+            self.sb_count.setText(self.sb_count.text() + " — kliknij „Generuj brakujące”, aby utworzyć klatki ujęć.")
         self._reselect(self.sb_gallery, cur, "slot")
+        keep()
 
     def _add_item(self, gallery, path, text, data, status):
         it = QListWidgetItem(text)
@@ -1475,6 +2104,9 @@ class ProductionView(QWidget):
             p = self.pdir / path
         if p and p.exists():
             it.setIcon(QIcon(self._thumb(p)))
+        else:
+            it.setIcon(QIcon(placeholder(gallery.iconSize(), "brak" if status == "missing" else ITEM_PL.get(status, ""))))
+        it.setToolTip(text)
         it.setData(Qt.UserRole, data)
         it.setForeground(QColor({"accepted": "#7ddc9f", "rejected": "#ff8a80", "missing": "#9aa0aa", "stale": "#ffb36b"}.get(status, "#e8eaf0")))
         gallery.addItem(it)
@@ -1491,6 +2123,16 @@ class ProductionView(QWidget):
                            env=paths.child_env(), capture_output=True, timeout=30,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return QPixmap(str(th))
+
+    @staticmethod
+    def _keep_scroll(gallery):
+        """1.0.2: a gallery refresh (accept, QC, progress) must not jump the view back to the top/selection."""
+        bar = gallery.verticalScrollBar()
+        pos = bar.value()
+        def restore():
+            gallery.doItemsLayout()  # the icon grid lays out lazily; the max would still be 0
+            bar.setValue(min(pos, bar.maximum()))
+        return lambda: (restore(), QTimer.singleShot(0, restore))
 
     def _reselect(self, gallery, cur, key):
         if cur is None:
@@ -1571,6 +2213,52 @@ class ProductionView(QWidget):
                 QMessageBox.warning(self, "Akceptacja", str(e))
             self.refresh_all()
 
+    def _sb_reject(self):
+        """1.0.3: Odrzuć = rejected (kept in history) + one automatic regeneration in the queue."""
+        d = self._sb_cur()
+        if not d:
+            return
+        try:
+            t = self.orch.reject_and_regenerate("image", d["slot"])
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Odrzucenie", str(e))
+            return
+        self.refresh_all()
+        self._after_reject("image", d.get("clip_id") or d["slot"], t)
+
+    def _after_reject(self, what, name, t):
+        if t is None:
+            self.activity.setText(f"{name}: odrzucono (automatyczna regeneracja wyłączona).")
+        elif t.get("duplicate"):
+            self.activity.setText(f"{name}: regeneracja już jest w kolejce.")
+        elif t.get("handed_to_worker") or (self.busy() and self.orch.worker_running("storyboard" if what == "image" else "shots")):
+            self.activity.setText(f"{name}: odrzucono — nowa wersja powstanie w trwającej kolejce.")
+        elif self.busy():
+            self.activity.setText(f"{name}: odrzucono — regeneracja rozpocznie się po bieżącym zadaniu.")
+        else:
+            self._drain_regen()
+
+    def _drain_regen(self):
+        """Run the open regeneration tasks (images first) — one worker at a time, never a second generator."""
+        if not self.orch or self.busy():
+            return False
+        try:
+            open_ = self.orch.settle_regen()
+        except Exception:  # noqa: BLE001
+            return False
+        if open_["image"]:
+            n = len(open_["image"])
+            self.show_stage("storyboard")
+            return self._start("storyboard", "regen_images", lambda: self.orch.run_regen("image"), {},
+                               f"Regeneracja odrzuconych obrazów ({n})…")
+        if open_["clip"] and self.orch.state.gate("storyboard").get("accepted"):
+            n = len(open_["clip"])
+            self.show_stage("shots")
+            self._release_players()
+            return self._start("shots", "regen_clips", lambda: self.orch.run_regen("clip"), {},
+                               f"Regeneracja odrzuconych klipów ({n})…")
+        return False
+
     def _sb_choose_version(self):
         d = self._sb_cur()
         iid = self.sb_versions.currentData()
@@ -1594,11 +2282,19 @@ class ProductionView(QWidget):
     def _refresh_shots(self):
         items = self.orch.state.shot_items()
         cur = self.sh_gallery.currentItem().data(Qt.UserRole) if self.sh_gallery.currentItem() else None
+        keep = self._keep_scroll(self.sh_gallery)
         self.sh_gallery.clear()
+        kinds = self.orch.clip_kinds()
+        flt = self.sh_filter.currentData()
+        self.sh_filter.setVisible(any(k != "narrative" for k in kinds.values()))
         for n, it in enumerate(items, 1):
+            kind = kinds.get(it["clip_id"], "narrative")
+            if not self._kind_ok(flt, kind):
+                continue
             extra = " · proceduralny" if it.get("procedural") else (f" · {it['seconds']:.0f} s" if it.get("seconds") else "")
-            self._add_item(self.sh_gallery, it.get("path"), f"#{n} · {it['clip_id']}{extra}\n{ITEM_PL.get(it['status'], it['status'])}",
-                           it, it["status"])
+            self._add_item(self.sh_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {KIND_PL[kind]}{extra}\n"
+                                                            f"{ITEM_PL.get(it['status'], it['status'])}", {**it, "shot_kind": kind},
+                           it["status"])
         cnt = {s: sum(1 for i in items if i["status"] == s) for s in ITEM_PL}
         ready = len(items) - cnt["missing"]
         self.sh_count.setText(f"Klipy: {ready}/{len(items)} gotowe · zaakceptowane {cnt['accepted']} · odrzucone {cnt['rejected']} · "
@@ -1606,7 +2302,11 @@ class ProductionView(QWidget):
         sb_ok = self.orch.state.gate("storyboard").get("accepted")
         if not sb_ok:
             self.sh_count.setText(self.sh_count.text() + " — generowanie wideo zacznie się po akceptacji storyboardu.")
+        sh_ok = bool(items) and not (cnt["missing"] or cnt["rejected"] or any(i.get("format_mismatch") for i in items))
+        self.btn_accept_sh.setEnabled(sh_ok and not self.busy())
+        self.btn_accept_sh.setToolTip("" if sh_ok else "Najpierw wygeneruj brakujące lub odrzucone klipy.")
         self._reselect(self.sh_gallery, cur, "clip_id")
+        keep()
 
     def _sh_cur(self):
         it = self.sh_gallery.currentItem()
@@ -1643,9 +2343,15 @@ class ProductionView(QWidget):
 
     def _sh_reject(self):
         d = self._sh_cur()
-        if d:
-            self.orch.reject_clip(d["clip_id"])
-            self.refresh_all()
+        if not d:
+            return
+        try:
+            t = self.orch.reject_and_regenerate("clip", d["clip_id"])
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Odrzucenie", str(e))
+            return
+        self.refresh_all()
+        self._after_reject("clip", d["clip_id"], t)
 
     def _sh_regen(self):
         d = self._sh_cur()
@@ -1694,6 +2400,18 @@ class ProductionView(QWidget):
         except Exception:  # noqa: BLE001
             pass
         self.ed_timeline.set_shots(tl, dur)
+        try:
+            sh = self.orch.edit_kind_shares()
+        except Exception:  # noqa: BLE001
+            sh = {}
+        tgt = (self.orch.band_plan().get("stats") or {}).get("target") or {}
+        if sh and (any(v for k, v in sh.items() if k != "narrative") or tgt.get("narrative", 1.0) < 1.0):
+            self.ed_kinds.setText("Udział w montażu: " + " · ".join(
+                f"{KIND_PL[k]} <b>{100 * sh.get(k, 0):.1f} %</b>" + (f" (cel {100 * tgt[k]:.0f} %)" if k in tgt else "")
+                for k in KIND_PL))
+            self.ed_kinds.show()
+        else:
+            self.ed_kinds.hide()
         ex = (self.orch.state.data.get("exports") or [])
         if ex:
             self._show_export(ex[-1], play=False)

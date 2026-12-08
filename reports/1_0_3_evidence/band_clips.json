@@ -1,0 +1,186 @@
+{
+ "project": "Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e_p103band",
+ "song": "Lower Loveday - Is It Right (JamendoLyrics, CC BY)",
+ "started": "2026-12-08 14:04:03",
+ "seconds_scenario": 0.0,
+ "band_plan": {
+  "settings": {
+   "band_share": 0.5,
+   "band_venue": "mixed",
+   "band_concert_ratio": 0.5,
+   "band_a2v": true,
+   "band_a2v_vocals": true,
+   "band_lipsync_confirmed": false
+  },
+  "stats": {
+   "planned": {
+    "narrative": 0.5062,
+    "performance_concert": 0.2479,
+    "performance_studio": 0.2458
+   },
+   "target": {
+    "narrative": 0.5,
+    "performance_concert": 0.25,
+    "performance_studio": 0.25
+   },
+   "tolerance_frames": 30,
+   "tolerance_share": 0.0625,
+   "performance_by_third": [
+    0.744,
+    0.362,
+    0.375
+   ],
+   "performance_target": 0.5,
+   "performance_planned": 0.4937,
+   "within_tolerance": true
+  },
+  "budget": {
+   "max_clips": 6,
+   "narrative": 3,
+   "performance": 3,
+   "narrative_needed": 3,
+   "performance_takes": 3,
+   "used": 5
+  },
+  "lineup": [
+   {
+    "id": "CHAR_81",
+    "role": "vocalist",
+    "role_pl": "Wokalista",
+    "instrument_en": null,
+    "sings": true
+   },
+   {
+    "id": "CHAR_82",
+    "role": "guitarist",
+    "role_pl": "Gitarzysta",
+    "instrument_en": "electric guitar",
+    "sings": false
+   },
+   {
+    "id": "CHAR_83",
+    "role": "bassist",
+    "role_pl": "Basista",
+    "instrument_en": "bass guitar",
+    "sings": false
+   },
+   {
+    "id": "CHAR_84",
+    "role": "drummer",
+    "role_pl": "Perkusista",
+    "instrument_en": "drum kit",
+    "sings": false
+   }
+  ],
+  "lipsync_note_pl": "Synchronizacja ust nie jest potwierdzona — zamiast frontalnych zbliżeń śpiewającego wokalisty używane są ujęcia z profilu, sylwetki, plany ogólne i instrumenty."
+ },
+ "picked": {
+  "performance_concert": "CLIP_005",
+  "performance_studio": "CLIP_007"
+ },
+ "seconds_storyboard": 96.8,
+ "images": {
+  "clip:CLIP_005:start": {
+   "image": "CLIP_005_start_v001",
+   "size": [
+    1328,
+    752
+   ],
+   "references": [
+    "char:CHAR_81:full_body",
+    "char:CHAR_82:full_body",
+    "char:CHAR_83:full_body",
+    "char:CHAR_84:full_body"
+   ]
+  },
+  "clip:CLIP_007:start": {
+   "image": "CLIP_007_start_v001",
+   "size": [
+    1328,
+    752
+   ],
+   "references": [
+    "char:CHAR_82:three_quarter",
+    "loc:LOC_82:master"
+   ]
+  }
+ },
+ "reference_slots_generated": [
+  "char:CHAR_81:full_body",
+  "char:CHAR_82:full_body",
+  "char:CHAR_82:three_quarter",
+  "char:CHAR_83:full_body",
+  "char:CHAR_84:full_body",
+  "loc:LOC_82:master"
+ ],
+ "seconds_shots": 105.4,
+ "clips": {
+  "performance_concert": {
+   "kind": "performance_concert",
+   "version": "CLIP_005_v002",
+   "model": "ltx25_int8",
+   "size": [
+    832,
+    480
+   ],
+   "frames": 121,
+   "duration_s": 5.0417,
+   "has_audio_track": false,
+   "seconds": 46.112,
+   "audio_sync": {
+    "source": "mix",
+    "start_s": 20.0,
+    "duration_s": 5.042,
+    "file": "assets/videos/audio_sync/CLIP_005_mix_20.000_5.042.wav",
+    "lipsync_claimed": false
+   },
+   "framing": "full_band",
+   "members": [
+    "CHAR_81",
+    "CHAR_82",
+    "CHAR_83",
+    "CHAR_84"
+   ],
+   "prompt": "The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage. Wide shot of the whole band on the concert stage: the lead vocalist (Intense facial expressions during vocals, Leans forward when delivering lyrics, Wears the same black leather jacket throughout) singing passionately into a vintage microphone; the guitarist (Long dark hair tied back, Wears oversized flannel shirt, Fingers often near guitar strings or tuning pegs) playing an electric guitar; the bass player (Short curly black hair, Wears vintage band t-shirt, Nods to the rhythm while playing) playing a bass guitar; the drummer (Short blonde hair, Wears graphic tank top, Moves head vigorously to the beat) playing the drum kit. Dynamic spotlights with shifting colored gels (purple, blue, red) matching the emotional tone of each song segment. Soft ambient fill light to create depth. Background: concert stage view, industrial design with exposed brick and metal scaffolding, large LED screen showing abstract art, dynamic colored spotlights shifting between purple, blue and red, atmospheric haze. Photorealistic base with a subtle acrylic/watercolor overlay filter applied globally to soften hard edges and create a dreamlike, melancholic aesthetic. No text, no subtitles, no watermark.",
+   "qc_pass": true,
+   "start_frame_sha256": "8089e3423b7225880c15088ed3fdaf5c0bc88c8c1c7aeb0e10a3dd0319ca049b",
+   "versions": [
+    "CLIP_005_v001",
+    "CLIP_005_v002"
+   ]
+  },
+  "performance_studio": {
+   "kind": "performance_studio",
+   "version": "CLIP_007_v002",
+   "model": "ltx25_int8",
+   "size": [
+    832,
+    480
+   ],
+   "frames": 121,
+   "duration_s": 5.0417,
+   "has_audio_track": false,
+   "seconds": 34.005,
+   "audio_sync": {
+    "source": "mix",
+    "start_s": 37.5417,
+    "duration_s": 5.042,
+    "file": "assets/videos/audio_sync/CLIP_007_mix_37.542_5.042.wav",
+    "lipsync_claimed": false
+   },
+   "framing": "single_musician",
+   "members": [
+    "CHAR_82"
+   ],
+   "prompt": "The guitarist plays with focused intensity while swaying gently to the rhythm; the camera orbits slowly around him, maintaining a shallow depth of field. Medium shot of the guitarist (Long dark hair tied back, Wears oversized flannel shirt, Fingers often near guitar strings or tuning pegs) playing the electric guitar in a recording studio with soundproofed walls, acoustic foam panels, and vintage microphones. The scene is illuminated by dynamic spotlights with shifting colored gels (purple, blue, red) and soft ambient fill light. Photorealistic base with a subtle acrylic/watercolor overlay filter applied globally. No text, no subtitles, no watermark.",
+   "qc_pass": true,
+   "start_frame_sha256": "13c51d3c26ca8b8201225f9b8a738f55ec7348ae44d931e6637a7f86f8f311e5",
+   "versions": [
+    "CLIP_007_v001",
+    "CLIP_007_v002"
+   ]
+  }
+ },
+ "seconds_total": 202.7,
+ "finished": "2026-12-08 14:07:26"
+}

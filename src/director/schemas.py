@@ -108,3 +108,16 @@ CLIP_PROMPTS = obj({"clips": {"type": "array", "items": CLIP_PROMPT}})
 
 CONSISTENCY = obj({"issues": {"type": "array", "items": obj({
     "clip_id": S, "field": S, "issue_pl": S, "severity": {"type": "string", "enum": ["low", "medium", "high"]}})}})
+
+# 1.0.3: band performance (musicians keep CHARACTER fields; the line-up itself is deterministic)
+BAND_MEMBER = obj({
+    "id": S, "role": S, "name_pl": S, "age_range": S, "face_en": S, "build_en": S, "hair_en": S, "wardrobe_en": S,
+    "distinctive_features_en": S, "personality_pl": S, "reference_prompt_en": S, "invariant_traits_en": SL,
+})
+VENUE = obj({"name_pl": S, "architecture_en": S, "era_en": S, "time_of_day_en": S, "weather_en": S, "lighting_en": S,
+             "key_elements_en": SL, "reference_prompt_en": S})
+BAND = obj({"members": {"type": "array", "items": BAND_MEMBER}, "concert_stage": VENUE, "studio": VENUE,
+            "performance_lighting_en": S, "performance_style_en": S, "band_link_pl": S})
+SCENE_BAND = obj({**SCENE["properties"], "performance_affinity": {"type": "string", "enum": ["low", "medium", "high"]},
+                  "performance_link_pl": S}, req=SCENE["required"] + ["performance_affinity", "performance_link_pl"])
+STORY_BAND = obj({"logline_pl": S, "synopsis_pl": S, "scenes": {"type": "array", "items": SCENE_BAND}})

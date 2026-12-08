@@ -190,6 +190,32 @@ def _scene_clip_pool(bundle, scene_id: str, scenes_by_id: dict) -> list[str]:
     return pool
 
 
+def _band_kinds(bundle) -> dict | None:
+    """1.0.3: {clip_id: shot_kind} when the P3 plan has band performance clips (None = story only, unchanged)."""
+    kinds = {c["id"]: c.get("shot_kind") or "narrative" for c in bundle.editing_plan.get("clips") or [] if c.get("id")}
+    return kinds if any(k != "narrative" for k in kinds.values()) else None
+
+
+def _kind_overlap(base_shots, kinds, f0, f1) -> dict:
+    """Frames of [f0, f1) covered by each kind in the base (P3) plan."""
+    out: dict[str, int] = {}
+    for b in base_shots:
+        lo, hi = max(int(f0), int(b["start_frame"])), min(int(f1), int(b["end_frame"]))
+        if hi > lo:
+            k = b.get("shot_kind") or kinds.get(b.get("clip_id")) or "narrative"
+            out[k] = out.get(k, 0) + hi - lo
+    return out
+
+
+def _kind_at(base_shots, f0, f1):
+    """Base (P3) shot that covers the middle of [f0, f1) — its kind decides the new shot's kind."""
+    mid = (int(f0) + int(f1)) // 2
+    for b in base_shots:
+        if int(b["start_frame"]) <= mid < int(b["end_frame"]):
+            return b
+    return None
+
+
 def _rebase_p3_shots_to_fps(p3_shots: list[dict], src_fps: Fraction, dst_fps: Fraction, total_frames: int,
                             start_frame: int = 0) -> list[dict]:
     """Convert P3 editing_plan shots to exact integer frames at ``dst_fps`` with zero gaps.
@@ -323,6 +349,12 @@ def build_editing_plan(
 
         # Determine requested shot duration limits for this mode & intensity
         new_shots: list[dict] = []
+        kinds = _band_kinds(bundle)  # 1.0.3: story / concert / studio pools (None = no band shots)
+        kind_use: dict[str, int] = {}
+        kind_debt: dict[str, float] = {}  # error diffusion: re-planned cuts keep the P3 screen-time share per kind
+        if kinds:
+            notes.append("Ujęcia zespołu: rodzaj ujęcia (fabuła / koncert / studio) zachowany z planu P3; "
+                         "ujęcia zsynchronizowane z utworem pozostają w swoim miejscu.")
         for sc in scenes:
             sid = sc["id"]
             s0, s1 = int(sc["start_frame"]), int(sc["end_frame"])
@@ -445,12 +477,48 @@ def build_editing_plan(
                         use_counts[prev_cid] += 1
                     continue
                 dur_f = int(sh["end_frame"]) - int(sh["start_frame"])
-                eligible = [cid for cid in pool if _clip_max_output_frames(bundle, cid, fps) >= dur_f]
+                spool = pool
+                if kinds:
+                    b = _kind_at(base_shots, sh["start_frame"], sh["end_frame"]) or {}
+                    ov = _kind_overlap(base_shots, kinds, sh["start_frame"], sh["end_frame"])
+                    for k_, v_ in ov.items():
+                        kind_debt[k_] = kind_debt.get(k_, 0.0) + v_
+                    kind = max(set(ov) | set(kind_debt), key=lambda k_: (kind_debt.get(k_, 0.0), ov.get(k_, 0)))
+                    kind_debt[kind] = kind_debt.get(kind, 0.0) - dur_f
+                    sh["shot_kind"] = kind
+                    if (b.get("shot_kind") or kinds.get(b.get("clip_id")) or "narrative") != kind:
+                        b = {}  # the synced take is not shown here
+                    # an audio-synced take stays at its own song position (never moved unconditionally)
+                    if b.get("audio_locked") and b.get("clip_id") and int(b["start_frame"]) <= int(sh["start_frame"])                             and int(sh["end_frame"]) <= int(b["end_frame"]):
+                        off = float(TL.frame_to_time(int(sh["start_frame"]) - int(b["start_frame"]), fps))
+                        src_in = float(b.get("source_in") or 0.0) + off
+                        clip_f = _clip_max_output_frames(bundle, b["clip_id"], fps)
+                        if round(src_in * float(fps)) + dur_f <= clip_f:
+                            sh.update(clip_id=b["clip_id"], audio_locked=True, source_in=round(src_in, 4),
+                                      reuses_material=False)
+                            probe = bundle.clip_probes.get(b["clip_id"]) or {}
+                            src_fps = TL.parse_rational((probe.get("video") or {}).get("fps_rational") or fps)
+                            sin = round(src_in * float(src_fps))
+                            sout = sin + TL.map_source_frames_for_output(dur_f, fps, src_fps, speed=1.0)
+                            sh.update(source_in_frame=sin, source_out_frame=sout, source_fps=TL.fps_to_str(src_fps),
+                                      source_out=TL.frame_to_float(sout, src_fps, 4))
+                            kind_use[b["clip_id"]] = kind_use.get(b["clip_id"], 0) + 1
+                            prev_cid = b["clip_id"]
+                            continue
+                    if kind == "narrative":
+                        spool = [c for c in pool if kinds.get(c, "narrative") == "narrative"] or                             [c for c, k in kinds.items() if k == "narrative"] or pool
+                    else:
+                        same = [c for c, k in kinds.items() if k == kind]
+                        spool = same or [c for c, k in kinds.items() if k != "narrative"] or pool
+                eligible = [cid for cid in spool if _clip_max_output_frames(bundle, cid, fps) >= dur_f]
                 if not eligible:
-                    eligible = sorted(pool, key=lambda c: _clip_max_output_frames(bundle, c, fps), reverse=True)
+                    eligible = sorted(spool, key=lambda c: _clip_max_output_frames(bundle, c, fps), reverse=True)
                 non_prev = [c for c in eligible if c != prev_cid] or eligible
-                chosen = min(non_prev, key=lambda c: (use_counts.get(c, 0), pool.index(c)))
+                chosen = min(non_prev, key=lambda c: (use_counts.get(c, 0) + kind_use.get(c, 0),
+                                                      spool.index(c) if c in spool else 0))
                 use_counts[chosen] = use_counts.get(chosen, 0) + 1
+                if kinds:
+                    kind_use[chosen] = kind_use.get(chosen, 0) + 1
                 sh["clip_id"] = chosen
                 sh["reuses_material"] = use_counts[chosen] > 1 or bool(sc.get("reuse_clips_from_scene"))
                 if sh["reuses_material"]:

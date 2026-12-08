@@ -1,0 +1,146 @@
+{
+ "checks": [
+  {
+   "name": "nowy projekt z syntetycznego audio",
+   "pass": true,
+   "project": "zespol_test_0111ec29"
+  },
+  {
+   "name": "domyślnie udział zespołu 0 % (zgodność ze starszymi projektami)",
+   "pass": true
+  },
+  {
+   "name": "przy 0 % miejsce występu i A2V wyłączone, proporcja koncert/studio ukryta",
+   "pass": true
+  },
+  {
+   "name": "„Automatycznie regeneruj odrzucone” domyślnie włączone",
+   "pass": true
+  },
+  {
+   "name": "suwak „Udział ujęć zespołu” i miejsce występu pod polem „Styl”",
+   "pass": true,
+   "rows": {
+    "Plik muzyczny": 0,
+    "JSON ACE-Step Music": 1,
+    "Tekst piosenki": 2,
+    "Format": 4,
+    "Rozdzielczość generowania": 5,
+    "Rozdzielczość końcowa": 6,
+    "Styl": 7,
+    "Udział ujęć zespołu": 8,
+    "Miejsce występu": 9,
+    "Koncert / studio": 10,
+    "Występ zespołu": 11,
+    "Wskazówki": 12,
+    "Profil jakości": 13,
+    "Budżet": 14,
+    "Fragment (budżet testowy)": 15,
+    "Maks. klipów AI": 16,
+    "Odrzucone": 17
+   }
+  },
+  {
+   "name": "dokładna wartość 33 % w polu liczbowym; suwak na najbliższym kroku 5 %",
+   "pass": true
+  },
+  {
+   "name": "zapis w projekcie: 0.33 (dokładnie, bez zaokrąglenia do 5 %)",
+   "pass": true,
+   "saved": 0.33
+  },
+  {
+   "name": "suwak przeskakuje co 5 % (52 → 50) i ustawia pole liczbowe",
+   "pass": true
+  },
+  {
+   "name": "przy udziale > 0 % miejsce występu aktywne",
+   "pass": true
+  },
+  {
+   "name": "tryb Mieszane: dodatkowy suwak koncert/studio, domyślnie 50/50",
+   "pass": true,
+   "label": "50 % koncert / 50 % studio"
+  },
+  {
+   "name": "ustawienia zespołu zapisane w projekcie",
+   "pass": true,
+   "inp": {
+    "band_share": 0.5,
+    "band_venue": "mixed",
+    "band_concert_ratio": 0.7,
+    "band_a2v": false,
+    "band_a2v_vocals": true
+   }
+  },
+  {
+   "name": "po ponownym otwarciu projektu ustawienia przywrócone",
+   "pass": true
+  },
+  {
+   "name": "powrót do 0 % wyłącza kontrolki występu",
+   "pass": true
+  },
+  {
+   "name": "budżet reżysera jest wspólnym źródłem ustawień zespołu",
+   "pass": true,
+   "director": 0.5,
+   "simple": 0.5
+  },
+  {
+   "name": "widok prosty pokazuje ustawienia z zaawansowanej zakładki Reżyser",
+   "pass": true,
+   "shown": 50.0
+  },
+  {
+   "name": "zmiana w widoku prostym zapisana w budżecie reżysera (zakładka zaawansowana)",
+   "pass": true,
+   "budget": {
+    "band_share": 0.25,
+    "band_venue": "studio",
+    "band_concert_ratio": 0.5,
+    "band_a2v": false,
+    "band_a2v_vocals": true
+   }
+  },
+  {
+   "name": "zakładka zaawansowana pokazuje 25 % / studio",
+   "pass": true
+  },
+  {
+   "name": "zmiana w zakładce zaawansowanej widoczna w widoku prostym (40 % / koncert)",
+   "pass": true
+  },
+  {
+   "name": "scenariusz: sekcja „Zespół” z udziałem docelowym i zaplanowanym",
+   "pass": true
+  },
+  {
+   "name": "Storyboard: etykiety Fabuła / Koncert, filtr rodzaju widoczny",
+   "pass": true,
+   "n": 27
+  },
+  {
+   "name": "filtr „Koncert” pokazuje tylko ujęcia koncertowe",
+   "pass": true,
+   "n": 15
+  },
+  {
+   "name": "filtr „Fabuła” ukrywa ujęcia zespołu",
+   "pass": true
+  },
+  {
+   "name": "Storyboard i Ujęcia mają przycisk „Odrzuć”",
+   "pass": true
+  },
+  {
+   "name": "Ujęcia: etykiety rodzaju i filtr",
+   "pass": true
+  },
+  {
+   "name": "9:16 / 480p, okno 1280×720: suwak zespołu i przyciski etapu dostępne",
+   "pass": true,
+   "aspect": "9:16"
+  }
+ ]
+}

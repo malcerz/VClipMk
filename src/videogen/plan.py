@@ -216,6 +216,9 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             "camera_movement": n.get("camera_movement") or "",
             "description_pl": n.get("description_pl") or "",
             "priority": int((vclip or {}).get("priority", 0)),
+            # 1.0.3: band performance shots — kind and (optional, experimental) audio-to-video excerpt of the song
+            "shot_kind": n.get("shot_kind") or "narrative",
+            "audio_sync": n.get("audio_sync") if str(act["generator"]).startswith("ltx25") else None,
         })
 
     return jobs
