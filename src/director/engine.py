@@ -135,7 +135,8 @@ class Director:
         if text is None and alignment is None:
             tp = self.pdir / "lyrics" / "lyrics.txt"
             text = tp.read_text(encoding="utf-8") if tp.exists() else None
-        self.ctx = load_inputs(self.audio, analysis, alignment, text, {"directions": self.settings.get("directions")})
+        self.ctx = load_inputs(self.audio, analysis, alignment, text, {"directions": self.settings.get("directions")},
+                               project_dir=self.pdir)
         from src.production import formats as FMT  # 1.0.1 project format (16:9 / 9:16) -> composition instruction
         self.ctx["framing_pl"] = FMT.framing_pl(self.settings["budget"].get("aspect"))
         return self.ctx
@@ -651,16 +652,20 @@ class Director:
         pclips, pinfo, pconf = PERF.allocate_performance(shots, pb, clip_s, fps, self.ctx, members, st,
                                                          id_of=lambda i: f"PERF_{i + 1:03d}")
         self.ctx.pop("_band_solos", None)
+        from src.clipbank import integrate as CB_INT
+        bank_info = CB_INT.apply_bank_to_performance(pclips, shots, self.ctx, b, project_id=self.pdir.name)
         conflicts += pconf
         clips = clips + pclips
         prev_clips = [dict(c) for c in prev.get("clips") or []]
         mapping = PERF.stable_ids(clips, shots, prev_clips)
         kept = sorted(set(mapping.values()) & {c["id"] for c in prev_clips})
-        if len(clips) > int(b["max_clips"]):
-            conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{len(clips)} klipów > budżet {b['max_clips']}"})
-        info = {"settings": st, "stats": kstats, "allocation": pinfo,
+        ai_clips_used = sum(1 for c in clips if c.get("material") != "clip_bank")
+        if ai_clips_used > int(b["max_clips"]):
+            conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{ai_clips_used} klipów AI > budżet {b['max_clips']}"})
+        info = {"settings": st, "stats": kstats, "allocation": pinfo, "clip_bank": bank_info,
                 "budget": {"max_clips": int(b["max_clips"]), "narrative": nb, "performance": pb,
-                           "narrative_needed": n_narr_need, "performance_takes": n_perf_need, "used": len(clips)},
+                           "narrative_needed": n_narr_need, "performance_takes": n_perf_need,
+                           "used": len(clips), "ai_used": ai_clips_used, "from_bank": bank_info.get("matched", 0)},
                 "reused_clip_ids": kept, "previous_clip_signatures": PERF.signatures(prev_clips),
                 "lineup": (bible_d.get("band") or {}).get("lineup"),
                 "lipsync_note_pl": ("Synchronizacja ust nie jest potwierdzona — zamiast frontalnych zbliżeń śpiewającego wokalisty "

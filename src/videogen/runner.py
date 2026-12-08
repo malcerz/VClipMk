@@ -401,9 +401,17 @@ class VideoRunner:
                             "-ac", "2", "-ar", "44100", str(tmp)], env=paths.child_env(), check=True, capture_output=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             os.replace(tmp, out)
-        j["audio_sync_used"] = {"source": source, "start_s": start, "duration_s": dur, "file": self.store.rel(out),
-                                "lipsync_claimed": False}
-        emit("log", clip_id=j["clip_id"], message_pl=f"A2V (eksperymentalnie): {source} {start:.2f}–{start + dur:.2f} s")
+        j["audio_sync_used"] = {
+            "source": source,
+            "audio_sha256": sync.get("audio_sha256") or paths.sha256_file(song),
+            "offset_s": float(sync.get("offset_s") or 0.0),
+            "start_s": start,
+            "end_s": round(start + dur, 3),
+            "duration_s": dur,
+            "file": self.store.rel(out),
+            "lipsync_claimed": False,
+        }
+        emit("log", clip_id=j["clip_id"], message_pl=f"A2V (eksperymentalnie, bez gwarancji lip-sync): {source} {start:.2f}–{start + dur:.2f} s")
         return {"path": out, "source": source}
 
     def _run_ai_once(self, j, offload_override=None, tiled_override=None):
@@ -514,7 +522,16 @@ class VideoRunner:
             },
         )
         if j.get("audio_sync_used") or j.get("shot_kind", "narrative") != "narrative":
-            self.store.update_video(rec["version_id"], shot_kind=j.get("shot_kind"), audio_sync=j.get("audio_sync_used"))
+            self.store.update_video(
+                rec["version_id"],
+                shot_kind=j.get("shot_kind"),
+                performance_venue=j.get("performance_venue"),
+                vocal_mode=j.get("vocal_mode"),
+                vocalist_mouth_visible=j.get("vocalist_mouth_visible"),
+                audio_binding=j.get("audio_binding"),
+                sync_confidence=j.get("sync_confidence"),
+                audio_sync=j.get("audio_sync_used") or j.get("audio_sync"),
+            )
             rec = self.store.data["videos"][rec["version_id"]]
         self._post_qc(rec, j)
         return rec

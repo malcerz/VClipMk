@@ -1,0 +1,139 @@
+{
+  "original_project_fp_before": "e17777e6a20f19df",
+  "acestep_vs_music_flamingo": {
+    "track": "Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e",
+    "duration_seconds": 180.06,
+    "measured_bpm_beat_this": 136.36363636363706,
+    "acestep": {
+      "status": "success",
+      "model": "acestep-5Hz-lm-1.7B",
+      "dit_model": "acestep-v15-turbo",
+      "codes_source": "audio_tokenizer",
+      "audio_codes_count": 901,
+      "declared_bpm": 136,
+      "declared_keyscale": "G# minor",
+      "declared_language": "en",
+      "caption_len": 619,
+      "caption": "An energetic indie rock track driven by a pair of interlocking, slightly overdriven electric guitars playing a catchy, arpeggiated riff. The song kicks off with this signature guitar motif before the full band—punchy drums and a solid bassline—slams in. The lead male vocal is clear and earnest, soaring into an anthemic, harmony-laden chorus. The structure features a dynamic bridge that briefly shifts the mood before launching into a melodic, expressive guitar solo. The track culminates in a powerful outro with layered, chanting vocals that build in intensity before a final, ringing guitar chord fades to silence.",
+      "fields_populated": [
+        "genre",
+        "mood",
+        "instruments",
+        "vocals",
+        "production",
+        "dynamics",
+        "summary"
+      ],
+      "fields_count": 7,
+      "benchmark": {
+        "dit_load_seconds": 21.257,
+        "tokenize_seconds": 6.366,
+        "lm_load_seconds": 36.984,
+        "understand_seconds": 28.618,
+        "load_seconds": 58.241,
+        "inference_seconds": 34.984,
+        "total_seconds": 103.2,
+        "peak_vram_bytes": 8315163136,
+        "process_wall_seconds": 104.77
+      }
+    },
+    "music_flamingo_existing": {
+      "status": "success",
+      "fields_populated": [
+        "genre",
+        "mood",
+        "instruments",
+        "vocals",
+        "production",
+        "dynamics",
+        "summary"
+      ],
+      "fields_count": 7,
+      "summary_len": 111,
+      "benchmark": {}
+    }
+  },
+  "copy_and_clipbank": {
+    "vocal_timeline_summary": {
+      "duration_seconds": 71.0,
+      "region_count": 51,
+      "seconds_by_state": {
+        "instrumental": 36.4,
+        "singing": 22.1,
+        "spoken": 0.0,
+        "whispered": 1.7,
+        "uncertain": 8.7,
+        "silence": 2.1
+      },
+      "share_by_state": {
+        "instrumental": 0.5127,
+        "singing": 0.3113,
+        "spoken": 0.0,
+        "whispered": 0.0239,
+        "uncertain": 0.1225,
+        "silence": 0.0296
+      },
+      "has_vocals": true
+    },
+    "intro_check": {
+      "state": "instrumental",
+      "allow_singing_lips": false
+    },
+    "gap_check": {
+      "state": "instrumental",
+      "allow_singing_lips": false
+    },
+    "whisper_check": {
+      "state": "whispered"
+    },
+    "silence_check": {
+      "state": "silence"
+    },
+    "editing_intensity_checks": {
+      "calm_0.2": {
+        "shots": 16,
+        "vocal_errors": 0
+      },
+      "standard_0.5": {
+        "shots": 21,
+        "vocal_errors": 0
+      },
+      "dynamic_0.9": {
+        "shots": 60,
+        "vocal_errors": 0
+      }
+    },
+    "generated_clip": {
+      "generator": "ltx25_nvfp4",
+      "seconds": 77.1,
+      "note": "Użyto wygenerowanego w tym teście klipu AI (ltx25_nvfp4, 480x832, 49 kl., bez powtarzania generacji)",
+      "exists": true,
+      "aspect": "9:16",
+      "sha256_prefix": "f1738259c7bcd4b7",
+      "file_relpath": "clips/9x16/test_metal_band_990da7/CB_B5EF53091C.mp4",
+      "thumb_exists": true
+    },
+    "clipbank_reuse_project2": {
+      "enabled": true,
+      "band_id": "test_metal_band_990da7",
+      "aspect": "9:16",
+      "matched": 1,
+      "matched_bank_clip_ids": [
+        "CB_B5EF53091C"
+      ],
+      "bank_share_planned": 1.0,
+      "ai_budget_saved": 1,
+      "generate_missing": true
+    },
+    "clipbank_16x9_vs_9x16_separated": true,
+    "clipbank_hardlink_verified": true
+  },
+  "gui_smoke": {
+    "vocal_panel_loaded": true,
+    "vocal_summary_nonempty": true,
+    "clipbank_tab_rows": 1,
+    "status": "PASS"
+  },
+  "original_project_fp_after": "e17777e6a20f19df",
+  "original_project_untouched": true
+}

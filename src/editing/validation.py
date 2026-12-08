@@ -139,6 +139,7 @@ class ProjectBundle:
     clip_neutral_by_id: dict[str, dict] = field(default_factory=dict)
     clip_probes: dict[str, dict] = field(default_factory=dict)
     clip_paths: dict[str, Path] = field(default_factory=dict)
+    vocal_timeline: dict | None = None
 
 
 def load_project_bundle(project_dir: str | Path, version: str | None = None, probe_clips: bool = True) -> ProjectBundle:
@@ -188,6 +189,11 @@ def load_project_bundle(project_dir: str | Path, version: str | None = None, pro
                 clip_probes[cid] = {"error": str(exc), "path": str(vp), "has_video": False, "video": None}
 
     overlays = collect_text_overlays(generation_queue, storyboard, image_assets, image_queue)
+    try:
+        from src.lyrics import vocal_timeline as VT
+        vtl = VT.load_or_build(pdir, analysis=analysis, alignment=lyrics)
+    except Exception:
+        vtl = None
 
     return ProjectBundle(
         project_dir=pdir,
@@ -209,6 +215,7 @@ def load_project_bundle(project_dir: str | Path, version: str | None = None, pro
         clip_neutral_by_id=clip_neutral,
         clip_probes=clip_probes,
         clip_paths=clip_paths,
+        vocal_timeline=vtl,
     )
 
 

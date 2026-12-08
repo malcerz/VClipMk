@@ -709,31 +709,47 @@ def band_item(llm, ctx, concept, bible_data, item, kind, errors, nonce=None):
 
 def performance_prompts(llm, ctx, concept, bible_data, clips):
     """Prompts of the performance clips. The deterministic template (framing, musicians with their invariant traits,
-    venue) is the base; the model may rewrite it in the video's style. An invalid answer keeps the template."""
+    venue, vocal_mode) is the base; the model may rewrite it in the video's style. An invalid answer keeps the template.
+    1.0.6: clips are grouped by ``shot_kind`` so concert and studio venues are NEVER mixed in one LLM batch."""
     from src.director import bandcheck as BC
     from src.director import performance as PERF
     out, errors_all, warn_all, sources, retries = {}, {}, {}, {}, 0
-    for i in range(0, len(clips), 4):
-        chunk = clips[i:i + 4]
+    by_kind = {}
+    for c in clips:
+        by_kind.setdefault(c["shot_kind"], []).append(c)
+    batches = []
+    for kind, group in by_kind.items():
+        for i in range(0, len(group), 4):
+            batches.append((kind, group[i:i + 4]))
+    for kind, chunk in batches:
         base = {c["id"]: PERF.template_prompt(c, bible_data) for c in chunk}
+        venue_loc = PERF.venue_location(bible_data, kind) or {}
+        venue_id = venue_loc.get("id")
         rows = []
         for c in chunk:
             mus = c.get("music") or {}
+            vmode = c.get("vocal_mode") or "no_vocals"
             lines = [ln["text"] for ln in ctx.get("lines") or [] if ln["id"] in (mus.get("line_ids") or [])][:2]
-            rows.append(f"{c['id']} [{PERF.KIND_PL[c['shot_kind']]}, plan: {PERF.FRAMING_PL.get(c['framing'])}, muzyka: segment "
-                        f"{mus.get('segment_id')} ({mus.get('segment_type')}), energia {mus.get('energy')}"
-                        + (f", śpiewane: „{' / '.join(lines)}”" if lines else ", bez śpiewu") + "]\nSzablon: "
+            voc_desc = (f"vocal_mode={vmode}, śpiewane: „{' / '.join(lines)}”"
+                        if vmode in ("singing", "spoken", "whispered") and lines
+                        else f"vocal_mode={vmode} (BEZ ŚPIEWU — usta zamknięte, brak ruchu ust)")
+            rows.append(f"{c['id']} [{PERF.KIND_PL[c['shot_kind']]}, miejsce: {venue_id}, plan: {PERF.FRAMING_PL.get(c['framing'])}, "
+                        f"muzyka: segment {mus.get('segment_id')} ({mus.get('segment_type')}), energia {mus.get('energy')}, {voc_desc}]\nSzablon: "
                         + json.dumps({k: base[c["id"]][k] for k in ("image_prompt_en", "video_prompt_en", "camera_movement", "shot_type",
-                                                                   "character_ids", "location_id")}, ensure_ascii=False))
-        prompt = (f"ETAP 6b — PROMPTY UJĘĆ ZESPOŁU.\nKoncepcja: {concept.get('title_pl')}, estetyka {concept.get('aesthetic')} "
+                                                                   "character_ids", "location_id", "vocal_mode")}, ensure_ascii=False))
+        prompt = (f"ETAP 6b — PROMPTY UJĘĆ ZESPOŁU ({PERF.KIND_PL[kind]}, lokalizacja {venue_id}).\n"
+                  f"Koncepcja: {concept.get('title_pl')}, estetyka {concept.get('aesthetic')} "
                   f"({concept.get('aesthetic_pl')}).\nVisual Bible zespołu:\n"
-                  f"{_bible_detail(bible_data, {x for c in chunk for x in c.get('member_ids') or []}, (PERF.venue_location(bible_data, chunk[0]['shot_kind']) or {}).get('id'), set())}\n"
+                  f"{_bible_detail(bible_data, {x for c in chunk for x in c.get('member_ids') or []}, venue_id, set())}\n"
                   f"Oświetlenie występu: {((bible_data.get('band') or {}).get('performance_lighting_en')) or '—'}\n"
                   + _instruments_brief(bible_data, {x for c in chunk for x in c.get('member_ids') or []}) + "\n\n"
-                  "Popraw szablony tak, by pasowały do estetyki teledysku i muzyki w tym miejscu, ale NIE zmieniaj planu (shot_type), "
-                  "ruchu kamery (camera_movement), muzyków (character_ids) ani miejsca (location_id). Każdy muzyk w kadrze musi mieć "
-                  "dosłownie swoje niezmienne cechy i swój instrument; muzyk jest zawsze widoczny; nie dodawaj postaci z fabuły "
-                  "ani miejsc z fabuły. Nie opisuj dokładnego ruchu ust zsynchronizowanego ze słowami. "
+                  "Popraw szablony tak, by pasowały do estetyki teledysku i muzyki w tym miejscu, ale:\n"
+                  "- NIE zmieniaj planu (shot_type), ruchu kamery (camera_movement), muzyków (character_ids) ani miejsca (location_id).\n"
+                  f"- Wszystkie klipy w tej partii odbywają się wyłącznie w {PERF.KIND_PL[kind]} ({venue_id}) — NIE mieszaj koncertu ze studiem.\n"
+                  "- NIE przenoś elementów fabularnych ani pogody z fabuły (deszcz, jezioro, las, śnieg) do wnętrza studia ani sceny.\n"
+                  "- Dla vocal_mode=no_vocals lub unknown wokalista NIE śpiewa (usta zamknięte, bez ruchu ust, jawnie 'no singing, lips closed, no lip movement').\n"
+                  "- Każdy muzyk w kadrze musi mieć dosłownie swoje niezmienne cechy i swój instrument; muzyk jest zawsze widoczny; nie dodawaj postaci ani miejsc z fabuły.\n"
+                  "- Nie opisuj dokładnego ruchu ust zsynchronizowanego ze słowami.\n"
                   f"{PROMPT_RULES}{_framing(ctx)}\n\n" + "\n".join(rows) + f"\nZwróć klipy: {', '.join(base)}.")
         try:
             data = llm.json("6b_band_prompts", _msg(prompt), S.CLIP_PROMPTS, temperature=0.5, num_predict=900 * len(chunk),
@@ -749,7 +765,7 @@ def performance_prompts(llm, ctx, concept, bible_data, clips):
                                                     "camera_position_en", "character_motion_en", "lighting_en", "color_en",
                                                     "action_start_en", "action_end_en") if g.get(k)}, "source": "llm"}
                 e, w = V.clip_prompt(g, None, bible_data)
-                e += BC.check_prompt(g, bible_data, c["shot_kind"])  # 1.0.5: references and contradictions of the band
+                e += BC.check_prompt(g, bible_data, c["shot_kind"])  # 1.0.5 + 1.0.6: references, venue, vocal_mode, weather
                 if not e:
                     out[c["id"]], sources[c["id"]] = g, "llm"
                     if w:

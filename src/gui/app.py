@@ -162,6 +162,12 @@ class MainWindow(QMainWindow):
         self.mode.addItems(['Szybka', 'Pełna', 'Własna'])
         row.addWidget(QLabel('Tryb'))
         row.addWidget(self.mode)
+        row.addWidget(QLabel('Analizator'))
+        self.analyzer_mode = QComboBox()
+        self.analyzer_mode.addItem('Automatyczny', 'auto')
+        self.analyzer_mode.addItem('ACE-Step — szybka analiza', 'acestep')
+        self.analyzer_mode.addItem('Music Flamingo — szczegółowa analiza', 'music_flamingo')
+        row.addWidget(self.analyzer_mode)
         row.addWidget(QLabel('Precyzja Music Flamingo'))
         self.precision = QComboBox()
         for label, data in [('NF4 4-bit (domyślna)', 'auto'), ('INT8 8-bit', '8-bit'), ('BF16', 'bf16'), ('CPU', 'cpu')]:
@@ -482,6 +488,11 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- P7.1 simple / advanced modes
     def make_model_manager(self):
+        from src.gui.clipbank_tab import ClipBankTab
+        self.clipbank_tab = ClipBankTab(parent=self)
+        self.tabs.addTab(self.clipbank_tab, 'Bank klipów')
+        self.tabs.currentChanged.connect(lambda i: self.clipbank_tab.refresh()
+                                         if self.tabs.widget(i) is self.clipbank_tab else None)
         from src.gui.models_panel import ModelsPanel
         self.models_panel = ModelsPanel(self)
         self.tabs.addTab(self.models_panel, 'Menedżer modeli')
@@ -741,9 +752,13 @@ class MainWindow(QMainWindow):
         self.cancel_btn.setEnabled(True)
         self.status.setText('Uruchamianie…')
         self.started_at = time.perf_counter()
+        umode = self.analyzer_mode.currentData() if hasattr(self, 'analyzer_mode') else None
+        if fields or segment_ids:
+            umode = 'music_flamingo'
         self.worker = AnalysisWorker(self.current, engines, self.precision.currentData(), fields=fields,
                                      detailed_segments=detailed, segment_ids=segment_ids,
-                                     sections_override=override if (fields or segment_ids) else None)
+                                     sections_override=override if (fields or segment_ids) else None,
+                                     understanding_mode=umode)
         self.worker.progress.connect(self.on_progress)
         self.worker.log_line.connect(self.log)
         self.worker.finished_result.connect(self.on_result)

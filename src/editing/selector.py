@@ -476,8 +476,12 @@ def select_segments_for_shots(
 
         an = clip_analyses[cid]
 
-        # 1.0.3: a band take synced to the song (audio_locked) keeps its source range = its own song position
-        if preserve_locked and s.get("audio_locked") and not (s.get("locked") or s.get("manual_trim")):
+        # 1.0.3 + 1.0.6: a band take synced to the song (audio_locked or vocal-bound) keeps its exact source range
+        cn_meta = bundle.clip_neutral_by_id.get(cid) or {}
+        is_vocal_locked = bool(s.get("audio_locked")) or (
+            cn_meta.get("vocal_mode") in ("singing", "spoken", "whispered") and bool(cn_meta.get("audio_binding") or cn_meta.get("audio_sync"))
+        )
+        if preserve_locked and is_vocal_locked and not (s.get("locked") or s.get("manual_trim")):
             want = int(round(float(s.get("source_in") or 0.0) * float(src_fps)))
             sin = max(0, min(want, an["num_frames"] - req_src_f))
             sout = min(an["num_frames"], sin + req_src_f)

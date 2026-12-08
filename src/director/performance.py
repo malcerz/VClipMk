@@ -36,7 +36,9 @@ KIND_PL = {"narrative": "Fabuła", "performance_concert": "Koncert", "performanc
 VENUES = ("concert", "studio", "mixed")
 VENUE_PL = {"concert": "Koncert", "studio": "Studio / sala prób", "mixed": "Mieszane"}
 DEFAULTS = {"band_share": 0.0, "band_venue": "concert", "band_concert_ratio": 0.5, "band_a2v": False,
-            "band_a2v_vocals": True, "band_lipsync_confirmed": False}
+            "band_a2v_vocals": True, "band_lipsync_confirmed": False,
+            "use_clip_bank": False, "clip_bank_band_id": "auto", "clip_bank_max_share": 0.5,
+            "clip_bank_generate_missing": True, "clip_bank_propose_save": True}
 SHARE_STEP = 0.05
 LEVELS_PL = {0: "wyłącznie narracja", 25: "sporadyczne ujęcia zespołu", 50: "równowaga fabuły i występu",
              75: "dominują ujęcia zespołu", 100: "wyłącznie występ muzyczny"}
@@ -575,41 +577,83 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
         else:
             own |= set(idx)
     vocal_member = next((m for m in members if m.get("sings")), None)
+    audio_sha = ((ctx.get("audio") or {}).get("sha256"))
+    global_off = float(((ctx.get("vocal_timeline") or {}).get("global_offset_seconds")) or ((ctx.get("p2") or {}).get("global_offset_seconds")) or 0.0)
+    # Count takes per venue so we know whether a venue needs reusable no_vocals material
+    takes_per_kind = {k: len(v) for k, v in by_kind.items()}
+    own_per_kind = {k: sum(1 for i in v if i in own) for k, v in by_kind.items()}
     clips, by_id = [], {}
-    cov_state = {"ptr": 0, "venues": set(), "angles": {}, "n_own": len(own), "n_venues": len(by_kind)}
+    cov_state = {"ptr": 0, "venues": set(), "angles": {}, "n_own": len(own), "n_venues": len(by_kind),
+                 "no_vocals_by_kind": {}}
     for i, w in enumerate(wins):
         if i not in own:
             continue
         t_a = w["anchor_frame"] / fps
-        fr, who = plan_framing(w, ctx, members, st, cov_state)  # 1.0.5: coverage of the line-up, not a blind rotation
+        t_b = w["end_frame"] / fps
+        mus = music_at(ctx, t_a, t_b)
+        # If this venue has more takes than own clips and we don't yet have a no_vocals clip for it,
+        # force an instrumental / no_vocals clip so reused takes never get a singing clip!
+        need_reusable = (takes_per_kind.get(w["kind"], 0) > own_per_kind.get(w["kind"], 0)
+                         and cov_state["no_vocals_by_kind"].get(w["kind"], 0) == 0)
+        fr, who, vmode = plan_framing(w, ctx, members, st, cov_state, force_no_vocals=need_reusable)
+        if vmode == "no_vocals":
+            cov_state["no_vocals_by_kind"][w["kind"]] = cov_state["no_vocals_by_kind"].get(w["kind"], 0) + 1
         cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
+        is_vocal_clip = vmode in ("singing", "spoken", "whispered")
+        mouth_visible = bool(
+            is_vocal_clip
+            and fr == "vocalist_mic"
+            and st.get("band_lipsync_confirmed")
+        )
+        # Vocal clips are ALWAYS bound to their exact audio position (never freely reusable)
+        binding = {
+            "audio_sha256": audio_sha,
+            "offset_s": round(global_off, 4),
+            "start_s": round(t_a, 4),
+            "end_s": round(min(t_a + clip_s, float(ctx.get("duration") or (t_a + clip_s))), 4),
+            "duration_s": float(clip_s),
+            "source": "vocals" if (is_vocal_clip and st.get("band_a2v_vocals") and vocal_member) else "mix",
+            "lipsync_claimed": False,
+        }
         sync = None
-        if st.get("band_a2v"):
-            sync = {"start_s": round(t_a, 4), "duration_s": float(clip_s),
-                    "source": "vocals" if (fr in ("vocalist_mic", "vocalist_profile") and st.get("band_a2v_vocals")
-                                           and vocal_member) else "mix",
-                    "lipsync_claimed": False}
+        if st.get("band_a2v") or is_vocal_clip:
+            sync = dict(binding) if st.get("band_a2v") else None
+        venue_name = "concert" if w["kind"] == "performance_concert" else "studio"
         c = {"id": cid, "scene_id": w["shots"][0]["scene_id"], "duration_seconds": clip_s, "duration_frames": clip_f,
-             "fps": fps, "used_by_shots": [], "uses": [], "shot_kind": w["kind"], "framing": fr, "member_ids": who,
+             "fps": fps, "used_by_shots": [], "uses": [], "shot_kind": w["kind"], "performance_venue": venue_name,
+             "framing": fr, "member_ids": who,
+             "vocal_mode": vmode, "vocalist_mouth_visible": mouth_visible,
+             "sync_confidence": float(mus.get("sync_confidence") or 0.0),
+             "audio_binding": binding if is_vocal_clip else None,
              "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
-             "music": music_at(ctx, t_a, t_a + clip_s), "camera_angle": camera_angle(fr, w["kind"], cov_state)}
+             "music": mus, "camera_angle": camera_angle(fr, w["kind"], cov_state)}
         clips.append(c)
         by_id[cid] = c
         for s in w["shots"]:
             a, b = s["start_frame"] - w["anchor_frame"], s["end_frame"] - w["anchor_frame"]
-            _use(c, s, a, b, fps, reuse=False, synced=bool(sync))
-    # takes without an own clip: reuse a clip of the same venue (least used, not the one just before)
+            _use(c, s, a, b, fps, reuse=False, synced=bool(sync or is_vocal_clip))
+    # takes without an own clip: reuse ONLY a no_vocals clip of the same venue (NEVER reuse a singing/spoken/whispered clip!)
     prev_cid = None
     for i, w in enumerate(wins):
         if i in own:
             prev_cid = w["shots"][-1].get("clip_id")
             continue
-        pool = [c for c in clips if c["shot_kind"] == w["kind"]] or clips
+        same_venue = [c for c in clips if c["shot_kind"] == w["kind"]]
+        no_voc_same = [c for c in same_venue if c.get("vocal_mode") == "no_vocals"]
+        no_voc_any = [c for c in clips if c.get("vocal_mode") == "no_vocals"]
+        pool = no_voc_same or no_voc_any
+        if not pool:
+            # Safety fallback: never reuse a vocal-bound clip; downgrade least-used same-venue clip to no_vocals
+            fallback_c = min(same_venue or clips, key=lambda x: len(x["used_by_shots"]))
+            fallback_c["vocal_mode"] = "no_vocals"
+            fallback_c["vocalist_mouth_visible"] = False
+            fallback_c["audio_binding"] = None
+            if fallback_c["framing"] in ("vocalist_mic", "vocalist_profile"):
+                fallback_c["framing"] = "vocalist_silent"
+            pool = [fallback_c]
         for s in w["shots"]:
             d = s["end_frame"] - s["start_frame"]
             cand = [c for c in pool if c["id"] != prev_cid] or pool
-            # a synchronised clip with a singing vocalist must not land elsewhere in the song
-            cand = [c for c in cand if not (c.get("audio_sync") and c["framing"] in ("vocalist_mic", "vocalist_profile"))] or cand
             c = min(cand, key=lambda x: (len(x["used_by_shots"]), x["id"]))
             a = 0 if d >= clip_f else min(clip_f - d, (len(c["used_by_shots"]) * round(fps * 0.7)) % max(1, clip_f - d + 1))
             _use(c, s, a, a + min(d, clip_f), fps, reuse=True, synced=False)
@@ -660,37 +704,63 @@ def coverage_plan(members, venue=None):
     return plan
 
 
-def plan_framing(win, ctx, members, st, state):
-    """Framing of one own take: the first band take shows the whole band, the next ones walk the coverage plan (shared
-    between venues, so the band budget covers as many musicians and angles as possible). The other venue opens with the
-    whole band too only when the budget has at least two own takes per venue — with one take per venue the second one
-    shows a musician instead of a second full-band picture. A solo named by the analysis features its instrument."""
+def plan_framing(win, ctx, members, st, state, force_no_vocals=False):
+    """Framing + vocal_mode of one own take.
+
+    1.0.6 rules:
+    * Vocal activity from ``vocal_timeline`` (never raw subtitle absence) decides whether singing/spoken/whispered
+      is allowed in this time window.
+    * During instrumental/silence/uncertain sections or when ``force_no_vocals=True`` (reusable clip),
+      ``vocal_mode`` is ``no_vocals`` and we prefer instrumentalists, instrument close-ups, full band playing
+      without singing, or ``vocalist_silent`` (lips closed, waiting for vocal entry).
+    * Singing/spoken/whispered appears ONLY during a matching vocal fragment.
+    * If lip-sync is not confirmed, ``vocalist_mic`` degrades to ``vocalist_profile`` (no visible frontal lip-sync).
+    Returns ``(framing, member_ids, vocal_mode)``.
+    """
     if not members:
-        return "gear_detail", []
+        return "gear_detail", [], "no_vocals"
     t0 = win["shots"][0]["start"]
     t1 = win["shots"][-1]["end"]
     mus = music_at(ctx, t0, t1)
+    rec_mode = "no_vocals" if force_no_vocals else (mus.get("recommended_vocal_mode") or "no_vocals")
+    allow_vocal = (not force_no_vocals) and bool(mus.get("allow_singing_lips")) and rec_mode in ("singing", "spoken", "whispered")
+
     solo = next((x for x in (ctx.get("_band_solos") or []) if x["start"] <= t0 < x["end"] and x.get("instrument")), None)
     if solo:
         feat = next((m for m in members if m.get("instrument_en") and solo["instrument"][:4] in (m.get("instrument_en") or "")), None)
         if feat:
-            return "instrument_closeup", [feat["id"]]
+            return "instrument_closeup", [feat["id"]], "no_vocals"
     plan = coverage_plan(members, win["kind"])
     roomy = state.get("n_own", 99) >= 2 * max(1, state.get("n_venues", 1))
     if win["kind"] not in state["venues"] and plan[0][0] == "full_band" and (not state["venues"] or roomy):
         state["venues"].add(win["kind"])
-        return "full_band", plan[0][1]
+        # Full band shots are ALWAYS no_vocals (instrumental / silent vocalist) unless explicitly in a vocal window
+        # AND not forced reusable — even in vocal windows, default full_band to no_vocals to avoid fake lip-sync!
+        return "full_band", list(plan[0][1]), "no_vocals"
     state["venues"].add(win["kind"])
     rest = [p for p in plan if p[0] != "full_band"] or plan
+    fr, who = rest[0]
     for _ in range(len(rest)):
         fr, who = rest[state["ptr"] % len(rest)]
         state["ptr"] += 1
-        if fr == "vocalist_mic" and not mus["vocals"] and len(rest) > 1:
-            continue  # no singing here: the vocalist waits for a sung part
+        if fr == "vocalist_mic" and not allow_vocal:
+            if len(rest) > 1:
+                continue  # instrumental or uncertain: prefer instrumentalists / no visible lips
+            fr = "vocalist_silent"
         break
-    if fr == "vocalist_mic" and not st.get("band_lipsync_confirmed"):
-        fr = "vocalist_profile"  # lip-sync not confirmed: no long frontal close-up of the singing vocalist
-    return fr, list(who)
+    if fr == "vocalist_mic":
+        if not allow_vocal:
+            fr = "vocalist_silent"
+            return fr, list(who), "no_vocals"
+        if not st.get("band_lipsync_confirmed"):
+            fr = "vocalist_profile"  # lip-sync not confirmed: profile / shadow / back view
+        return fr, list(who), rec_mode
+    if fr in ("vocalist_profile",):
+        if not allow_vocal:
+            return "vocalist_silent", list(who), "no_vocals"
+        return fr, list(who), rec_mode
+    # All instrumentalist / close-up / POV / silhouette / gear shots are strictly no_vocals
+    return fr, list(who), "no_vocals"
 
 
 ANGLES = {  # camera positions per venue (a take never repeats the angle of the previous take with the same framing)
@@ -744,27 +814,52 @@ def _use(c, s, a, b, fps, reuse, synced):
 
 
 def music_at(ctx, t0, t1):
+    from src.lyrics import vocal_timeline as VT
     seg = _seg_at(ctx, (t0 + t1) / 2) or {}
     inst = _overlap(t0, t1, ctx.get("instrumental_regions"))
     lines = [ln["id"] for ln in ctx.get("lines") or [] if ln.get("start") is not None and t0 - 0.05 <= ln["start"] < t1]
+    vtl = ctx.get("vocal_timeline")
+    if vtl and vtl.get("regions"):
+        vq = VT.query_interval(vtl, t0, t1)
+        return {
+            "segment_id": seg.get("id"), "segment_type": seg.get("type"), "energy": seg.get("energy"),
+            "instrumental_fraction": round(vq["fractions"].get("instrumental", 0.0) + vq["fractions"].get("silence", 0.0), 3),
+            "line_ids": vq.get("line_ids") or lines,
+            "vocals": bool(vq.get("has_vocals")),
+            "vocal_state": vq.get("dominant_state"),
+            "vocal_fractions": vq.get("fractions"),
+            "allow_singing_lips": bool(vq.get("allow_singing_lips")),
+            "recommended_vocal_mode": vq.get("recommended_vocal_mode"),
+            "sync_confidence": vq.get("sync_confidence", 0.0),
+        }
+    seg_type = str(seg.get("type") or "").lower()
+    in_inst_seg = seg_type in ("intro", "inst", "instrumental", "solo", "break", "outro", "silence")
+    has_voc = bool(lines) or (not in_inst_seg and inst < 0.5)
     return {"segment_id": seg.get("id"), "segment_type": seg.get("type"), "energy": seg.get("energy"),
-            "instrumental_fraction": round(inst, 3), "line_ids": lines, "vocals": bool(lines) or inst < 0.5}
+            "instrumental_fraction": round(1.0 if in_inst_seg and not lines else inst, 3), "line_ids": lines,
+            "vocals": has_voc,
+            "vocal_state": "singing" if has_voc else "instrumental",
+            "allow_singing_lips": bool(has_voc),
+            "recommended_vocal_mode": "singing" if has_voc else "no_vocals",
+            "sync_confidence": 0.7 if lines else 0.5}
 
 
 FRAMINGS = ["full_band", "single_musician", "instrument_closeup", "hands", "backlit_silhouette", "drums",
-            "vocalist_mic", "stage_pov", "gear_detail"]
+            "vocalist_mic", "vocalist_silent", "stage_pov", "gear_detail"]
 FRAMING_PL = {"full_band": "cały zespół", "single_musician": "pojedynczy muzyk", "instrument_closeup": "instrument",
               "hands": "dłonie muzyka", "backlit_silhouette": "sylwetka pod światło", "drums": "perkusja",
               "vocalist_mic": "wokalista przy mikrofonie", "vocalist_profile": "wokalista z profilu / pod światło",
+              "vocalist_silent": "wokalista przy mikrofonie (bez śpiewu)",
               "stage_pov": "kamera z perspektywy sceny", "gear_detail": "detale sprzętu",
               "crowd_pov": "kamera z widowni", "control_room": "przez szybę reżyserki"}
 FRAMING_SHOT = {"full_band": "wide", "single_musician": "medium", "instrument_closeup": "close_up", "hands": "insert",
                 "backlit_silhouette": "medium_wide", "drums": "medium", "vocalist_mic": "medium_close",
-                "vocalist_profile": "medium_close", "stage_pov": "wide", "gear_detail": "insert",
-                "crowd_pov": "wide", "control_room": "medium_wide"}
+                "vocalist_profile": "medium_close", "vocalist_silent": "medium", "stage_pov": "wide",
+                "gear_detail": "insert", "crowd_pov": "wide", "control_room": "medium_wide"}
 FRAMING_CAM = {"full_band": "dolly_in", "single_musician": "orbit", "instrument_closeup": "static", "hands": "static",
                "backlit_silhouette": "static", "drums": "handheld", "vocalist_mic": "dolly_in", "vocalist_profile": "static",
-               "stage_pov": "dolly_out", "gear_detail": "static", "crowd_pov": "static", "control_room": "static"}
+               "vocalist_silent": "static", "stage_pov": "dolly_out", "gear_detail": "static",
+               "crowd_pov": "static", "control_room": "static"}
 
 
 def choose_framing(win, ctx, members, st, state):
@@ -821,13 +916,32 @@ def _traits(c):
     return ", ".join((c.get("invariant_traits_en") or [])[:3])
 
 
-def member_text(m, instruments=None):
+NO_VOCALS_CUE_INTRO = (
+    "The band performs an instrumental introduction. The vocalist remains silent, lips closed, "
+    "waiting for the vocal entry. No singing, no speaking, no lip movement."
+)
+NO_VOCALS_CUE_SECTION = (
+    "The band performs an instrumental section. The vocalist remains silent, lips closed, "
+    "no singing, no speaking, no lip movement."
+)
+
+
+def member_text(m, instruments=None, vocal_mode="no_vocals"):
     ins = next((i for i in instruments or [] if i.get("member_id") == m.get("id")), None)
     if m.get("instrument_en"):
         detail = ((ins or {}).get("invariant_traits_en") or [None])[0] if ins and m.get("band_role") != "vocalist" else None
         instr = f" playing the {m['instrument_en']}" + (f" ({detail})" if detail and detail not in m["instrument_en"] else "")
+    elif m.get("sings"):
+        if vocal_mode == "singing":
+            instr = " singing at the microphone"
+        elif vocal_mode == "spoken":
+            instr = " speaking calmly into the microphone"
+        elif vocal_mode == "whispered":
+            instr = " whispering softly near the microphone"
+        else:
+            instr = " standing silently at the microphone with lips closed, waiting"
     else:
-        instr = " singing at the microphone" if m.get("sings") else ""
+        instr = ""
     return f"the {ROLE_EN.get(m.get('band_role'), 'musician')} ({_traits(m)}){instr}"
 
 
@@ -846,7 +960,10 @@ def template_prompt(clip, bible_data, style_en=""):
     light = meta.get("performance_lighting_en") or loc.get("lighting_en") or "stage light"
     place = ("on the concert stage" if clip["shot_kind"] == "performance_concert" else "in the recording studio")
     fr = clip["framing"]
-    names = "; ".join(member_text(m, instruments) for m in who)
+    vmode = clip.get("vocal_mode") or ("singing" if fr in ("vocalist_mic", "vocalist_profile") else "no_vocals")
+    seg_type = str((clip.get("music") or {}).get("segment_type") or "").lower()
+    has_singer_in_frame = any(m.get("sings") for m in who)
+    names = "; ".join(member_text(m, instruments, vocal_mode=vmode) for m in who)
     look = (bible_data or {}).get("lens_and_texture_en") or ""
     gear = _instrument_of(who[0], instruments) if who else "instrument"
     img = {
@@ -858,25 +975,45 @@ def template_prompt(clip, bible_data, style_en=""):
         "drums": f"Medium shot of {names} behind the drum kit {place}, cymbals catching the light.",
         "vocalist_mic": f"Medium close-up of {names} at the microphone {place}.",
         "vocalist_profile": f"Side profile medium close-up of {names} at the microphone {place}, face partly in shadow.",
+        "vocalist_silent": f"Medium shot of {names} {place}, standing still with lips closed, waiting.",
         "stage_pov": f"Wide view from the back of the stage over the shoulders of the band towards the lights: {names}.",
         "crowd_pov": f"Wide view from the audience toward the stage, silhouettes of raised hands in the foreground: {names}.",
         "control_room": f"View through the control room window into the live room of the recording studio, mixing console "
                         f"faders in the foreground: {names}.",
         "gear_detail": f"Insert shot of music gear {place}: amplifier knobs, cables and pedals in shallow focus.",
     }[fr]
+    no_voc_cue = NO_VOCALS_CUE_INTRO if seg_type == "intro" else NO_VOCALS_CUE_SECTION
+    if vmode in ("no_vocals", "unknown") and (has_singer_in_frame or fr in ("full_band", "vocalist_silent", "stage_pov", "crowd_pov", "control_room")):
+        img += f" {no_voc_cue}"
     angle = clip.get("camera_angle")
     if angle and fr not in FIXED_ANGLE:
         img += f" Camera position: {angle}."
     img += f" {light}. {(loc.get('reference_prompt_en') or '')[:160]} {look}".rstrip()
+    vocal_motion = {
+        "singing": ("The vocalist sings into the microphone with expressive gestures while the camera slowly dollies in.",
+                    "The vocalist sings in side profile with eyes half closed, head moving gently with the melody; the camera stays static."),
+        "spoken": ("The vocalist speaks calmly into the microphone with subtle gestures while the camera slowly dollies in.",
+                   "The vocalist speaks in side profile near the microphone, face partly in shadow; the camera stays static."),
+        "whispered": ("The vocalist leans close to the microphone, whispering softly with minimal movement; the camera slowly dollies in.",
+                      "The vocalist leans in side profile near the microphone, whispering softly in dim light; the camera stays static."),
+    }.get(vmode, (
+        "The vocalist stands silently at the microphone with lips closed, waiting for the vocal entry; no singing, no lip movement; static camera.",
+        "The vocalist stands silently in side profile at the microphone with lips closed; no singing, no lip movement; static camera.",
+    ))
     motion = {
-        "full_band": "The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage.",
+        "full_band": (
+            f"The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage. {no_voc_cue}"
+            if vmode in ("no_vocals", "unknown")
+            else "The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage."
+        ),
         "single_musician": "The musician plays with focused intensity and sways to the rhythm as the camera orbits slowly around them.",
         "instrument_closeup": "Fingers move quickly over the instrument in rhythm, light flickers softly over it; the camera stays static.",
         "hands": "The hands play the rhythm with steady motion, small vibrations visible; the camera stays static.",
         "backlit_silhouette": "The silhouettes move to the music while the backlight pulses and haze drifts slowly; static camera.",
         "drums": "The drummer hits the snare and cymbals in a driving rhythm, sticks blurring with speed, handheld camera shakes slightly.",
-        "vocalist_mic": "The vocalist sings into the microphone with expressive gestures while the camera slowly dollies in.",
-        "vocalist_profile": "The vocalist sings with eyes half closed, the head moving gently with the melody; the camera stays static.",
+        "vocalist_mic": vocal_motion[0],
+        "vocalist_profile": vocal_motion[1],
+        "vocalist_silent": f"The vocalist stands composed at the microphone, nodding subtly to the rhythm with lips closed; static camera. {no_voc_cue}",
         "stage_pov": "The band plays toward the lights while the camera pulls back slowly across the stage.",
         "crowd_pov": "The band plays hard toward the audience, raised hands sway in the foreground and the lights pulse; "
                      "the camera stays static.",
@@ -886,8 +1023,9 @@ def template_prompt(clip, bible_data, style_en=""):
     }[fr]
     cam = FRAMING_CAM.get(fr, "static")
     if clip.get("camera_move") == "orbit":  # 1.0.5: a clip used in many shots — every part shows another side
-        motion = {"full_band": "The band plays energetically, heads nodding to the beat, while the camera arcs slowly around "
-                               "the stage, revealing each musician from a new side.",
+        motion = {"full_band": f"The band plays energetically, heads nodding to the beat, while the camera arcs slowly around "
+                               f"the {'stage' if clip['shot_kind'] == 'performance_concert' else 'recording studio'}, revealing each musician from a new side."
+                               + (f" {no_voc_cue}" if vmode in ("no_vocals", "unknown") else ""),
                   "drums": "The drummer drives the rhythm on the snare and cymbals while the camera arcs slowly around the "
                            "drum kit.",
                   "backlit_silhouette": "The silhouettes move to the music in the pulsing backlight while the camera arcs "
@@ -897,19 +1035,28 @@ def template_prompt(clip, bible_data, style_en=""):
     pres = [{"character_id": m["id"], "presence": "silhouette" if fr == "backlit_silhouette" else "physical",
              "face_visible": fr not in ("backlit_silhouette", "hands", "instrument_closeup", "stage_pov", "crowd_pov",
                                         "control_room")} for m in who]
-    return {"clip_id": clip["id"], "description_pl": f"{KIND_PL[clip['shot_kind']]}: {FRAMING_PL.get(fr, fr)}"
+    vmode_pl = {"no_vocals": "bez śpiewu", "singing": "śpiew", "spoken": "mowa", "whispered": "szept", "unknown": "niepewny"}.get(vmode, vmode)
+    neg = "extra fingers, deformed hands, deformed instrument, extra limbs, text, watermark, flicker, blurry face"
+    if vmode in ("no_vocals", "unknown") and has_singer_in_frame:
+        neg += ", singing, open mouth, speaking, lip movement"
+    return {"clip_id": clip["id"], "description_pl": f"{KIND_PL[clip['shot_kind']]}: {FRAMING_PL.get(fr, fr)} ({vmode_pl})"
                                                      + (" (kamera okrąża)" if cam == "orbit" else ""),
-            "image_prompt_en": re.sub(r"\s+", " ", img).strip(), "video_prompt_en": motion,
-            "negative_prompt_en": "extra fingers, deformed hands, deformed instrument, extra limbs, text, watermark, flicker, blurry face",
+            "image_prompt_en": re.sub(r"\s+", " ", img).strip(), "video_prompt_en": re.sub(r"\s+", " ", motion).strip(),
+            "negative_prompt_en": neg,
             "character_ids": [m["id"] for m in who], "location_id": loc.get("id"), "prop_ids": [],
             "shot_type": FRAMING_SHOT.get(fr, "medium"),
             "camera_position_en": FIXED_ANGLE.get(fr) or angle or "eye level at the stage edge",
             "camera_movement": cam,
-            "character_motion_en": "playing music in rhythm" if who else "",
+            "character_motion_en": "playing music in rhythm without singing" if (who and vmode == "no_vocals") else ("playing music in rhythm" if who else ""),
             "lighting_en": light, "color_en": "consistent with the video palette",
             "action_start_en": "The music is already playing.", "action_end_en": "The music continues.",
             "continuity_en": [f"same musicians as in every performance shot ({', '.join(m['id'] for m in who)})"] if who else [],
-            "character_presence": pres, "material": "generated", "shot_kind": clip["shot_kind"], "framing": fr,
+            "character_presence": pres, "material": "generated", "shot_kind": clip["shot_kind"],
+            "performance_venue": clip.get("performance_venue") or ("concert" if clip["shot_kind"] == "performance_concert" else "studio"),
+            "framing": fr, "vocal_mode": vmode,
+            "vocalist_mouth_visible": bool(clip.get("vocalist_mouth_visible", False)),
+            "audio_binding": clip.get("audio_binding"),
+            "sync_confidence": float(clip.get("sync_confidence") or 0.0),
             "source": "template"}
 
 

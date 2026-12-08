@@ -123,8 +123,10 @@ class Orchestrator:
                                                      "wymagają aktualizacji (poprzednie wersje zachowane, bez ponownej analizy muzyki).")
         return {"aspect": a, "changed": bool(changed), "previous": old}
 
-    # ------------------------------------------------------------------ 1.0.3 band performance shots
-    BAND_KEYS = ("band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals")
+    # ------------------------------------------------------------------ 1.0.3 + 1.0.6 band performance & ClipBank
+    BAND_KEYS = ("band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals",
+                 "use_clip_bank", "clip_bank_band_id", "clip_bank_max_share",
+                 "clip_bank_generate_missing", "clip_bank_propose_save")
 
     def band_settings(self) -> dict:
         """Band settings of the project. The Director's budget is the shared source (the advanced Director tab and
@@ -454,10 +456,13 @@ class Orchestrator:
         t0 = time.perf_counter()
         # full analysis for every quality profile: the profile only changes video generation and export
         # (analysis is a small part of the total time and the director needs Music Flamingo + Qwen descriptions)
+        umode = (self.state.data.get("inputs") or {}).get("understanding_mode") or "auto"
         engines = {"Librosa", "Beat This!", "SongFormer", "Music Flamingo", "Qwen"}
-        pipe = Pipeline(self.audio, engines, "auto", detailed_segments=True,
+        if umode == "acestep":
+            engines = {"Librosa", "Beat This!", "SongFormer", "ACE-Step", "Qwen"}
+        pipe = Pipeline(self.audio, engines, "auto", detailed_segments=(umode == "music_flamingo"),
                         progress=lambda label, pct: self.emit("scenario", label_pl=f"Analiza muzyki: {label}", percent=pct * 0.3),
-                        cancelled=self.cancelled)
+                        cancelled=self.cancelled, understanding_mode=umode)
         try:
             r = pipe.run()
         except InterruptedError as e:

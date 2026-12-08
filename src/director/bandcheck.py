@@ -262,10 +262,34 @@ def flat(problems: dict) -> list[str]:
 
 # ------------------------------------------------------------------ checks of the prompts
 NO_PEOPLE = re.compile(r"\b(empty (?:stage|studio|room|frame)|no (?:people|person|musicians?|one)|nobody|unoccupied)\b", re.I)
+# 1.0.6: venue & story-weather & vocal-mode contradiction checks
+STUDIO_IN_CONCERT_RE = re.compile(
+    r"\b(recording studio|live room|control room|mixing console|acoustic panels?|acoustic foam|rehearsal room|pop filter)\b"
+    r"|studio nagraniow|sala prób|reżyserk|konsola miksersk",
+    re.I,
+)
+CONCERT_IN_STUDIO_RE = re.compile(
+    r"\b(concert stage|audience|crowd|lighting truss|festival stage|arena stage|stage wings|mosh pit)\b"
+    r"|scena koncertow|publiczność|widownia",
+    re.I,
+)
+STORY_WEATHER_IN_INDOOR_RE = re.compile(
+    r"\b(rain(?:ing|drops|fall|storm)?|downpour|drizzle|puddles?|thunderstorm|snow(?:ing|fall)?|"
+    r"lakeside|lake\s+shore|ocean|seashore|beach|forest|woods|meadow)\b"
+    r"|deszcz|ulew|jezior|śnieg|las\b",
+    re.I,
+)
+ACTIVE_SINGING_RE = re.compile(
+    r"(?<!no\s)(?<!not\s)(?<!without\s)\b(singing\s+at\s+(?:the\s+)?mic|sings?\s+(?:into|at)\s+(?:the\s+)?mic|"
+    r"sings?\s+with|lead\s+vocalist\s+singing|singer\s+singing|mouth\s+open\s+singing|belting\s+out|screaming\s+into\s+(?:the\s+)?mic)\b"
+    r"|(?<!bez\s)(?<!nie\s)\bśpiewa\b",
+    re.I,
+)
 
 
 def check_prompt(p: dict, bible_data: dict, kind: str) -> list[str]:
-    """Errors of one clip prompt against the separated bible: right references and no contradictions."""
+    """Errors of one clip prompt against the separated bible: right references, venue consistency, vocal mode,
+    and no story-weather or visibility contradictions."""
     s = sections(bible_data)
     mus = {m["id"]: m for m in s["musicians"]}
     story = {c["id"] for c in s["story_characters"]}
@@ -287,15 +311,40 @@ def check_prompt(p: dict, bible_data: dict, kind: str) -> list[str]:
     if bad:
         err.append(f"{cid}: ujęcie zespołu z postaciami spoza zespołu {bad}" + (" (postać fabularna)" if set(bad) & story else ""))
     img = p.get("image_prompt_en") or ""
+    vid = p.get("video_prompt_en") or ""
+    desc = p.get("description_pl") or ""
+    all_txt = f"{img} {vid} {desc}"
     if ids and NO_PEOPLE.search(img):
         err.append(f"{cid}.image_prompt_en: sprzeczność — muzycy w kadrze i „{NO_PEOPLE.search(img).group(0)}”")
-    if INVISIBLE.search(img + " " + (p.get("video_prompt_en") or "")):
+    if INVISIBLE.search(img + " " + vid):
         err.append(f"{cid}: sprzeczność — muzyk w kadrze opisany jako niewidoczny")
+    # 1.0.6: venue consistency across clip kind, location_id, image_prompt, video_prompt, description_pl
+    if kind == "performance_concert":
+        m = STUDIO_IN_CONCERT_RE.search(all_txt)
+        if m:
+            err.append(f"{cid}: niezgodność miejsca — ujęcie koncertowe ({want}) opisuje studio („{m.group(0)}”)")
+    elif kind == "performance_studio":
+        m = CONCERT_IN_STUDIO_RE.search(all_txt)
+        if m:
+            err.append(f"{cid}: niezgodność miejsca — ujęcie studyjne ({want}) opisuje scenę koncertową („{m.group(0)}”)")
+    # 1.0.6: no story weather / outdoor story elements leaking into indoor studio or indoor concert stage
+    venue_obj = s["concert_stage"] if kind == "performance_concert" else s["studio"]
+    weather_v = str((venue_obj or {}).get("weather_en") or "indoor").lower()
+    if "outdoor" not in weather_v and "open air" not in weather_v:
+        wm = STORY_WEATHER_IN_INDOOR_RE.search(img + " " + vid)
+        if wm:
+            err.append(f"{cid}: element fabularny/pogodowy („{wm.group(0)}”) przeniesiony do wnętrza występu zespołu")
+    # 1.0.6: vocal_mode consistency — no singing in no_vocals/unknown prompts
+    vmode = p.get("vocal_mode")
+    if vmode in ("no_vocals", "unknown"):
+        sm = ACTIVE_SINGING_RE.search(img + " " + vid)
+        if sm:
+            err.append(f"{cid}: sprzeczność wokalna — vocal_mode={vmode}, a prompt opisuje śpiew („{sm.group(0)}”)")
     fr = p.get("framing")
     roles = {mus[x].get("band_role") for x in ids if x in mus}
     if fr == "drums" and "drummer" not in roles:
         err.append(f"{cid}: plan „perkusja” bez perkusisty")
-    if fr in ("vocalist_mic", "vocalist_profile") and not any(mus[x].get("sings") for x in ids if x in mus):
+    if fr in ("vocalist_mic", "vocalist_profile", "vocalist_silent") and not any(mus[x].get("sings") for x in ids if x in mus):
         err.append(f"{cid}: plan wokalisty bez wokalisty")
     if fr not in ("backlit_silhouette", "gear_detail", "stage_pov", "crowd_pov"):
         low = img.lower()

@@ -79,10 +79,13 @@ def segments_detailed(stats, segment_mf, translations, creative):
 
 
 def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=None, stats=None, segment_mf=None,
-          rhythm=None, cuts=None, translations=None, creative=None, facts=None, sections_override=None, engines=None):
+          rhythm=None, cuts=None, translations=None, creative=None, facts=None, sections_override=None, engines=None,
+          acestep=None):
     def item(value, source):
         return {'value': value, 'source': source} if value is not None else {'value': None, 'source': source, 'status': 'unavailable'}
-    mf = _music_fields(music)
+    primary_desc = music if (music and music.get("answers")) else (acestep if (acestep and acestep.get("answers")) else music)
+    desc_src = 'Music Flamingo' if (music and music.get("answers")) else ('ACE-Step 1.5 (5Hz LM)' if (acestep and acestep.get("answers")) else 'Music Flamingo')
+    mf = _music_fields(primary_desc)
     tr = (translations or {}).get("track") or {}
     for key, name in TRACK_NAMES.items():
         if tr.get(key):
@@ -92,7 +95,7 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
     down = beat.get('downbeats') if beat else None
     sections = song.get('sections') if song else None
     qsrc = 'Qwen3.5 9B (sugestia kreatywna)'
-    trsrc = 'Qwen3.5 9B (tłumaczenie wyniku Music Flamingo)'
+    trsrc = f'Qwen3.5 9B (tłumaczenie wyniku {desc_src})'
     if cuts is None:
         legacy = list(dsp.get('cut_candidates') or [])
         cuts = {'items': legacy, 'description': 'Kandydaci na punkty cięcia (format 1.0).'}
@@ -100,6 +103,8 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
     meta = {'Librosa': {'status': 'success'},
             'Beat This!': {'status': 'success' if beat else ('failed' if 'Beat This!' in engines else 'skipped')},
             'SongFormer': {'status': 'success' if song else ('failed' if 'SongFormer' in engines else 'skipped')},
+            'ACE-Step 1.5 (5Hz LM)': {'status': (acestep or {}).get('status', 'failed') if acestep else ('failed' if 'ACE-Step' in engines else 'skipped'),
+                                      'model': (acestep or {}).get('model'), 'codes_source': (acestep or {}).get('codes_source')},
             'Music Flamingo 2601': {'status': (music or {}).get('status', 'failed') if music else ('failed' if 'Music Flamingo' in engines else 'skipped'),
                                     'license': 'NVIDIA OneWay Noncommercial'},
             'Qwen3.5 9B': {'status': (creative or {}).get('status', 'failed') if creative else ('failed' if 'Qwen' in engines else 'skipped'),
@@ -109,14 +114,14 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
         'audio': {'path': str(audio.path), 'name': audio.path.name, 'duration_seconds': audio.duration,
                   'sample_rate_original': audio.sample_rate_original, 'analysis_sample_rate': audio.sr,
                   'channels': audio.channels, 'sha256': audio.sha256},
-        'genre': {'pl': item(mf.get('genre_pl'), trsrc), 'en': item(mf.get('genre_en'), 'Music Flamingo'),
-                  'subgenres_pl': item(mf.get('subgenres_pl'), 'Music Flamingo'), 'subgenres_en': item(mf.get('subgenres_en'), 'Music Flamingo')},
-        'mood': {'pl': item(mf.get('mood_pl'), trsrc), 'en': item(mf.get('mood_en'), 'Music Flamingo'),
-                 'emotional_changes_pl': item(mf.get('emotional_changes_pl'), 'Music Flamingo'), 'emotional_changes_en': item(mf.get('emotional_changes_en'), 'Music Flamingo')},
-        'instrumentation': {'pl': item(mf.get('instruments_pl'), trsrc), 'en': item(mf.get('instruments_en'), 'Music Flamingo'),
-                            'production_style_pl': item(mf.get('production_style_pl'), trsrc), 'production_style_en': item(mf.get('production_style_en'), 'Music Flamingo')},
-        'vocals': {'pl': item(mf.get('vocals_pl'), trsrc), 'en': item(mf.get('vocals_en'), 'Music Flamingo')},
-        'dynamics_description': {'pl': item(mf.get('dynamics_pl'), trsrc), 'en': item(mf.get('dynamics_en'), 'Music Flamingo')},
+        'genre': {'pl': item(mf.get('genre_pl'), trsrc), 'en': item(mf.get('genre_en'), desc_src),
+                  'subgenres_pl': item(mf.get('subgenres_pl'), desc_src), 'subgenres_en': item(mf.get('subgenres_en'), desc_src)},
+        'mood': {'pl': item(mf.get('mood_pl'), trsrc), 'en': item(mf.get('mood_en'), desc_src),
+                 'emotional_changes_pl': item(mf.get('emotional_changes_pl'), desc_src), 'emotional_changes_en': item(mf.get('emotional_changes_en'), desc_src)},
+        'instrumentation': {'pl': item(mf.get('instruments_pl'), trsrc), 'en': item(mf.get('instruments_en'), desc_src),
+                            'production_style_pl': item(mf.get('production_style_pl'), trsrc), 'production_style_en': item(mf.get('production_style_en'), desc_src)},
+        'vocals': {'pl': item(mf.get('vocals_pl'), trsrc), 'en': item(mf.get('vocals_en'), desc_src)},
+        'dynamics_description': {'pl': item(mf.get('dynamics_pl'), trsrc), 'en': item(mf.get('dynamics_en'), desc_src)},
         'tempo': {'bpm': item(beat.get('bpm') if beat else dsp.get('bpm_alternative'), 'Beat This! (mediana odstępów)' if beat else 'Librosa'),
                   'local_bpm': beat.get('local_bpm') if beat else None, 'bpm_alternative': item(dsp.get('bpm_alternative'), 'Librosa')},
         'meter': item(beat.get('meter_estimate') if beat else None, 'Beat This!'),
@@ -136,7 +141,7 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
                                'spectral_centroid_hz': dsp.get('spectral_centroid_hz'), 'spectral_flux': dsp.get('spectral_flux'),
                                'chroma': dsp.get('chroma'), 'mel_spectrogram_db': dsp.get('mel_spectrogram_db')},
         'musical_description_pl': item(mf.get('musical_description_pl'), trsrc),
-        'musical_description_en': item(mf.get('musical_description_en') or mf.get('raw_en'), 'Music Flamingo'),
+        'musical_description_en': item(mf.get('musical_description_en') or mf.get('raw_en'), desc_src),
         'visual_recommendations': {
             'aesthetic_pl': item(ct.get('aesthetic_pl'), qsrc), 'aesthetic_en': item(ct.get('aesthetic_en'), qsrc),
             'color_palette': item(ct.get('palette'), qsrc),
@@ -148,6 +153,10 @@ def build(audio, dsp, beat=None, song=None, music=None, bench=None, warnings=Non
         'translations_pl': translations or {'status': 'unavailable'},
         'creative_suggestions': creative or {'status': 'unavailable'},
         'model_metadata': meta,
+        'acestep_understanding': ({**acestep, 'claims_vs_measurement': model_claims_check(
+            acestep.get('answers'), beat.get('bpm') if beat else None,
+            beat.get('meter_estimate') if beat and isinstance(beat.get('meter_estimate'), int) else None)}
+            if isinstance(acestep, dict) else acestep),
         'music_flamingo': ({**music, 'claims_vs_measurement': model_claims_check(
             music.get('answers'), beat.get('bpm') if beat else None,
             beat.get('meter_estimate') if beat and isinstance(beat.get('meter_estimate'), int) else None)}

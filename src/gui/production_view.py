@@ -722,6 +722,9 @@ class ProductionView(QWidget):
         vsplit.setStretchFactor(1, 3)
         vsplit.setSizes([260, 390])
         vsplit.setChildrenCollapsible(False)
+        from src.gui.clipbank_tab import VocalTimelinePanel
+        self.vocal_panel = VocalTimelinePanel()
+        rv.addWidget(self.vocal_panel)
         rv.addWidget(vsplit, 1)
         split.addWidget(right)
         split.setChildrenCollapsible(False)
@@ -810,8 +813,141 @@ class ProductionView(QWidget):
         self.band_info = wrap_label("", muted=True)
         al.addWidget(self.band_info)
         f.addRow("Występ zespołu", av)
+
+        # 1.0.6: Analyzer selector (ACE-Step fast / Music Flamingo detailed / Auto)
+        self.understanding_mode = QComboBox()
+        self.understanding_mode.addItem("Automatyczny", "auto")
+        self.understanding_mode.addItem("ACE-Step — szybka analiza", "acestep")
+        self.understanding_mode.addItem("Music Flamingo — szczegółowa analiza", "music_flamingo")
+        f.addRow("Analizator muzyki", self.understanding_mode)
+
+        # 1.0.6: Global Clip Bank controls
+        cb_box = QWidget()
+        cbl = QVBoxLayout(cb_box)
+        cbl.setContentsMargins(0, 0, 0, 0)
+        self.cb_use_bank = QCheckBox("Korzystaj z banku klipów (J:\\VClipMk\\ClipBank)")
+        self.cb_use_bank.toggled.connect(self._band_enable)
+        cbl.addWidget(self.cb_use_bank)
+
+        band_row = QHBoxLayout()
+        self.cb_bank_band = QComboBox()
+        band_row.addWidget(self.cb_bank_band, 1)
+        self.btn_bank_new = QPushButton("Utwórz nowy zespół")
+        self.btn_bank_new.clicked.connect(self._bank_create_band)
+        band_row.addWidget(self.btn_bank_new)
+        cbl.addLayout(band_row)
+
+        share_row = QHBoxLayout()
+        share_row.addWidget(QLabel("Maks. udział materiału z banku:"))
+        self.sp_bank_share = QDoubleSpinBox()
+        self.sp_bank_share.setRange(0.0, 100.0)
+        self.sp_bank_share.setDecimals(0)
+        self.sp_bank_share.setSingleStep(10.0)
+        self.sp_bank_share.setSuffix(" %")
+        self.sp_bank_share.setValue(50.0)
+        share_row.addWidget(self.sp_bank_share)
+        share_row.addStretch(1)
+        cbl.addLayout(share_row)
+
+        self.cb_bank_gen_missing = QCheckBox("Generuj brakujące ujęcia")
+        self.cb_bank_gen_missing.setChecked(True)
+        cbl.addWidget(self.cb_bank_gen_missing)
+        self.cb_bank_propose = QCheckBox("Proponuj zapis nowych klipów do banku")
+        self.cb_bank_propose.setChecked(True)
+        cbl.addWidget(self.cb_bank_propose)
+        self.btn_bank_save_new = QPushButton("Zapisz zaakceptowane klipy zespołu do banku")
+        self.btn_bank_save_new.clicked.connect(self._bank_save_proposed)
+        cbl.addWidget(self.btn_bank_save_new)
+        f.addRow("Bank klipów", cb_box)
+        self._refresh_bank_bands()
+
         self._band_ratio_moved(50)
         self._band_enable()
+
+    def _refresh_bank_bands(self):
+        if not hasattr(self, "cb_bank_band"):
+            return
+        cur = self.cb_bank_band.currentData()
+        self.cb_bank_band.blockSignals(True)
+        self.cb_bank_band.clear()
+        self.cb_bank_band.addItem("Automatyczny dobór zespołu", "auto")
+        try:
+            from src.clipbank import default_bank
+            for b in default_bank().list_bands():
+                cnt = b.get("clip_counts") or {}
+                self.cb_bank_band.addItem(
+                    f"{b['name']} (16:9: {cnt.get('16:9', 0)}, 9:16: {cnt.get('9:16', 0)})",
+                    b["band_id"],
+                )
+        except Exception:
+            pass
+        idx = self.cb_bank_band.findData(cur or "auto")
+        if idx >= 0:
+            self.cb_bank_band.setCurrentIndex(idx)
+        self.cb_bank_band.blockSignals(False)
+
+    def _bank_create_band(self):
+        name, ok = QInputDialog.getText(self, "Nowy zespół w Banku klipów", "Nazwa wirtualnego zespołu:")
+        if not ok or not name.strip():
+            return
+        from src.clipbank import default_bank
+        bank = default_bank()
+        bible = None
+        if getattr(self, "pdir", None):
+            vp = Path(self.pdir) / "director" / "work" / "bible.json"
+            if vp.exists():
+                try:
+                    bible = json.loads(vp.read_text(encoding="utf-8")).get("data")
+                except Exception:
+                    bible = None
+        if bible:
+            b = bank.create_band_from_bible(name.strip(), bible, project_dir=self.pdir)
+        else:
+            b = bank.create_band(name=name.strip())
+        self._refresh_bank_bands()
+        idx = self.cb_bank_band.findData(b["band_id"])
+        if idx >= 0:
+            self.cb_bank_band.setCurrentIndex(idx)
+
+    def _bank_save_proposed(self):
+        if not getattr(self, "pdir", None):
+            return
+        from src.clipbank import default_bank
+        bank = default_bank()
+        props = bank.propose_from_project(self.pdir)
+        if not props:
+            QMessageBox.information(self, "Bank klipów", "Brak nowych zaakceptowanych klipów bez wokalu do zapisania.")
+            return
+        bid = self.cb_bank_band.currentData()
+        if not bid or bid == "auto":
+            bands = bank.list_bands()
+            if not bands:
+                self._bank_create_band()
+                bid = self.cb_bank_band.currentData()
+            else:
+                bid = bands[0]["band_id"]
+        if not bid or bid == "auto":
+            return
+        saved = 0
+        for p in props:
+            try:
+                bank.add_clip(
+                    band_id=bid,
+                    video_path=p["video_path"],
+                    venue=p["venue"],
+                    vocal_mode="no_vocals",
+                    accepted=True,
+                    model=p["model"],
+                    prompt=p["prompt"],
+                    seed=p["seed"],
+                    source_project=Path(self.pdir).name,
+                    extra_meta={"project_clip_id": p["project_clip_id"]},
+                )
+                saved += 1
+            except Exception:
+                pass
+        self._refresh_bank_bands()
+        QMessageBox.information(self, "Bank klipów", f"Zapisano {saved} klipów do globalnego banku ({bid}).")
 
     def _band_slider_moved(self, v):
         snapped = int(round(v / 5.0) * 5)
@@ -844,6 +980,12 @@ class ProductionView(QWidget):
         self.band_ratio_row.setVisible(mixed)
         self._band_ratio_lab.setVisible(mixed)
         self.band_ratio_row.setEnabled(on and mixed)
+        if hasattr(self, "cb_use_bank"):
+            self.cb_use_bank.setEnabled(on)
+            bank_on = on and self.cb_use_bank.isChecked()
+            for wdg in (self.cb_bank_band, self.btn_bank_new, self.sp_bank_share,
+                        self.cb_bank_gen_missing, self.cb_bank_propose):
+                wdg.setEnabled(bank_on)
         self._band_info()
 
     def _band_info(self):
@@ -873,9 +1015,20 @@ class ProductionView(QWidget):
         self.band_info.setText(txt)
 
     def _band_inputs(self):
-        return {"band_share": round(self.band_share.value() / 100.0, 4), "band_venue": self.band_venue.currentData(),
-                "band_concert_ratio": round(self.band_ratio.value() / 100.0, 4), "band_a2v": self.band_a2v.isChecked(),
-                "band_a2v_vocals": self.band_a2v_vocals.isChecked()}
+        d = {"band_share": round(self.band_share.value() / 100.0, 4), "band_venue": self.band_venue.currentData(),
+             "band_concert_ratio": round(self.band_ratio.value() / 100.0, 4), "band_a2v": self.band_a2v.isChecked(),
+             "band_a2v_vocals": self.band_a2v_vocals.isChecked()}
+        if hasattr(self, "understanding_mode"):
+            d["understanding_mode"] = self.understanding_mode.currentData()
+        if hasattr(self, "cb_use_bank"):
+            d.update({
+                "use_clip_bank": self.cb_use_bank.isChecked(),
+                "clip_bank_band_id": self.cb_bank_band.currentData() or "auto",
+                "clip_bank_max_share": round(self.sp_bank_share.value() / 100.0, 4),
+                "clip_bank_generate_missing": self.cb_bank_gen_missing.isChecked(),
+                "clip_bank_propose_save": self.cb_bank_propose.isChecked(),
+            })
+        return d
 
     def _load_band(self, inp):
         widgets = (self.band_share, self.band_slider, self.band_venue, self.band_ratio, self.band_a2v, self.band_a2v_vocals)
@@ -891,6 +1044,19 @@ class ProductionView(QWidget):
             self.band_ratio_label.setText(f"{r} % koncert / {100 - r} % studio")
             self.band_a2v.setChecked(bool(inp.get("band_a2v")))
             self.band_a2v_vocals.setChecked(bool(inp.get("band_a2v_vocals", True)))
+            if hasattr(self, "understanding_mode"):
+                idx = self.understanding_mode.findData(inp.get("understanding_mode") or "auto")
+                if idx >= 0:
+                    self.understanding_mode.setCurrentIndex(idx)
+            if hasattr(self, "cb_use_bank"):
+                self._refresh_bank_bands()
+                self.cb_use_bank.setChecked(bool(inp.get("use_clip_bank", False)))
+                idx = self.cb_bank_band.findData(inp.get("clip_bank_band_id") or "auto")
+                if idx >= 0:
+                    self.cb_bank_band.setCurrentIndex(idx)
+                self.sp_bank_share.setValue(round(100.0 * float(inp.get("clip_bank_max_share", 0.5)), 1))
+                self.cb_bank_gen_missing.setChecked(bool(inp.get("clip_bank_generate_missing", True)))
+                self.cb_bank_propose.setChecked(bool(inp.get("clip_bank_propose_save", True)))
         finally:
             for wdg in widgets:
                 wdg.blockSignals(False)
@@ -2007,6 +2173,8 @@ class ProductionView(QWidget):
 
     # ---------------------------------------------------------------- stage 1 view
     def _refresh_scenario(self):
+        if hasattr(self, "vocal_panel"):
+            self.vocal_panel.load_project(getattr(self, "pdir", None))
         sv = self.orch.scenario_summary()
         while self.concept_layout.count():
             it = self.concept_layout.takeAt(0)

@@ -28,7 +28,7 @@ ALL_FIELDS = ("genre", "mood", "instruments", "vocals", "production", "dynamics"
 class Pipeline:
     def __init__(self, path, engines, precision="auto", detailed_segments=False, fields=None,
                  segment_ids=None, sections_override=None, cold=False, progress=None, cancelled=None,
-                 log=None):
+                 log=None, understanding_mode=None):
         self.path = Path(path)
         self.engines = set(engines)
         self.precision = precision
@@ -37,6 +37,7 @@ class Pipeline:
         self.segment_ids = set(segment_ids) if segment_ids else None
         self.sections_override = sections_override
         self.cold = cold
+        self.understanding_mode = understanding_mode  # None | "acestep" | "music_flamingo" | "auto"
         self._progress = progress or (lambda label, pct: None)
         self.cancelled = cancelled or (lambda: False)
         self.log = log or (lambda s: None)
@@ -84,6 +85,20 @@ class Pipeline:
         if not hit:
             self.bench["gpu_memory"]["SongFormer"] = song["benchmark"].get("process")
         return song
+
+    def stage_acestep_understanding(self, audio):
+        from src.analyzers.acestep_understanding import analyzer as ACE
+        st = ACE.status()
+        cfg = {"model": st.get("lm_model") or "acestep-5Hz-lm-1.7B", "dit": st.get("dit_model") or "acestep-v15-turbo", "v": 1}
+        self.progress("ACE-Step 1.5 (5Hz LM) — szybka analiza muzyki z audio", 62)
+        res, hit = self.cached(
+            audio.sha256,
+            "acestep_understanding",
+            cfg,
+            lambda: ACE.analyze(audio.path, measured_duration_s=audio.duration, cancelled=self.cancelled),
+        )
+        self.bench["ACE-Step"] = {**(res.get("benchmark") or {}), "cache_hit": hit, "codes_source": res.get("codes_source")}
+        return res
 
     def stage_music_flamingo(self, audio, stats):
         from src.workers.process_runner import run_job
@@ -195,7 +210,7 @@ class Pipeline:
 
     def _run(self):
         self.t0 = time.perf_counter()
-        beat = song = track = None
+        beat = song = track = acestep = None
         seg_results, translations, creative = {}, None, None
         self.bench["global_vram_at_start_bytes"] = (global_vram() or {}).get("used_bytes")
         self.progress("Dekodowanie audio przez FFmpeg", 4)
@@ -229,7 +244,37 @@ class Pipeline:
         stats = segment_stats(sections, dsp, beat, audio.duration) if sections else []
         rhythm = verify_rhythm(beat, dsp, audio.duration) if beat else {"status": "unavailable"}
         cuts = cut_candidates.build(dsp, beat, stats, dsp.get("mel_spectrogram_db"))
-        if "Music Flamingo" in self.engines:
+        # 1.0.6: Music Understanding selector — ACE-Step (fast), Music Flamingo (detailed), or Auto
+        run_acestep = False
+        run_mf = False
+        if self.understanding_mode == "acestep":
+            run_acestep = True
+        elif self.understanding_mode == "music_flamingo":
+            run_mf = True
+        elif self.understanding_mode == "auto":
+            from src.analyzers.acestep_understanding import is_available as ace_avail
+            if not self.detailed and ace_avail():
+                run_acestep = True
+            else:
+                run_mf = True
+        else:
+            run_acestep = "ACE-Step" in self.engines
+            run_mf = "Music Flamingo" in self.engines
+
+        if run_acestep:
+            try:
+                acestep = self.stage_acestep_understanding(audio)
+            except InterruptedError:
+                raise
+            except Exception as e:
+                acestep = {"status": "failed", "answers": {}, "error": str(e)}
+                self.warnings.append(f"ACE-Step Music Understanding failed: {str(e).splitlines()[0]}")
+                self.bench.setdefault("errors", []).append(str(e)[-4000:])
+                if self.understanding_mode == "auto" and "Music Flamingo" in self.engines:
+                    run_mf = True
+            self.check_cancel()
+
+        if run_mf:
             try:
                 track, seg_results = self.stage_music_flamingo(audio, stats)
             except InterruptedError:
@@ -247,16 +292,17 @@ class Pipeline:
                  "beat_seconds": round(60 / bpm, 3) if bpm else None,
                  "bar_seconds": round(60 / bpm * (meter or 4), 3) if bpm else None,
                  "double_time_passages": [(r["start"], r["end"]) for r in rhythm.get("double_time_runs", []) if r["intervals"] > 2]}
+        understanding_src = track if (track and track.get("answers")) else (acestep if (acestep and acestep.get("answers")) else None)
         if "Qwen" in self.engines:
-            if track and track.get("answers"):
+            if understanding_src and understanding_src.get("answers"):
                 try:
-                    translations, creative = self.stage_qwen(audio, facts, track, stats, seg_results)
+                    translations, creative = self.stage_qwen(audio, facts, understanding_src, stats, seg_results)
                 except InterruptedError:
                     raise
                 except Exception as e:
                     self.warnings.append(f"Qwen unavailable: {str(e).splitlines()[0]}")
             else:
-                self.warnings.append("Qwen pominięty: brak wyników Music Flamingo do opracowania.")
+                self.warnings.append("Qwen pominięty: brak wyników analizy muzycznej (Music Flamingo / ACE-Step) do opracowania.")
         self.bench["total_seconds"] = time.perf_counter() - self.t0
         try:
             import psutil
@@ -266,7 +312,7 @@ class Pipeline:
         self.bench["timeline"] = self.timeline
         result = build(audio, dsp, beat, song, track, self.bench, self.warnings, stats=stats, segment_mf=seg_results,
                        rhythm=rhythm, cuts=cuts, translations=translations, creative=creative, facts=facts,
-                       sections_override=self.sections_override, engines=self.engines)
+                       sections_override=self.sections_override, engines=self.engines, acestep=acestep)
         step = max(1, (len(audio.samples) + 4999) // 5000)
         starts = np.arange(0, len(audio.samples), step)
         result["_waveform"] = {"seconds": (starts / audio.sr).tolist(),

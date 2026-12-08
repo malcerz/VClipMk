@@ -41,10 +41,11 @@ def unreliable_from_analysis(analysis):
     return out
 
 
-def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directions=None):
+def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directions=None, project_dir=None):
     """Build the director context. ``analysis`` / ``alignment`` are dicts (already loaded)."""
     from src.lyrics.pipeline import analysis_id
     from src.lyrics.text import parse
+    from src.lyrics import vocal_timeline as VT
     warnings, needs_update = [], []
     sha = paths.sha256_file(audio_path)
     a_sha = (analysis.get("audio") or {}).get("sha256")
@@ -139,10 +140,17 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
                         if (s["type"] or "").lower() in INSTRUMENTAL_TYPES]
     has_text = bool(text and text.strip())
     tiers = {t: sum(1 for ln in lines if ln["tier"] == t) for t in ("anchor", "approximate", "meaning_only")}
+    pdir = Path(project_dir) if project_dir else paths.project_dir(audio_path, sha256=sha)
+    try:
+        vtl = VT.load_or_build(pdir, analysis=analysis, alignment=alignment) if pdir.exists() else VT.build_vocal_timeline(
+            pdir, analysis=analysis, alignment=alignment, save=False)
+    except Exception:
+        vtl = VT.build_vocal_timeline(pdir, analysis=analysis, alignment=alignment, save=False)
     ctx = {
         "audio": {"path": str(audio_path), "name": Path(audio_path).name, "sha256": sha, "duration_seconds": duration},
         "duration": duration,
         "p1": p1, "p2": p2,
+        "vocal_timeline": vtl,
         "lyrics": {"has_text": has_text, "text_sha256": _sha_text(text) if has_text else None, "lines": len(lines),
                    "tiers": tiers, "language": (alignment or {}).get("language", {}).get("value") if alignment else None},
         "original_text": text if has_text else "",

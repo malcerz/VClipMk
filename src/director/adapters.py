@@ -20,9 +20,10 @@ def neutral(clip, prompt, budget, project_id, bible, scene):
     refs = [f"ref_{cid}.png" for cid in prompt.get("character_ids") or []]
     if prompt.get("location_id"):
         refs.append(f"ref_{prompt['location_id']}.png")
-    # 1.0.3: kind of material, performance framing and the song position of an Audio-to-Video clip (only when present:
-    # exports without the band stay byte-identical)
-    band = {k: clip[k] for k in ("shot_kind", "framing", "member_ids", "anchor_s", "audio_sync") if clip.get(k) is not None}
+    # 1.0.3 + 1.0.6: kind of material, performance framing, vocal_mode, audio_binding and ClipBank refs
+    band = {k: clip[k] for k in ("shot_kind", "performance_venue", "framing", "member_ids", "anchor_s", "audio_sync",
+                                 "vocal_mode", "vocalist_mouth_visible", "audio_binding", "sync_confidence",
+                                 "bank_clip_id", "bank_band_id") if clip.get(k) is not None}
     return {**band, 
         "clip_id": clip["id"], "scene_id": clip["scene_id"],
         "duration_seconds": clip["duration_seconds"], "fps": fps, "num_frames": clip["duration_frames"],

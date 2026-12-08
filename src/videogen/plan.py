@@ -216,9 +216,19 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             "camera_movement": n.get("camera_movement") or "",
             "description_pl": n.get("description_pl") or "",
             "priority": int((vclip or {}).get("priority", 0)),
-            # 1.0.3: band performance shots — kind and (optional, experimental) audio-to-video excerpt of the song
+            # 1.0.3 + 1.0.6: band performance shots — vocal_mode, audio_binding & LTX Audio-to-Video excerpt
             "shot_kind": n.get("shot_kind") or "narrative",
-            "audio_sync": n.get("audio_sync") if str(act["generator"]).startswith("ltx25") else None,
+            "performance_venue": n.get("performance_venue"),
+            "vocal_mode": n.get("vocal_mode"),
+            "vocalist_mouth_visible": n.get("vocalist_mouth_visible"),
+            "audio_binding": n.get("audio_binding"),
+            "sync_confidence": n.get("sync_confidence"),
+            "bank_clip_id": n.get("bank_clip_id"),
+            "bank_band_id": n.get("bank_band_id"),
+            "audio_sync": (
+                (n.get("audio_sync") or (n.get("audio_binding") if n.get("vocal_mode") in ("singing", "spoken", "whispered") else None))
+                if str(act["generator"]).startswith("ltx25") else None
+            ),
         })
 
     return jobs

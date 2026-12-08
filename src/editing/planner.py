@@ -350,11 +350,24 @@ def build_editing_plan(
         # Determine requested shot duration limits for this mode & intensity
         new_shots: list[dict] = []
         kinds = _band_kinds(bundle)  # 1.0.3: story / concert / studio pools (None = no band shots)
+        from src.lyrics import vocal_timeline as VT
+        vtl = getattr(bundle, "vocal_timeline", None)
+        clips_meta: dict[str, dict] = {}
+        for c in (bundle.editing_plan.get("clips") or []):
+            if c.get("id"):
+                clips_meta[c["id"]] = dict(c)
+        for cid, n in (bundle.clip_neutral_by_id or {}).items():
+            clips_meta[cid] = {**clips_meta.get(cid, {}), **n}
+
+        def _is_vocal_clip(cid: str) -> bool:
+            cm = clips_meta.get(cid) or {}
+            return VT._infer_clip_vocal_mode(cm) in ("singing", "spoken", "whispered")
+
         kind_use: dict[str, int] = {}
         kind_debt: dict[str, float] = {}  # error diffusion: re-planned cuts keep the P3 screen-time share per kind
         if kinds:
             notes.append("Ujęcia zespołu: rodzaj ujęcia (fabuła / koncert / studio) zachowany z planu P3; "
-                         "ujęcia zsynchronizowane z utworem pozostają w swoim miejscu.")
+                         "ujęcia wokalne i zsynchronizowane z utworem pozostają wyłącznie w swoim miejscu audio.")
         for sc in scenes:
             sid = sc["id"]
             s0, s1 = int(sc["start_frame"]), int(sc["end_frame"])
@@ -488,12 +501,18 @@ def build_editing_plan(
                     sh["shot_kind"] = kind
                     if (b.get("shot_kind") or kinds.get(b.get("clip_id")) or "narrative") != kind:
                         b = {}  # the synced take is not shown here
-                    # an audio-synced take stays at its own song position (never moved unconditionally)
-                    if b.get("audio_locked") and b.get("clip_id") and int(b["start_frame"]) <= int(sh["start_frame"])                             and int(sh["end_frame"]) <= int(b["end_frame"]):
+                    # an audio-synced / vocal-bound take stays strictly at its own song position and only when vocal_timeline agrees
+                    if b.get("audio_locked") and b.get("clip_id") and int(b["start_frame"]) <= int(sh["start_frame"]) and int(sh["end_frame"]) <= int(b["end_frame"]):
+                        sh_t0 = float(TL.frame_to_time(int(sh["start_frame"]), fps))
+                        sh_t1 = float(TL.frame_to_time(int(sh["end_frame"]), fps))
+                        vocal_ok = True
+                        if vtl and _is_vocal_clip(b["clip_id"]):
+                            vq = VT.query_interval(vtl, sh_t0, sh_t1)
+                            vocal_ok = bool(vq.get("allow_singing_lips"))
                         off = float(TL.frame_to_time(int(sh["start_frame"]) - int(b["start_frame"]), fps))
                         src_in = float(b.get("source_in") or 0.0) + off
                         clip_f = _clip_max_output_frames(bundle, b["clip_id"], fps)
-                        if round(src_in * float(fps)) + dur_f <= clip_f:
+                        if vocal_ok and round(src_in * float(fps)) + dur_f <= clip_f:
                             sh.update(clip_id=b["clip_id"], audio_locked=True, source_in=round(src_in, 4),
                                       reuses_material=False)
                             probe = bundle.clip_probes.get(b["clip_id"]) or {}
@@ -506,10 +525,13 @@ def build_editing_plan(
                             prev_cid = b["clip_id"]
                             continue
                     if kind == "narrative":
-                        spool = [c for c in pool if kinds.get(c, "narrative") == "narrative"] or                             [c for c, k in kinds.items() if k == "narrative"] or pool
+                        spool = [c for c in pool if kinds.get(c, "narrative") == "narrative"] or [c for c, k in kinds.items() if k == "narrative"] or pool
                     else:
                         same = [c for c, k in kinds.items() if k == kind]
-                        spool = same or [c for c, k in kinds.items() if k != "narrative"] or pool
+                        # 1.0.6: NEVER reuse vocal-bound (singing/spoken/whispered) clips at arbitrary positions
+                        same_nv = [c for c in same if not _is_vocal_clip(c)]
+                        any_nv = [c for c, k in kinds.items() if k != "narrative" and not _is_vocal_clip(c)]
+                        spool = same_nv or any_nv or [c for c, k in kinds.items() if k == "narrative"] or pool
                 eligible = [cid for cid in spool if _clip_max_output_frames(bundle, cid, fps) >= dur_f]
                 if not eligible:
                     eligible = sorted(spool, key=lambda c: _clip_max_output_frames(bundle, c, fps), reverse=True)
@@ -583,6 +605,18 @@ def build_editing_plan(
         audio_duration_s=None if is_excerpt else audio_dur,
         clip_probes=None,
     )
+    # 1.0.6: frame-level vocal synchronization compliance check
+    from src.lyrics import vocal_timeline as VT
+    all_clips_meta: dict[str, dict] = {}
+    for c in (bundle.editing_plan.get("clips") or []):
+        if c.get("id"):
+            all_clips_meta[c["id"]] = dict(c)
+    for cid, n in (bundle.clip_neutral_by_id or {}).items():
+        all_clips_meta[cid] = {**all_clips_meta.get(cid, {}), **n}
+    vtl = getattr(bundle, "vocal_timeline", None)
+    vocal_issues = VT.check_frame_compliance(vtl, shots, all_clips_meta, fps=float(fps)) if vtl else []
+    for vi in vocal_issues:
+        conflicts.append(vi)
 
     return {
         "format": "vclipmk.editing.final_plan",
@@ -590,6 +624,7 @@ def build_editing_plan(
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "project_id": bundle.project_dir.name,
         "director_version": bundle.director_version,
+        "vocal_compliance": {"checked": bool(vtl), "issues_count": len(vocal_issues), "issues": vocal_issues},
         "audio": {
             "path": str(bundle.audio_path) if bundle.audio_path else None,
             "duration_seconds": round(audio_dur, 6),
