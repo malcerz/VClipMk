@@ -33,6 +33,7 @@ from src.imagegen import assets as A  # noqa: E402
 from src.imagegen import models as M  # noqa: E402
 from src.imagegen import plan as P  # noqa: E402
 from src.imagegen import workflows as W  # noqa: E402
+from src.production import formats as FMT  # noqa: E402
 from src.imagegen.client import ComfyClient, ComfyError, Interrupted  # noqa: E402
 from src.imagegen.server import ComfyServer, comfy_version  # noqa: E402
 
@@ -285,15 +286,24 @@ class Runner:
         with self.store.transaction():
             for k, j in self.q["jobs"].items():
                 im = self.store.chosen_image(k)
-                if not im or not im.get("job_prompt_sha") or im.get("job_prompt_sha") == prompt_sha(j["prompt"]):
+                if not im:
+                    continue
+                # 1.0.1: a clip keyframe in the other orientation (16:9 <-> 9:16 change of the project format) is
+                # unusable even when accepted: it becomes stale (kept as a version, only a locked one stays as is)
+                wrong_fmt = (j.get("kind") == "clip" and FMT.aspect_of(j.get("width"), j.get("height"))
+                             and FMT.aspect_of(im.get("width"), im.get("height"))
+                             and FMT.aspect_of(j["width"], j["height"]) != FMT.aspect_of(im["width"], im["height"]))
+                if not wrong_fmt and (not im.get("job_prompt_sha") or im.get("job_prompt_sha") == prompt_sha(j["prompt"])):
                     continue
                 s = self.store.slot(k)
                 info = {"at": now(), "director_version": self.exp["version"], "image": im["id"]}
-                if s.get("locked") or s.get("accepted"):
+                if s.get("locked") or (s.get("accepted") and not wrong_fmt):
                     s["scenario_changed"] = info
                 elif s.get("status") != "stale":
                     s["status"] = "stale"
-                    s["stale_reason_pl"] = f"zmieniony prompt w scenariuszu {self.exp['version']}"
+                    s["accepted"] = False
+                    s["stale_reason_pl"] = (f"zmieniony format obrazu ({FMT.aspect_of(j['width'], j['height'])})" if wrong_fmt
+                                            else f"zmieniony prompt w scenariuszu {self.exp['version']}")
                     changed.append(k)
         if changed:
             emit("log", message_pl=f"Scenariusz zmieniony — nieaktualne obrazy: {len(changed)}", slots=changed)

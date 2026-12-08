@@ -26,6 +26,7 @@ from src.editing import renderer as RND
 from src.editing import timeline as TL
 from src.editing.validation import load_project_bundle
 from src.postprocess import retime as RT
+from src.production import formats as FMT
 
 COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
 WORKER_FORMAT = 2
@@ -139,7 +140,7 @@ def process_segments(project_dir, plan, settings, on_progress=None, cancel_check
     """Run (or reuse from cache) the per-shot GPU jobs. Returns derived plan + derived bundle + stats."""
     pdir = Path(project_dir)
     bundle = bundle or load_project_bundle(pdir)
-    W, H = int(settings["width"]), int(settings["height"])
+    W, H = FMT.orient_to_project(settings["width"], settings["height"], pdir)  # 1.0.1: project format
     fps = settings.get("fps") or (plan.get("video") or {}).get("fps_rational") or "24/1"
     d = RT.derive(plan, bundle, W, H, fps, settings.get("fit_mode"))
     up_kind = (settings.get("upscaler") or {}).get("kind", "lanczos")
@@ -284,7 +285,8 @@ def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_c
     t0 = time.perf_counter()
     pdir = Path(project_dir)
     bundle = load_project_bundle(pdir)
-    W, H = int(settings["width"]), int(settings["height"])
+    W, H = FMT.orient_to_project(settings["width"], settings["height"], pdir)  # 1.0.1: project format (16:9 / 9:16)
+    settings = {**settings, "width": W, "height": H}
     res = {"settings": copy.deepcopy(settings)}
     if needs_worker(settings, plan):
         def _pp(ev):

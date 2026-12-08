@@ -134,6 +134,8 @@ class Director:
             tp = self.pdir / "lyrics" / "lyrics.txt"
             text = tp.read_text(encoding="utf-8") if tp.exists() else None
         self.ctx = load_inputs(self.audio, analysis, alignment, text, {"directions": self.settings.get("directions")})
+        from src.production import formats as FMT  # 1.0.1 project format (16:9 / 9:16) -> composition instruction
+        self.ctx["framing_pl"] = FMT.framing_pl(self.settings["budget"].get("aspect"))
         return self.ctx
 
     def time_range(self):
@@ -151,7 +153,8 @@ class Director:
         if stage == "bible":
             return fingerprint([fp("concepts"), s.get("chosen_concept"), b["max_characters"], b["max_locations"], b.get("aspect"), b.get("width"), b.get("height")])
         if stage == "story":
-            return fingerprint([fp("bible"), self.ctx["inputs_fingerprint"], fp("interpretation")])
+            a = b.get("aspect")
+            return fingerprint([fp("bible"), self.ctx["inputs_fingerprint"], fp("interpretation")] + ([a] if a not in (None, "16:9") else []))
         if stage == "montage":
             keys = ("fps", "clip_seconds", "max_clips", "max_reuse_ratio", "target_shot_seconds", "min_shot_seconds",
                     "max_shot_seconds", "excerpt_seconds", "excerpt_start")
@@ -161,7 +164,8 @@ class Director:
                          if b.get(k) not in (None, neutral)})
             return fingerprint([fp("story"), self.ctx["inputs_fingerprint"], deps])
         if stage == "shot_plan":
-            return fingerprint([fp("montage"), fp("bible")])
+            a = b.get("aspect")
+            return fingerprint([fp("montage"), fp("bible")] + ([a] if a not in (None, "16:9") else []))
         if stage == "prompts":
             return fingerprint([fp("shot_plan"), fp("bible"), b.get("aspect"), b.get("width"), b.get("height")])
         if stage == "consistency":

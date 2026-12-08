@@ -192,6 +192,8 @@ class VideoRunner:
                 end_frame_sha=j.get("end_frame_sha256"),
                 prompt_sha=VP.prompt_sha(j.get("prompt")),
                 source_keyframe_accepted=j["start_frame_accepted"],
+                aspect=("9:16" if int(j["actual"]["height"]) > int(j["actual"]["width"]) else "16:9")
+                if (j.get("actual") or {}).get("width") else None,
             )
         q["format"] = "vclipmk.videos.queue"
         q["director_version"] = self.exp["version"]

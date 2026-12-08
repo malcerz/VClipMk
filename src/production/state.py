@@ -73,7 +73,10 @@ DEFAULT = {
     "format": "vclipmk.production", "format_version": 1,
     "audio": None, "inputs": {"lyrics_source": None, "lyrics_text": None, "acestep_json": None, "style": "", "hints": "",
                               "video_type": "auto", "quality_profile": "standard", "budget_profile": "economy",
-                              "work_mode": "semi"},
+                              "work_mode": "semi",
+                              # 1.0.1: picture format + separate AI generation / final export resolutions
+                              # (None = the quality profile decides)
+                              "aspect": "16:9", "gen_resolution": None, "export_resolution": None},
     "gates": {s: None for s in STAGES},
     "current_stage": "scenario",
     "queue": [],
@@ -182,12 +185,43 @@ class ProductionState:
         i = STAGES.index(stage)
         return STAGES[i - 1] if i > 0 else None
 
+    # ------------------------------------------------------------------ 1.0.1 project format
+    def aspect(self):
+        from src.production import formats as FMT
+        return FMT.project_aspect(self.pdir) or FMT.norm_aspect(self.data["inputs"].get("aspect"))
+
+    def scenario_aspect(self):
+        """Format the exported Director version was made for (None = no export)."""
+        d = self.director_dir()
+        gq = _read(d / "generation_queue.json") if d else None
+        if not gq:
+            return None
+        return (((gq.get("config") or {}).get("budget")) or {}).get("aspect") or "16:9"
+
+    def format_mismatch(self, stage) -> bool:
+        """Output of the stage made for the other picture format (16:9 <-> 9:16). Never deletes anything: the stage
+        only shows 'wymaga aktualizacji' and the items in the wrong orientation are regenerated as new versions."""
+        from src.production import formats as FMT
+        cur = self.aspect()
+        if cur not in FMT.ASPECTS:
+            return False
+        if stage == "scenario":
+            a = self.scenario_aspect()
+            return bool(a) and a != cur
+        if stage == "storyboard":
+            return any(i.get("format_mismatch") for i in self.storyboard_items())
+        if stage == "shots":
+            return any(i.get("format_mismatch") for i in self.shot_items())
+        return False
+
     # ------------------------------------------------------------------ per-item details
     def storyboard_items(self):
         """Clip start frames in montage order with status (generated / accepted / rejected / missing / stale)."""
+        from src.production import formats as FMT
         ia = self.images() or {}
         slots, imgs = ia.get("slots") or {}, ia.get("images") or {}
         order = self.clip_order()
+        cur_fmt = self.aspect()
         out = []
         for cid in order:
             s = slots.get(f"clip:{cid}:start")
@@ -195,9 +229,12 @@ class ProductionState:
                 out.append({"clip_id": cid, "slot": f"clip:{cid}:start", "status": "missing"})
                 continue
             im = imgs.get(s.get("chosen")) or {}
-            st = "accepted" if s.get("accepted") else ("rejected" if s.get("status") == "rejected" else
-                                                        "missing" if not im else "stale" if s.get("stale_reason_pl") else "review")
+            wrong = bool(im) and cur_fmt in FMT.ASPECTS and FMT.aspect_of(im.get("width"), im.get("height")) not in (None, cur_fmt)
+            st = "stale" if wrong and not s.get("locked") else (
+                "accepted" if s.get("accepted") else ("rejected" if s.get("status") == "rejected" else
+                                                       "missing" if not im else "stale" if s.get("stale_reason_pl") else "review"))
             out.append({"clip_id": cid, "slot": s["key"], "status": st, "path": im.get("path"), "sha256": im.get("sha256"),
+                        "format_mismatch": wrong, "width": im.get("width"), "height": im.get("height"),
                         "prompt": im.get("prompt"), "versions": s.get("versions") or [], "chosen": s.get("chosen"),
                         "locked": bool(s.get("locked")), "stale_reason_pl": s.get("stale_reason_pl")})
         return out
@@ -239,6 +276,8 @@ class ProductionState:
             if s.get("kind") == "clip" and s.get("view") == "start":
                 im = (ia.get("images") or {}).get(s.get("chosen"), {})
                 kf[s.get("target")] = {im.get("sha256"), (im.get("video_ready") or {}).get("sha256")} - {None}
+        from src.production import formats as FMT
+        cur_fmt = self.aspect()
         out = []
         for cid in self.clip_order():
             c = clips.get(cid)
@@ -246,14 +285,16 @@ class ProductionState:
             if not c or not v:
                 out.append({"clip_id": cid, "status": "missing"})
                 continue
-            stale = bool(c.get("stale_reason_pl") or v.get("stale")) or (
+            wrong = cur_fmt in FMT.ASPECTS and FMT.aspect_of(v.get("width"), v.get("height")) not in (None, cur_fmt)
+            stale = bool(c.get("stale_reason_pl") or v.get("stale")) or wrong or (
                 v.get("start_frame_sha256") and kf.get(cid) and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural"))
-            st = ("accepted" if c.get("accepted") else "rejected" if c.get("status") == "rejected" else
-                  "stale" if stale else "review")
+            st = ("stale" if wrong and not c.get("locked") else "accepted" if c.get("accepted") else
+                  "rejected" if c.get("status") == "rejected" else "stale" if stale else "review")
             out.append({"clip_id": cid, "status": st, "path": v.get("path"), "versions": c.get("versions") or [],
                         "chosen": c.get("chosen"), "prompt": v.get("prompt"), "model": v.get("model"),
                         "procedural": bool(v.get("procedural")), "seconds": (v.get("benchmark") or {}).get("total_seconds"),
-                        "locked": bool(c.get("locked")), "stale": bool(stale)})
+                        "locked": bool(c.get("locked")), "stale": bool(stale), "format_mismatch": wrong,
+                        "width": v.get("width"), "height": v.get("height")})
         return out
 
     # ------------------------------------------------------------------ status
@@ -284,6 +325,8 @@ class ProductionState:
             return "paused" if run.get("paused") else "generating"
         if (self.data.get("errors") or {}).get(stage):
             return "error"
+        if stage != "edit" and self.any_output(stage) and self.format_mismatch(stage):
+            return "needs_update"  # 1.0.1: made for the other picture format (16:9 <-> 9:16)
         gate = self.data["gates"].get(stage) or self.implicit_gate(stage)
         up = self.upstream(stage)
         up_fp = self.fingerprint(up) if up else None

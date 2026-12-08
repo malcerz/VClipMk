@@ -442,7 +442,13 @@ class DirectorTab(QWidget):
         if d is None:
             return
         if self._settings_for == self._audio:
-            self._save_settings()  # keep unsaved form edits
+            if self._settings_changed_elsewhere(d):
+                # 1.0.1: the simple interface (another Director instance) changed the settings, e.g. the format
+                # 16:9 / 9:16 — show them instead of writing this tab's older form over them
+                d.state = d._load_state()
+                self._load_settings()
+            else:
+                self._save_settings()  # keep unsaved form edits
         try:
             st = d.status()
         except FileNotFoundError as e:
@@ -1166,6 +1172,16 @@ class DirectorTab(QWidget):
         self.casp.setText(f"{ca[0]}:{ca[1]}" if ca else "")
         self.intensity.setCurrentIndex(max(0, self.intensity.findData(b.get("edit_intensity") or "auto")))
         self.fill_budget.setChecked(bool(b.get("fill_clip_budget")))
+
+    def _settings_changed_elsewhere(self, d):
+        import json
+        try:
+            disk = json.loads((d.work / "state.json").read_text(encoding="utf-8")).get("settings") or {}
+        except (OSError, ValueError):
+            return False
+        mem = d.settings
+        return any(disk.get(k) != mem.get(k) for k in ("video_type", "aesthetic", "directions", "concept_mode")) or             any((disk.get("budget") or {}).get(k) != (mem.get("budget") or {}).get(k)
+                for k in ("aspect", "width", "height", "profile", "max_clips", "excerpt_seconds", "excerpt_start"))
 
     def _load_settings(self):
         s = self.director.settings

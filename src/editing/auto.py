@@ -88,6 +88,8 @@ def prepare_plan(
         bundle, mode=mode, intensity=intensity, target_fps=t_fps,
         existing_shots=base_shots,
     )
+    from src.production import formats as FMT
+    width, height = FMT.orient_to_project(width, height, pdir)  # 1.0.1: project format (16:9 / 9:16)
     plan["video"]["width"] = int(width)
     plan["video"]["height"] = int(height)
     plan["video"]["fit_mode"] = fit_mode

@@ -21,6 +21,7 @@ from pathlib import Path
 from src.director import clipcheck as CC
 from src.imagegen import models as M
 from src.imagegen import workflows as W
+from src.production import formats as FMT
 
 VIEWS = {
     "char": {
@@ -211,6 +212,8 @@ def build_plan(exp, budget, options=None):
         else:
             gen, use = o["edit"], refs
         prompt = keyframe_prompt(p, use, bible, exp)
+        if kh > kw:  # 1.0.1 social format: the keyframe is composed vertically (never cropped from a landscape image)
+            prompt = prompt.rstrip() + " " + FMT.framing_en("9:16")
         jobs.append({**base, "slot": f"clip:{cid}:start", "view": "start", "label_pl": "klatka początkowa", "generator": gen,
                      "prompt": prompt, "refs": use, "depends_on": use, "stage": 2, "notes_pl": notes,
                      "presence": pres, "character_ids": p["character_ids"], "location_id": p["location_id"], "prop_ids": p["prop_ids"],

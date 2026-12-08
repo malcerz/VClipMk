@@ -206,6 +206,12 @@ def _concept_text(c):
             f"\nMiejsca: {', '.join(c.get('key_locations_pl') or [])}")
 
 
+def _framing(ctx):
+    """1.0.1: composition instruction of the project format (empty for 16:9: 1.0.0 prompts and LLM cache unchanged)."""
+    f = ctx.get("framing_pl") if isinstance(ctx, dict) else None
+    return f"\n\n{f}" if f else ""
+
+
 def _aspect(b):
     if b.get("aspect") == "custom" and b.get("custom_aspect"):
         a = f"{b['custom_aspect'][0]}:{b['custom_aspect'][1]}"
@@ -232,7 +238,7 @@ def bible(llm, ctx, user, interp, concept, budget, locked=None, nonce=None):
                 "co najmniej 3 niezmienne cechy (invariant_traits_en — krótkie, konkretne, np. 'short platinum hair', "
                 "'red wool scarf'). Lokalizacje LOC_01..: architektura, epoka, pora dnia, pogoda, światło, kluczowe elementy, "
                 "angielski prompt. Rekwizyty PROP_01... Paleta 4–6 kolorów #RRGGBB, styl zdjęć, obiektyw i faktura, symbole, "
-                "reguły ciągłości po angielsku. Dopasuj wszystko do koncepcji, nie do gatunku muzyki." + lk)
+                "reguły ciągłości po angielsku. Dopasuj wszystko do koncepcji, nie do gatunku muzyki." + _framing(ctx) + lk)
 
     data, errors, n = _retry_whole(llm, "3_bible", build, S.BIBLE, lambda d: V.bible(_merge_locked(d, locked), budget, lk_ids)[0],
                                    4500, nonce, temperature=0.5)
@@ -307,7 +313,7 @@ def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce
     def build():
         l = ("\nZABLOKOWANE sceny (zwróć bez zmian, z tymi samymi ID):\n" + json.dumps(locked_scenes, ensure_ascii=False)[:4000]) if lk else ""
         return (f"ETAP 4 — HISTORIA I SCENY.\n{_song(ctx)}\n\nKoncepcja:\n{_concept_text(concept)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(bible_data)}\n\n{_directions(user)}\n\n"
+                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(bible_data)}\n\n{_directions(user)}{_framing(ctx)}\n\n"
                 "Podziel teledysk na sceny SC01, SC02, … idące w kolejności segmentów. Każdy segment muzyczny należy do sceny; "
                 "scena może obejmować kilka segmentów i wiele wersów — nie rób cięcia na każdy wers. Scena może zacząć się w środku "
                 "segmentu tylko na wersie poziomu anchor (start_line_id), inaczej start_line_id = null. line_ids = wersy śpiewane "
@@ -421,7 +427,7 @@ def regenerate_scene(llm, ctx, user, concept, bible_data, scenes, scene_id, erro
     prompt = (f"ETAP 4 — JEDNA SCENA {scene_id}.\n{_song(ctx)}\n\nKoncepcja:\n{_concept_text(concept)}\n\nVisual Bible:\n"
               f"{_bible_brief(bible_data)}\n\nSąsiednie sceny (bez zmian):\n{json.dumps(neigh, ensure_ascii=False)[:3000]}\n\n"
               f"Obecna wersja:\n{json.dumps(cur, ensure_ascii=False)}\n\nScena musi obejmować dokładnie segmenty {cur.get('segment_ids')} "
-              f"(ID {scene_id}).\n" + (f"Polecenie użytkownika: {instruction}\n" if instruction else "")
+              f"(ID {scene_id}).{_framing(ctx)}\n" + (f"Polecenie użytkownika: {instruction}\n" if instruction else "")
               + ("Błędy do usunięcia:\n- " + "\n- ".join(errors) if errors else "") + _variant(nonce))
     s = llm.json("4_story", _msg(prompt), S.SCENE_ONE, temperature=0.5, num_predict=1500, label=scene_id,
                  use_cache=nonce is None and not instruction)["scene"]
@@ -466,7 +472,7 @@ def shot_plan(llm, ctx, concept, bible_data, scene, shots, clips, nonce=None):
                 f"Klipy do wygenerowania (czasy policzył program montażowy — nie zmieniaj ich):\n" + "\n".join(rows)
                 + "\n\nDla każdego klipu opisz jeden ciągły moment akcji (moment_pl), plan (shot_type) i ruch kamery. Klipy "
                   "kolejno się przeplatają, więc niech różnią się planem lub kątem. Opisz charakter montażu sceny, wejście i akcent. "
-                  f"Zwróć dokładnie klipy: {', '.join(ids)}.")
+                  f"Zwróć dokładnie klipy: {', '.join(ids)}." + _framing(ctx))
 
     def check(d):
         got = [c.get("clip_id") for c in d.get("clips") or []]
@@ -565,7 +571,7 @@ def _prompt_request(ctx, concept, bible_data, scene, plan, chunk, brief, extra="
             f"({concept.get('aesthetic_pl')}).\nScena: {scene.get('title_pl')} — {scene.get('action_pl')} Emocja: {scene.get('emotion_pl')}. "
             f"Lokalizacja: {scene.get('location_id')}.\nCharakter montażu: {plan['data'].get('editing_character_pl')}\n\n"
             f"Visual Bible (dosłowne cechy):\n{_bible_detail(bible_data, chars, scene.get('location_id'), props)}\n\n"
-            f"Klipy (plan ujęć):\n" + "\n".join(rows) + f"\n\n{PROMPT_RULES}\nZwróć klipy: {', '.join(c['id'] for c in chunk)}." + extra)
+            f"Klipy (plan ujęć):\n" + "\n".join(rows) + f"\n\n{PROMPT_RULES}{_framing(ctx)}\nZwróć klipy: {', '.join(c['id'] for c in chunk)}." + extra)
 
 
 def regenerate_clip(llm, ctx, concept, bible_data, scene, plan, clip, brief, prev=None, errors=(), nonce=None, instruction=None,

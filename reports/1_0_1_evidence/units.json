@@ -1,0 +1,441 @@
+{
+ "checks": [
+  {
+   "name": "export resolutions 16:9 and 9:16 (480p … 4K)",
+   "pass": true,
+   "got": {
+    "16:9": {
+     "480p": [
+      854,
+      480
+     ],
+     "720p": [
+      1280,
+      720
+     ],
+     "1080p": [
+      1920,
+      1080
+     ],
+     "1440p": [
+      2560,
+      1440
+     ],
+     "2160p": [
+      3840,
+      2160
+     ]
+    },
+    "9:16": {
+     "480p": [
+      480,
+      854
+     ],
+     "720p": [
+      720,
+      1280
+     ],
+     "1080p": [
+      1080,
+      1920
+     ],
+     "1440p": [
+      1440,
+      2560
+     ],
+     "2160p": [
+      2160,
+      3840
+     ]
+    }
+   }
+  },
+  {
+   "name": "P7 profile -> 480x854 for 9:16",
+   "pass": true,
+   "settings": {
+    "width": 480,
+    "height": 854,
+    "fps": "24/1",
+    "upscaler": {
+     "kind": "lanczos"
+    },
+    "interpolator": {
+     "kind": "none"
+    },
+    "order": "interp_first",
+    "codec": "h264",
+    "quality": "standard",
+    "cq": null,
+    "container": "mp4",
+    "fit_mode": "crop"
+   }
+  },
+  {
+   "name": "P7 profile without aspect unchanged (1.0.0)",
+   "pass": true
+  },
+  {
+   "name": "Director budget per format",
+   "pass": true
+  },
+  {
+   "name": "AI generation sizes: model multiples, native orientation, 480p/720p tiers",
+   "pass": true,
+   "sizes": {
+    "ltx25_int8/fast/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "ltx25_int8/fast/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "ltx25_int8/fast/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "ltx25_int8/fast/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ],
+    "ltx25_int8/standard/480p/16:9": [
+     832,
+     448,
+     "two_stage"
+    ],
+    "ltx25_int8/standard/480p/9:16": [
+     448,
+     832,
+     "two_stage"
+    ],
+    "ltx25_int8/standard/720p/16:9": [
+     1280,
+     704,
+     "two_stage"
+    ],
+    "ltx25_int8/standard/720p/9:16": [
+     704,
+     1280,
+     "two_stage"
+    ],
+    "ltx25_int8_diffvae/fast/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "ltx25_int8_diffvae/fast/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "ltx25_int8_diffvae/fast/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "ltx25_int8_diffvae/fast/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ],
+    "ltx25_int8_diffvae/standard/480p/16:9": [
+     832,
+     448,
+     "two_stage"
+    ],
+    "ltx25_int8_diffvae/standard/480p/9:16": [
+     448,
+     832,
+     "two_stage"
+    ],
+    "ltx25_int8_diffvae/standard/720p/16:9": [
+     1280,
+     704,
+     "two_stage"
+    ],
+    "ltx25_int8_diffvae/standard/720p/9:16": [
+     704,
+     1280,
+     "two_stage"
+    ],
+    "wan22_ti2v_5b_fp8/fast/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/fast/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/fast/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/fast/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/standard/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/standard/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/standard/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "wan22_ti2v_5b_fp8/standard/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/fast/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/fast/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/fast/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/fast/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/standard/480p/16:9": [
+     832,
+     480,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/standard/480p/9:16": [
+     480,
+     832,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/standard/720p/16:9": [
+     1280,
+     704,
+     "single"
+    ],
+    "wan22_ti2v_5b_fast/standard/720p/9:16": [
+     704,
+     1280,
+     "single"
+    ]
+   }
+  },
+  {
+   "name": "P5 motion prompt: vertical composition only for 9:16",
+   "pass": true
+  },
+  {
+   "name": "vertical subtitles: safe margins (bottom >= 20 %, right >= 15 %) and font scaled to width",
+   "pass": true,
+   "ass": {
+    "480x854": {
+     "font": 25,
+     "margin_l": 34,
+     "margin_r": 72,
+     "margin_v": 171
+    },
+    "1080x1920": {
+     "font": 56,
+     "margin_l": 76,
+     "margin_r": 162,
+     "margin_v": 384
+    },
+    "854x480": {
+     "font": 44,
+     "margin_l": 48,
+     "margin_r": 48,
+     "margin_v": 42
+    }
+   }
+  },
+  {
+   "name": "16:9 subtitles unchanged (1.0.0 layout)",
+   "pass": true
+  },
+  {
+   "name": "auto-pairing: song.mp3 -> song.json",
+   "pass": true
+  },
+  {
+   "name": "audio only: no JSON (a non-ACE JSON with the same name is ignored)",
+   "pass": true
+  },
+  {
+   "name": "drag & drop MP3 + JSON together",
+   "pass": true
+  },
+  {
+   "name": "drag & drop MP3 + JSON of another name (the only JSON)",
+   "pass": true
+  },
+  {
+   "name": "imported fields: lyrics, caption, bpm, keyscale, timesignature, vocal_language, duration, sections",
+   "pass": true,
+   "sections": [
+    "Intro",
+    "Verse 1",
+    "Verse 2",
+    "Verse 3",
+    "Chorus",
+    "whispered",
+    "Break"
+   ]
+  },
+  {
+   "name": "audio_codes and technical generation parameters ignored",
+   "pass": true,
+   "ignored": 44
+  },
+  {
+   "name": "measured audio wins over the JSON duration",
+   "pass": true,
+   "message": "JSON ACE-Step deklaruje 84.0 s, a rzeczywiste audio trwa 5.0 s — używany jest pomiar pliku audio."
+  },
+  {
+   "name": "ACE-Step vs measurement (half-time BPM accepted, duration from audio)",
+   "pass": true,
+   "comparison": {
+    "bpm": {
+     "declared": 210.0,
+     "measured": 105.0,
+     "agrees": true
+    },
+    "keyscale": {
+     "declared": "c minor",
+     "measured": "C minor",
+     "agrees": true
+    },
+    "timesignature": {
+     "declared": 4,
+     "measured": 4
+    },
+    "duration": {
+     "declared": 84.0,
+     "measured": 5.0,
+     "agrees": false
+    }
+   }
+  },
+  {
+   "name": "Director prompts: vertical composition for 9:16, 16:9 prompt text unchanged",
+   "pass": true
+  },
+  {
+   "name": "export resolution only: no regeneration, 480p without AI upscaling",
+   "pass": true,
+   "settings": {
+    "width": 854,
+    "height": 480,
+    "fps": "24/1",
+    "upscaler": {
+     "kind": "lanczos"
+    },
+    "interpolator": {
+     "kind": "none"
+    },
+    "order": "interp_first",
+    "codec": "h264",
+    "quality": "standard",
+    "cq": null,
+    "container": "mp4",
+    "fit_mode": "crop",
+    "resolution_key": "480p",
+    "aspect": "16:9"
+   },
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   }
+  },
+  {
+   "name": "format 16:9 -> 9:16: scenario, storyboard and shots 'wymaga aktualizacji'",
+   "pass": true,
+   "before": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   },
+   "after": {
+    "scenario": "needs_update",
+    "storyboard": "needs_update",
+    "shots": "needs_update",
+    "edit": "review"
+   }
+  },
+  {
+   "name": "format switch deletes nothing (versions kept)",
+   "pass": true,
+   "missing": []
+  },
+  {
+   "name": "format switch does not repeat the music analysis",
+   "pass": true
+  },
+  {
+   "name": "Director: bible → prompts need update, interpretation and concepts kept",
+   "pass": true,
+   "stale": [
+    "bible",
+    "story",
+    "montage",
+    "shot_plan",
+    "prompts",
+    "consistency"
+   ],
+   "kept": [
+    "interpretation",
+    "concepts"
+   ]
+  },
+  {
+   "name": "simple and advanced interface read the same format",
+   "pass": true
+  },
+  {
+   "name": "P7 settings follow the project format (480x854)",
+   "pass": true
+  },
+  {
+   "name": "horizontal clips cannot be accepted in a 9:16 project",
+   "pass": true
+  },
+  {
+   "name": "back to 16:9: the original images and clips match the format again (no regeneration needed)",
+   "pass": true,
+   "status": {
+    "scenario": "review",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   }
+  }
+ ]
+}

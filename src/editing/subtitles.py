@@ -202,6 +202,24 @@ def build_subtitle_events(
     return events
 
 
+# 1.0.1: safe area of vertical social videos (fractions of the frame). YouTube Shorts / Instagram Reels / TikTok draw
+# their caption, description and buttons over the bottom ~20 %, the action buttons along the right edge (~15 %) and
+# the account / search bar over the top ~10 %. Text stays inside the common UI-free zone of all three.
+SOCIAL_SAFE = {"bottom": 0.20, "top": 0.11, "left": 0.07, "right": 0.15}
+
+
+def social_safe_area(width: int, height: int) -> dict | None:
+    """Margins (px) and font scale for a vertical (9:16) frame; None for landscape (1.0.0 layout unchanged).
+    The default font size (44 at 720 px frame height) is designed for 16:9; in 9:16 it is scaled to the frame width
+    so a 2-line lyric fits between the margins at every export size (480x854 … 2160x3840)."""
+    w, h = int(width), int(height)
+    if h <= w:
+        return None
+    return {"margin_l": int(round(w * SOCIAL_SAFE["left"])), "margin_r": int(round(w * SOCIAL_SAFE["right"])),
+            "margin_top": int(round(h * SOCIAL_SAFE["top"])), "margin_bottom": int(round(h * SOCIAL_SAFE["bottom"])),
+            "font_scale": round(w / 720.0 * 0.85, 4)}
+
+
 def write_ass_file(
     events: list[dict],
     dest_path: str | Path,
@@ -224,6 +242,14 @@ def write_ass_file(
     back_c = _hex_to_ass_bgr("#000000", min(0.55, opacity * 0.55))
     outline_w = float(st.get("outline_width", 2.5))
     pos_info = POSITIONS.get(st.get("position") or "bottom", POSITIONS["bottom"])
+    safe = social_safe_area(width, height)
+    if safe:  # 1.0.1 vertical 9:16: Shorts / Reels / TikTok UI-free zone, font sized to the narrow frame
+        font_size = int(round(font_size * safe["font_scale"]))
+        outline_w = round(outline_w * safe["font_scale"], 1)
+    m_l, m_r = (safe["margin_l"], safe["margin_r"]) if safe else (48, 48)
+    m_v = (safe["margin_bottom"] if pos_info["ass_align"] in (1, 2, 3) else safe["margin_top"]
+           if pos_info["ass_align"] in (7, 8, 9) else 0) if safe else pos_info["margin_v"]
+    o_lr, o_v = (safe["margin_l"], safe["margin_r"]) if safe else (64, 64), (safe["margin_top"] if safe else 40)
 
     header = [
         "[Script Info]",
@@ -239,9 +265,9 @@ def write_ass_file(
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Default,{font_name},{font_size},{prim},&H000000FF,{outline_c},{back_c},"
-        f"0,0,0,0,100,100,0,0,1,{outline_w:.1f},1,{pos_info['ass_align']},48,48,{pos_info['margin_v']},1",
+        f"0,0,0,0,100,100,0,0,1,{outline_w:.1f},1,{pos_info['ass_align']},{m_l},{m_r},{m_v},1",
         f"Style: Overlay,{font_name},{int(font_size * 1.05)},{prim},&H000000FF,{outline_c},{back_c},"
-        f"0,1,0,0,100,100,0,0,1,{outline_w:.1f},1,5,64,64,40,1",
+        f"0,1,0,0,100,100,0,0,1,{outline_w:.1f},1,5,{o_lr[0]},{o_lr[1]},{o_v},1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -253,7 +279,7 @@ def write_ass_file(
         t1 = _fmt_ass_time(ev["end"])
         p_info = POSITIONS.get(ev.get("position") or "bottom", POSITIONS["bottom"])
         align = p_info["ass_align"]
-        fs = int(ev.get("font_size") or font_size)
+        fs = int(round(int(ev["font_size"]) * safe["font_scale"])) if (safe and ev.get("font_size")) else int(ev.get("font_size") or font_size)
         ev_prim = _hex_to_ass_bgr(ev.get("color") or st.get("color") or "#FFFFFF", opacity)
         tags = [f"\\an{align}", f"\\fs{fs}", f"\\1c{ev_prim[:2]}{ev_prim[4:]}"]
 
@@ -264,8 +290,11 @@ def write_ass_file(
             tags.append(f"\\fad({fad_ms},{fad_ms})")
         elif anim == "slide_up":
             tags.append(f"\\fad({fad_ms},{fad_ms})")
-            cx = int(width // 2)
-            cy = int(height - 70) if align in (1, 2, 3) else (int(height // 2) if align == 5 else 90)
+            cx = int(width // 2) if not safe else int(safe["margin_l"] + (width - safe["margin_l"] - safe["margin_r"]) // 2)
+            if safe:
+                cy = int(height - safe["margin_bottom"] - fs) if align in (1, 2, 3) else (int(height // 2) if align == 5 else int(safe["margin_top"] + fs))
+            else:
+                cy = int(height - 70) if align in (1, 2, 3) else (int(height // 2) if align == 5 else 90)
             tags.append(f"\\move({cx},{cy + 26},{cx},{cy},0,{min(350, dur_ms // 3)})")
 
         style_name = "Overlay" if ev.get("kind") == "text_overlay" else "Default"

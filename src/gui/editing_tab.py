@@ -810,9 +810,7 @@ class EditingTab(QWidget):
 
         geo_row = QHBoxLayout()
         self.cb_res = QComboBox()
-        for lbl, wh in [("1280×720 (domyślna SDR)", (1280, 720)), ("1920×1080 (Full HD)", (1920, 1080)),
-                        ("1280×704 (natywna LTX)", (1280, 704)), ("854×480 (podgląd)", (854, 480))]:
-            self.cb_res.addItem(lbl, wh)
+        self._fill_res_combo("16:9")
         self.cb_fps = QComboBox()
         for f in (24, 30, 25):
             self.cb_fps.addItem(f"{f} FPS", f)
@@ -898,11 +896,28 @@ class EditingTab(QWidget):
         self.timeline.set_data(None)
         self.header.setText("Otwórz projekt z wynikami P1–P5.")
 
+    def _fill_res_combo(self, aspect):
+        """1.0.1: resolutions in the project format (16:9 or 9:16); the renderer always exports in that format."""
+        from src.production import formats as FMT
+        if getattr(self, "_res_aspect", None) == aspect:
+            return
+        self._res_aspect = aspect
+        cur = self.cb_res.currentIndex()
+        self.cb_res.clear()
+        items = [("720p (domyślna SDR)", (1280, 720)), ("1080p (Full HD)", (1920, 1080)),
+                 ("natywna LTX", (1280, 704)), ("480p", (854, 480))]
+        for lbl, wh in items:
+            w, h = FMT.orient(*wh, aspect) if aspect in FMT.ASPECTS else wh
+            self.cb_res.addItem(f"{w}×{h} ({lbl})", (w, h))
+        self.cb_res.setCurrentIndex(max(0, cur))
+
     def refresh(self, force_reload: bool = False):
         pdir = self.project_dir()
         if not pdir or not pdir.exists():
             self.header.setText("Otwórz utwór z analizą P1–P5.")
             return
+        from src.production import formats as FMT
+        self._fill_res_combo(FMT.project_aspect(pdir) or "16:9")
         try:
             self.bundle = VAL.load_project_bundle(pdir, probe_clips=True)
         except Exception as exc:

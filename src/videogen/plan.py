@@ -13,6 +13,7 @@ from pathlib import Path
 from src.director import clipcheck as CC
 from src.imagegen import assets as IMG_A
 from src.imagegen import plan as IMG_P
+from src.production import formats as FMT
 from src.videogen import procedural as PROC
 from src.videogen import profiles as PROF
 
@@ -103,6 +104,10 @@ def compose_video_prompt(neutral, bible=None, mode="i2v"):
         base = f"{mp_clean} {kf_clean}".strip() if mp_clean else kf_clean
     if "no text" not in base.lower():
         base = base.rstrip(". ") + ". No text, no subtitles, no watermark."
+    if int(neutral.get("height") or 0) > int(neutral.get("width") or 0):  # 1.0.1: native vertical clip
+        fr = FMT.framing_en("9:16")
+        if fr not in base:
+            base = base.rstrip() + " " + fr
     return base.strip()
 
 

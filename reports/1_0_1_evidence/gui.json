@@ -1,0 +1,107 @@
+{
+ "checks": [
+  {
+   "name": "drop MP3 + JSON: project created, JSON attached, lyrics filled",
+   "pass": true,
+   "ace_info": "Zaimportowano: 210 BPM · c minor · 4/4 · pl · 84 s · sekcje: 7<br>Opis (dla analizy i Reżysera): <i>Energetic and captiv"
+  },
+  {
+   "name": "ACE-Step duration mismatch reported (measured audio wins)",
+   "pass": true
+  },
+  {
+   "name": "lyrics for P2/P3 come from the (editable) text field",
+   "pass": true
+  },
+  {
+   "name": "edited lyrics are kept (JSON does not overwrite the field)",
+   "pass": true
+  },
+  {
+   "name": "pick MP3 -> same-name JSON found automatically",
+   "pass": true
+  },
+  {
+   "name": "MP3 only: no JSON, empty lyrics, hint about manual choice",
+   "pass": true
+  },
+  {
+   "name": "manual JSON choice attached to the current music",
+   "pass": true
+  },
+  {
+   "name": "JSON can be detached (lyrics stay)",
+   "pass": true
+  },
+  {
+   "name": "finished 1.0.0 project opens as 16:9 with its resolutions",
+   "pass": true,
+   "gen": "480p",
+   "exp": "720p"
+  },
+  {
+   "name": "simple view: 9:16 marks scenario / storyboard / shots for update",
+   "pass": true,
+   "status": {
+    "scenario": "needs_update",
+    "storyboard": "needs_update",
+    "shots": "needs_update",
+    "edit": "review"
+   }
+  },
+  {
+   "name": "previews follow 9:16 proportions",
+   "pass": true
+  },
+  {
+   "name": "Montaż stage: 480p = final resolution, no AI upscaling, 480x854",
+   "pass": true,
+   "production": {
+    "width": 480,
+    "height": 854,
+    "fps": "24/1",
+    "upscaler": {
+     "kind": "lanczos"
+    },
+    "interpolator": {
+     "kind": "none"
+    },
+    "order": "interp_first",
+    "codec": "h264",
+    "quality": "standard",
+    "cq": null,
+    "container": "mp4",
+    "fit_mode": "crop",
+    "resolution_key": "480p",
+    "aspect": "9:16"
+   }
+  },
+  {
+   "name": "format and resolutions saved in the project (reopen)",
+   "pass": true
+  },
+  {
+   "name": "advanced Director tab shows the format chosen in the simple view",
+   "pass": true,
+   "asp": "9:16"
+  },
+  {
+   "name": "format changed in the advanced Director tab is shown by the simple view",
+   "pass": true
+  },
+  {
+   "name": "export settings follow the format again (854x480)",
+   "pass": true
+  },
+  {
+   "name": "advanced Montaż tab: resolutions in the project format, 480p available",
+   "pass": true,
+   "labels": [
+    "1280×720 (720p (domyślna SDR))",
+    "1920×1080 (1080p (Full HD))",
+    "1280×704 (natywna LTX)",
+    "854×480 (480p)"
+   ]
+  }
+ ]
+}

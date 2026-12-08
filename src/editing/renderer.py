@@ -442,6 +442,9 @@ def render_video(
     vcfg = plan.get("video") or {}
     dst_w = int(width or vcfg.get("width") or 1280)
     dst_h = int(height or vcfg.get("height") or 720)
+    if getattr(bundle, "project_dir", None) is not None:  # 1.0.1: always the project's format (16:9 / 9:16)
+        from src.production import formats as FMT
+        dst_w, dst_h = FMT.orient_to_project(dst_w, dst_h, bundle.project_dir)
     dst_w -= dst_w % 2
     dst_h -= dst_h % 2
     t_fps = TL.parse_rational(fps or vcfg.get("fps_rational") or 24)

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
 
 from src import paths
 from src.production import acestep as ACE
+from src.production import formats as FMT
 from src.production import projects as PRJ
 from src.production.state import STAGES, STAGES_PL, STATUS_PL, ProductionState
 
@@ -135,14 +136,14 @@ class ImageDialog(QDialog):
 class StoryboardPlayer(QDialog):
     """Start frames in montage order, synchronised to the music (audio clock drives the image)."""
 
-    def __init__(self, timeline, images, audio, parent=None):
+    def __init__(self, timeline, images, audio, parent=None, vertical=False):
         super().__init__(parent)
         self.setWindowTitle("Storyboard z muzyką")
         self.timeline, self.images = timeline, images
         lay = QVBoxLayout(self)
         self.view = QLabel()
         self.view.setAlignment(Qt.AlignCenter)
-        self.view.setMinimumSize(960, 540)
+        self.view.setMinimumSize(*((405, 720) if vertical else (960, 540)))
         lay.addWidget(self.view, 1)
         self.cap = QLabel()
         lay.addWidget(self.cap)
@@ -163,7 +164,7 @@ class StoryboardPlayer(QDialog):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(40)
-        self.resize(1100, 720)
+        self.resize(*((560, 900) if vertical else (1100, 720)))
         self.player.play()
 
     def tick(self):
@@ -202,6 +203,8 @@ class ProductionView(QWidget):
         self.task_stage = None
         self.task_id = None
         self.last_refresh = 0.0
+        self._fmt_loading = False
+        self.setAcceptDrops(True)  # 1.0.1: drop the music file and its ACE-Step JSON together
         self._build()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
@@ -302,20 +305,60 @@ class ProductionView(QWidget):
         pick.clicked.connect(self.pick_audio)
         arow.addWidget(self.audio_edit, 1)
         arow.addWidget(pick)
-        f.addRow("Muzyka", arow)
+        f.addRow("Plik muzyczny", arow)
+        jrow = QHBoxLayout()
+        self.ace_edit = QLineEdit()
+        self.ace_edit.setReadOnly(True)
+        self.ace_edit.setPlaceholderText("brak — wyszukiwany automatycznie obok pliku muzycznego (ta sama nazwa)")
+        jpick = QPushButton("Wybierz…")
+        jpick.clicked.connect(self.load_ace)
+        jclear = QPushButton("Usuń")
+        jclear.setToolTip("Odłącz JSON ACE-Step (tekst piosenki zostaje w polu).")
+        jclear.clicked.connect(self.clear_ace)
+        jrow.addWidget(self.ace_edit, 1)
+        jrow.addWidget(jpick)
+        jrow.addWidget(jclear)
+        f.addRow("JSON ACE-Step Music", jrow)
+        self.ace_info = QLabel("")
+        self.ace_info.setWordWrap(True)
+        self.ace_info.setStyleSheet("color:#9fb3c8;")
+        f.addRow("", self.ace_info)
         self.lyrics = QPlainTextEdit()
-        self.lyrics.setPlaceholderText("Tekst piosenki (opcjonalnie). Pusty = utwór instrumentalny.")
-        self.lyrics.setMinimumHeight(150)
-        f.addRow("Tekst", self.lyrics)
+        self.lyrics.setPlaceholderText("Tekst piosenki (opcjonalnie). Pusty = utwór instrumentalny. "
+                                       "Możesz przeciągnąć tu plik muzyczny razem z JSON ACE-Step.")
+        self.lyrics.setMinimumHeight(130)
+        f.addRow("Tekst piosenki", self.lyrics)
         lrow = QHBoxLayout()
-        for text, fn in (("Wklej", self.paste_lyrics), ("Wczytaj TXT…", self.load_txt), ("Wczytaj JSON ACE-Step…", self.load_ace)):
+        for text, fn in (("Wklej", self.paste_lyrics), ("Wczytaj TXT…", self.load_txt)):
             b = QPushButton(text)
             b.clicked.connect(fn)
             lrow.addWidget(b)
+        lrow.addStretch(1)
         f.addRow("", lrow)
-        self.ace_info = QLabel("")
-        self.ace_info.setWordWrap(True)
-        f.addRow("", self.ace_info)
+        self.format_combo = QComboBox()
+        for k, t in FMT.ASPECTS.items():
+            self.format_combo.addItem(t, k)
+        self.format_combo.setToolTip("Klasyczny 16:9 albo społecznościowy 9:16 (Shorts, Reels, TikTok) — obowiązuje w całym "
+                                     "procesie: scenariusz, storyboard, ujęcia, montaż i napisy. Nie skraca utworu.")
+        self.format_combo.currentIndexChanged.connect(self._format_changed)
+        f.addRow("Format", self.format_combo)
+        self.gen_res_combo = QComboBox()
+        for k in FMT.GEN_RESOLUTIONS:
+            self.gen_res_combo.addItem(FMT.GEN_LABELS[k], k)
+        self.gen_res_combo.setToolTip("Rozdzielczość, w której modele AI generują klipy (dokładne wymiary dopasowane do "
+                                      "wymagań modelu). Wyższa rozdzielczość końcowa powstaje przez skalowanie w montażu.")
+        self.gen_res_combo.currentIndexChanged.connect(self._res_changed)
+        f.addRow("Rozdzielczość generowania", self.gen_res_combo)
+        self.exp_res_combo = QComboBox()
+        for k in FMT.EXPORT_RESOLUTIONS:
+            self.exp_res_combo.addItem(FMT.EXPORT_LABELS[k], k)
+        self.exp_res_combo.setToolTip("Rozdzielczość gotowego teledysku. Zmiana nie wymaga ponownego generowania obrazów ani klipów.")
+        self.exp_res_combo.currentIndexChanged.connect(self._res_changed)
+        f.addRow("Rozdzielczość końcowa", self.exp_res_combo)
+        self.res_info = QLabel("")
+        self.res_info.setWordWrap(True)
+        self.res_info.setStyleSheet("color:#9fb3c8;")
+        f.addRow("", self.res_info)
         self.style_edit = QLineEdit()
         self.style_edit.setPlaceholderText("np. akwarela, noir, anime, dokumentalny… (puste = dobór automatyczny)")
         f.addRow("Styl", self.style_edit)
@@ -329,7 +372,7 @@ class ProductionView(QWidget):
             self.profile_combo.addItem(PF.DEFAULTS[k]["label_pl"], k)
         self.profile_combo.setCurrentIndex(1)
         self.profile_combo.currentIndexChanged.connect(self._profile_changed)
-        f.addRow("Jakość", self.profile_combo)
+        f.addRow("Profil jakości", self.profile_combo)
         self.profile_desc = QLabel("")
         self.profile_desc.setWordWrap(True)
         self.profile_desc.setStyleSheet("color:#9fb3c8;")
@@ -529,6 +572,7 @@ class ProductionView(QWidget):
         self.ed_res = QComboBox()
         for k in PF.RESOLUTIONS:
             self.ed_res.addItem({"2160p": "4K (2160p)"}.get(k, k), k)
+        self.ed_res.currentIndexChanged.connect(self._ed_res_changed)
         f.addRow("Rozdzielczość", self.ed_res)
         self.ed_fps = QComboBox()
         for k in PF.FPS_CHOICES:
@@ -634,17 +678,25 @@ class ProductionView(QWidget):
         inp = self.orch.state.data.get("inputs") or {}
         self.audio_edit.setText(str(self.audio))
         self.lyrics.setPlainText(inp.get("lyrics_text") or "")
+        self.ace_edit.clear()
+        self.ace_info.clear()
         if inp.get("acestep_json"):
             try:
                 meta = ACE.load(inp["acestep_json"])
-                self.lyrics.setPlainText(meta["lyrics_plain"])
-                self.ace_info.setText(f"ACE-Step: {Path(inp['acestep_json']).name}")
+                if not (inp.get("lyrics_text") or "").strip():
+                    self.lyrics.setPlainText(meta["lyrics_plain"])
+                self._show_ace(inp["acestep_json"], meta, inp.get("acestep_reconcile") or {})
             except Exception:  # noqa: BLE001
-                pass
+                self.ace_edit.setText(str(inp["acestep_json"]))
+                self.ace_info.setText("Nie można odczytać pliku JSON ACE-Step (przeniesiony lub usunięty?).")
         self.style_edit.setText(inp.get("style") or "")
         self.hints.setPlainText(inp.get("hints") or "")
         i = self.profile_combo.findData(inp.get("quality_profile") or "standard")
-        self.profile_combo.setCurrentIndex(max(i, 0))
+        self._fmt_loading = True
+        try:
+            self.profile_combo.setCurrentIndex(max(i, 0))
+        finally:
+            self._fmt_loading = False
         j = self.budget_combo.findData(inp.get("budget_profile") or "economy")
         self.budget_combo.setCurrentIndex(max(j, 0))
         bo = inp.get("budget_overrides") or {}
@@ -654,6 +706,7 @@ class ProductionView(QWidget):
         if bo.get("max_clips"):
             self.max_clips.setValue(int(bo["max_clips"]))
         self._load_edit_settings()
+        self._load_format()
         self.project_label.setText(f"Projekt: {self.pdir.name}  ·  {self.audio.name}")
         self.project_changed.emit(str(self.pdir), str(self.audio))
         stage = stage if stage in STAGES else self.orch.state.data.get("current_stage") or "scenario"
@@ -692,11 +745,84 @@ class ProductionView(QWidget):
         p, _ = QFileDialog.getOpenFileName(self, "Wybierz muzykę", str(paths.ROOT), AUDIO_FILTER)
         if p:
             self._new_from_audio(p)
+            self._auto_pair_json()
+
+    def _auto_pair_json(self, json_path=None):
+        """1.0.1: the ACE-Step JSON with the audio's name in the same folder is attached automatically."""
+        if not self.orch:
+            return None
+        js = Path(json_path) if json_path else ACE.find_json_for_audio(self.audio)
+        if js is None:
+            if not self.orch.state.data["inputs"].get("acestep_json"):
+                self.ace_info.setText("Nie znaleziono JSON ACE-Step obok pliku muzycznego — możesz wybrać go ręcznie.")
+            return None
+        return self._attach_ace(js)
+
+    def _attach_ace(self, js):
+        try:
+            r = self.orch.attach_acestep(js)
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "ACE-Step", f"Nie można odczytać JSON: {e}")
+            return None
+        self.lyrics.setPlainText(r["meta"]["lyrics_plain"])
+        self._show_ace(js, r["meta"], r["reconcile"])
+        return r
+
+    def _show_ace(self, js, meta, rec):
+        self.ace_edit.setText(str(js))
+        bits = [f"{meta['bpm']:.0f} BPM" if meta.get("bpm") else None, meta.get("keyscale"),
+                f"{meta['timesignature']}/4" if meta.get("timesignature") else None,
+                "instrumentalny" if meta.get("instrumental") else (meta.get("vocal_language") or None),
+                f"{meta['duration_declared']:.0f} s" if meta.get("duration_declared") else None,
+                f"sekcje: {len(meta.get('sections') or [])}" if meta.get("sections") else None]
+        info = "Zaimportowano: " + " · ".join(b for b in bits if b)
+        if meta.get("caption"):
+            info += f"<br>Opis (dla analizy i Reżysera): <i>{meta['caption'][:160]}{'…' if len(meta['caption']) > 160 else ''}</i>"
+        info += "<br>Pominięto techniczne parametry generowania muzyki (audio_codes, seed, sampler…)."
+        if rec.get("mismatch"):
+            info += f"<br><b>{rec['message_pl']}</b>"
+        self.ace_info.setText(info)
+
+    def clear_ace(self):
+        if self.orch:
+            self.orch.detach_acestep()
+        self.ace_edit.clear()
+        self.ace_info.setText("JSON ACE-Step odłączony — tekst piosenki pozostaje w polu.")
+
+    # ---------------------------------------------------------------- drag & drop (1.0.1)
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls() and any(Path(u.toLocalFile()).suffix.lower() in ACE.AUDIO_EXT + (".json",)
+                                          for u in e.mimeData().urls()):
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        self.drop_files([u.toLocalFile() for u in e.mimeData().urls()])
+
+    def drop_files(self, files):
+        """Music file and/or ACE-Step JSON dropped onto the window (both at once is the usual case)."""
+        if self.busy():
+            self.activity.setText("Trwa zadanie — upuść pliki po jego zakończeniu.")
+            return
+        audio, js = ACE.pair_dropped(files)
+        if audio is not None and (not self.audio or Path(audio) != self.audio):
+            self._new_from_audio(str(audio))
+        if not self.orch:
+            QMessageBox.information(self, "Pliki", "Upuść plik muzyczny (opcjonalnie razem z JSON ACE-Step).")
+            return
+        if js is not None:
+            self._attach_ace(js)
+        elif audio is not None:
+            self._auto_pair_json()
+        self.show_stage("scenario")
 
     def _new_from_audio(self, audio, keep_inputs=True):
         if self.busy():
             return
         saved = self._inputs() if keep_inputs else {}
+        fmt = {k: saved.pop(k, None) for k in ("aspect", "gen_resolution", "export_resolution")}
+        if not keep_inputs:  # a new music video keeps the chosen format and resolutions
+            fmt = {"aspect": self.format_combo.currentData(), "gen_resolution": self.gen_res_combo.currentData(),
+                   "export_resolution": self.exp_res_combo.currentData()}
         pdir, audio = PRJ.new_project(audio)
         self.open_project(pdir, audio, stage="scenario")
         if keep_inputs:
@@ -704,16 +830,20 @@ class ProductionView(QWidget):
                 if v and not self.orch.state.data["inputs"].get(k):
                     self.orch.state.data["inputs"][k] = v
             self.orch.state.save()
-            self.open_project(pdir, audio, stage="scenario")
+        if self.orch.state.director_dir() is None and fmt.get("aspect"):  # brand-new project: the chosen format
+            self.orch.set_inputs(**fmt)
+        self.open_project(pdir, audio, stage="scenario")
 
     def new_project(self):
         self.lyrics.clear()
         self.style_edit.clear()
         self.hints.clear()
         self.ace_info.clear()
+        self.ace_edit.clear()
         p, _ = QFileDialog.getOpenFileName(self, "Nowy teledysk — wybierz muzykę", str(paths.ROOT), AUDIO_FILTER)
         if p:
             self._new_from_audio(p, keep_inputs=False)
+            self._auto_pair_json()
 
     def open_dialog(self):
         items = PRJ.list_projects()
@@ -781,22 +911,132 @@ class ProductionView(QWidget):
         k = self.profile_combo.currentData()
         prof = PF.load().get(k, PF.DEFAULTS["standard"])
         self.profile_desc.setText(PF.describe_pl(prof))
+        if hasattr(self, "gen_res_combo") and not self._fmt_loading:
+            self._fmt_loading = True
+            try:
+                self.gen_res_combo.setCurrentIndex(max(0, self.gen_res_combo.findData(PF.gen_tier(prof))))
+                self.exp_res_combo.setCurrentIndex(max(0, self.exp_res_combo.findData(prof.get("resolution", "1080p"))))
+            finally:
+                self._fmt_loading = False
+            self._res_changed()
         if hasattr(self, "ed_res") and not getattr(self, "_loading_edit", False):
             self._apply_profile_to_edit(prof)
 
+    # ---------------------------------------------------------------- 1.0.1 format / resolutions
+    def _load_format(self):
+        """Format and resolutions of the open project (the Director's format wins: advanced tab and simple view agree)."""
+        self._fmt_loading = True
+        try:
+            inp = self.orch.state.data.get("inputs") or {}
+            a = self.orch.aspect()
+            self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(a if a in FMT.ASPECTS else "16:9")))
+            self.gen_res_combo.setCurrentIndex(max(0, self.gen_res_combo.findData(self.orch.gen_resolution())))
+            self.exp_res_combo.setCurrentIndex(max(0, self.exp_res_combo.findData(self.orch.export_resolution())))
+            if inp.get("export_resolution"):
+                self.ed_res.setCurrentIndex(max(0, self.ed_res.findData(inp["export_resolution"])))
+        finally:
+            self._fmt_loading = False
+        self._apply_aspect_ui()
+        self._update_res_info()
+
+    def _format_changed(self):
+        if self._fmt_loading:
+            return
+        a = self.format_combo.currentData()
+        if not self.orch:
+            self._apply_aspect_ui()
+            return
+        if self.busy():
+            self._fmt_loading = True
+            self.format_combo.setCurrentIndex(max(0, self.format_combo.findData(self.orch.aspect())))
+            self._fmt_loading = False
+            self.activity.setText("Format można zmienić po zakończeniu bieżącego zadania.")
+            return
+        r = self.orch.set_format(a)
+        self._apply_aspect_ui()
+        self._update_res_info()
+        if r["changed"] and self.orch.state.director_dir() is not None:
+            self.activity.setText(f"Format: {FMT.ASPECTS[a]}. Scenariusz, storyboard i ujęcia oznaczono jako wymagające "
+                                  "aktualizacji — poprzednie wersje są zachowane, analiza muzyki nie będzie powtarzana. "
+                                  "Kliknij „Generuj scenariusz”.")
+        self.refresh_all()
+
+    def _res_changed(self):
+        if self._fmt_loading:
+            return
+        if self.orch:
+            self.orch.set_inputs(gen_resolution=self.gen_res_combo.currentData(),
+                                 export_resolution=self.exp_res_combo.currentData())
+        if hasattr(self, "ed_res") and not getattr(self, "_loading_edit", False):
+            self.ed_res.setCurrentIndex(max(0, self.ed_res.findData(self.exp_res_combo.currentData())))
+        self._update_res_info()
+
+    def _ed_res_changed(self):
+        """Resolution in the Montaż stage = the final resolution of the Scenariusz stage (one setting)."""
+        k = self.ed_res.currentData()
+        if k == "480p" and not getattr(self, "_loading_edit", False):
+            self.ed_ai_up.setChecked(False)  # 480p export without AI upscaling
+        if hasattr(self, "exp_res_combo") and not self._fmt_loading and self.exp_res_combo.currentData() != k:
+            self._fmt_loading = True
+            self.exp_res_combo.setCurrentIndex(max(0, self.exp_res_combo.findData(k)))
+            self._fmt_loading = False
+            if self.orch:
+                self.orch.set_inputs(export_resolution=k)
+            self._update_res_info()
+
+    def _update_res_info(self):
+        if not hasattr(self, "profile_combo"):  # still building the page
+            return
+        a = self.format_combo.currentData() or "16:9"
+        g, e = self.gen_res_combo.currentData(), self.exp_res_combo.currentData()
+        if not (g and e):
+            return
+        ew, eh = FMT.export_size(e, a)
+        from src.postprocess import profiles as PF
+        from src.videogen import profiles as VPF
+        prof = PF.load().get(self.profile_combo.currentData() or "standard", PF.DEFAULTS["standard"])
+        try:
+            vp = VPF.resolve_params(prof.get("video_profile", "standard"), prof.get("video_generator"),
+                                    *FMT.DIRECTOR_FRAME[a], overrides={"resolution_tier": g})["actual"]
+            gtxt = f"{vp['width']}×{vp['height']} ({prof.get('video_generator')})"
+        except Exception:  # noqa: BLE001
+            gtxt = g
+        up = "bez skalowania AI" if FMT.short_side(e) <= FMT.short_side(g) else "skalowanie w montażu (wg profilu)"
+        self.res_info.setText(f"Generowanie AI: {gtxt} · eksport: {ew}×{eh} ({up})."
+                              + (" Napisy w bezpiecznym obszarze Shorts / Reels / TikTok." if a == "9:16" else ""))
+
+    def _apply_aspect_ui(self):
+        """Previews follow the project proportions."""
+        if not hasattr(self, "ed_thumb"):  # still building the pages
+            return
+        v = (self.format_combo.currentData() or "16:9") == "9:16"
+        self.sb_gallery.setIconSize(QSize(180, 320) if v else QSize(320, 180))
+        self.sh_gallery.setIconSize(QSize(162, 288) if v else QSize(288, 162))
+        self.ed_thumb.setFixedSize(*((144, 256) if v else (256, 144)))
+        self.sb_preview.setMinimumHeight(360 if v else 240)
+        self.sh_video.setMinimumHeight(360 if v else 240)
+
+    def _vertical(self):
+        return (self.format_combo.currentData() or "16:9") == "9:16"
+
     def _apply_profile_to_edit(self, prof):
-        self.ed_res.setCurrentIndex(max(0, self.ed_res.findData(prof.get("resolution", "1080p"))))
+        self.ed_res.setCurrentIndex(max(0, self.ed_res.findData(
+            (self.exp_res_combo.currentData() if hasattr(self, "exp_res_combo") else None) or prof.get("resolution", "1080p"))))
         self.ed_fps.setCurrentIndex(max(0, self.ed_fps.findData(prof.get("fps", "24/1"))))
         self.ed_ai_up.setChecked((prof.get("upscaler") or {}).get("kind") != "lanczos")
         self.ed_ai_interp.setChecked((prof.get("interpolator") or {}).get("kind") not in (None, "none"))
         self.ed_codec.setCurrentIndex(max(0, self.ed_codec.findData(prof.get("codec", "h265"))))
         self.ed_container.setCurrentText(prof.get("container", "mp4"))
         self.ed_quality.setCurrentIndex(max(0, self.ed_quality.findData(prof.get("quality", "standard"))))
+        if self.ed_res.currentData() == "480p":
+            self.ed_ai_up.setChecked(False)  # 1.0.1: 480p is exported without AI upscaling by default
 
     def _inputs(self):
         return {"lyrics_text": self.lyrics.toPlainText(), "style": self.style_edit.text().strip(),
                 "hints": self.hints.toPlainText().strip(), "quality_profile": self.profile_combo.currentData(),
-                "budget_profile": self.budget_combo.currentData(), "budget_overrides": self._budget_overrides()}
+                "budget_profile": self.budget_combo.currentData(), "budget_overrides": self._budget_overrides(),
+                "aspect": self.format_combo.currentData(), "gen_resolution": self.gen_res_combo.currentData(),
+                "export_resolution": self.exp_res_combo.currentData()}
 
     def _budget_overrides(self):
         if self.budget_combo.currentData() != "test":
@@ -814,50 +1054,35 @@ class ProductionView(QWidget):
         if p:
             self.lyrics.setPlainText(Path(p).read_text(encoding="utf-8", errors="replace"))
             if self.orch:
-                self.orch.state.data["inputs"].pop("acestep_json", None)
-                self.orch.state.save()
-            self.ace_info.clear()
+                self.orch.set_inputs(lyrics_text=self.lyrics.toPlainText())
 
     def load_ace(self):
-        p, _ = QFileDialog.getOpenFileName(self, "JSON ACE-Step", str(paths.ROOT), "ACE-Step JSON (*.json)")
+        start = str(self.audio.parent) if self.audio else str(paths.ROOT)
+        p, _ = QFileDialog.getOpenFileName(self, "JSON ACE-Step Music", start, "ACE-Step JSON (*.json)")
         if not p:
             return
         try:
-            meta = ACE.load(p)
+            ACE.load(p)
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, "ACE-Step", f"Nie można odczytać JSON: {e}")
             return
-        cands = [str(c) for c in ACE.candidate_audio(p)]
-        other = "Wybierz inny plik audio…"
-        if self.audio:
-            cands = [str(self.audio)] + [c for c in cands if c != str(self.audio)]
-        choice, ok = QInputDialog.getItem(self, "Audio do JSON ACE-Step", "Który plik audio należy do tego JSON?", cands + [other], 0, False)
-        if not ok:
-            return
-        if choice == other:
-            choice, _ = QFileDialog.getOpenFileName(self, "Audio do JSON ACE-Step", str(Path(p).parent), AUDIO_FILTER)
-            if not choice:
+        if not self.audio:  # no music yet: the audio that belongs to the JSON
+            cands = [str(c) for c in ACE.candidate_audio(p)]
+            other = "Wybierz inny plik audio…"
+            choice, ok = QInputDialog.getItem(self, "Audio do JSON ACE-Step", "Który plik audio należy do tego JSON?",
+                                              cands + [other], 0, False)
+            if not ok:
                 return
-        if not self.audio or Path(choice) != self.audio:
+            if choice == other:
+                choice, _ = QFileDialog.getOpenFileName(self, "Audio do JSON ACE-Step", str(Path(p).parent), AUDIO_FILTER)
+                if not choice:
+                    return
             self._new_from_audio(choice)
-        self.lyrics.setPlainText(meta["lyrics_plain"])
-        if meta.get("caption") and not self.style_edit.text().strip():
-            self.style_edit.setPlaceholderText(f"(z ACE-Step: {meta['caption'][:80]})")
-        from src.audio.io import inspect_audio
-        try:
-            measured = inspect_audio(choice).get("duration")
-        except Exception:  # noqa: BLE001
-            measured = None
-        rec = ACE.reconcile(meta, measured)
-        self.orch.state.data["inputs"]["acestep_json"] = p
-        self.orch.state.data["inputs"]["acestep_reconcile"] = rec
-        self.orch.state.save()
-        info = f"ACE-Step: {Path(p).name} · {'instrumentalny' if meta.get('instrumental') else (meta.get('vocal_language') or '')}"
-        if meta.get("ignored_fields"):
-            info += f" · pominięto: {', '.join(meta['ignored_fields'])}"
-        if rec.get("mismatch"):
-            info += "\n" + rec["message_pl"]
-        self.ace_info.setText(info)
+        elif Path(p).stem != self.audio.stem and QMessageBox.question(
+                self, "ACE-Step", f"Nazwa JSON ({Path(p).name}) różni się od pliku muzycznego ({self.audio.name}). "
+                                  "Użyć go mimo to?") != QMessageBox.Yes:
+            return
+        self._attach_ace(p)
 
     # ================================================================ running tasks
     def busy(self):
@@ -1071,11 +1296,12 @@ class ProductionView(QWidget):
         ov["interpolator"] = ((prof.get("interpolator") if (prof.get("interpolator") or {}).get("kind") not in (None, "none")
                                else prof.get("interpolator_optional") or {"kind": "vfg", "mode": "MEDIUM"})
                               if self.ed_ai_interp.isChecked() else {"kind": "none"})
-        if preview:
-            ov.update({"resolution": "720p", "fps": "24/1", "upscaler": {"kind": "lanczos"}, "interpolator": {"kind": "none"},
-                       "codec": "h264", "container": "mp4", "quality": "draft"})
+        if self.orch:  # 1.0.1: project format (16:9 / 9:16); preview at 720p (480p when exporting 480p)
+            prod = self.orch.production_settings(ov, preview=preview)
+        else:
+            prod = PF.to_settings(prof, ov)
         return {"mode": "script", "intensity": self.ed_intensity.value() / 100.0, "subtitles": self.ed_subs.isChecked(),
-                "show_lyrics": False, "transitions": False, "production": PF.to_settings(prof, ov)}
+                "show_lyrics": False, "transitions": False, "production": prod}
 
     def _save_edit_settings(self):
         self.orch.state.data["x_edit_ui"] = {"intensity": self.ed_intensity.value(), "resolution": self.ed_res.currentData(),
@@ -1134,6 +1360,8 @@ class ProductionView(QWidget):
         self.refresh_page()
 
     def refresh_all(self):
+        if self.orch and not self._fmt_loading:
+            self._load_format()  # the advanced Director tab may have changed the format: both views show the same
         self.refresh_status()
         self.refresh_page()
 
@@ -1254,7 +1482,8 @@ class ProductionView(QWidget):
     def _thumb(self, p):
         p = Path(p)
         if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
-            return QPixmap(str(p)).scaled(320, 180, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            return QPixmap(str(p)).scaled(*((180, 320) if self._vertical() else (320, 180)), Qt.KeepAspectRatio,
+                                          Qt.SmoothTransformation)
         th = self.pdir / "production" / "thumbs" / (p.stem + f"_{int(p.stat().st_mtime)}.jpg")
         if not th.exists():
             th.parent.mkdir(parents=True, exist_ok=True)
@@ -1359,7 +1588,7 @@ class ProductionView(QWidget):
 
     def _sb_play(self):
         imgs = {i["clip_id"]: self._abs(i.get("path")) for i in self.orch.state.storyboard_items() if i.get("path")}
-        StoryboardPlayer(self.orch.storyboard_timeline(), imgs, self.audio, self).exec()
+        StoryboardPlayer(self.orch.storyboard_timeline(), imgs, self.audio, self, vertical=self._vertical()).exec()
 
     # ---------------------------------------------------------------- stage 3 view
     def _refresh_shots(self):
@@ -1489,7 +1718,8 @@ class ProductionView(QWidget):
                             "-frames:v", "1", "-vf", "scale=256:-2", str(th)], env=paths.child_env(), capture_output=True, timeout=30,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if th.exists():
-            self.ed_thumb.setPixmap(QPixmap(str(th)).scaled(256, 144, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.ed_thumb.setPixmap(QPixmap(str(th)).scaled(self.ed_thumb.width(), self.ed_thumb.height(), Qt.KeepAspectRatio,
+                                                            Qt.SmoothTransformation))
         if play:
             self._play_file(p)
 

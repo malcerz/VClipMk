@@ -24,7 +24,8 @@ INTERPOLATORS_PL = {
     "rife": "RIFE 4.26",
     "film": "FILM",
 }
-RESOLUTIONS = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "2160p": (3840, 2160)}
+# 1.0.1: 480p is a full export resolution (also without AI upscaling); sizes are landscape, 9:16 swaps them
+RESOLUTIONS = {"480p": (854, 480), "720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "2160p": (3840, 2160)}
 FPS_CHOICES = ("24/1", "30/1", "48/1", "60/1")
 CODECS = ("h264", "h265", "av1")
 
@@ -94,10 +95,18 @@ def reset(key: str | None = None):
     CONFIG.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def to_settings(profile: dict, overrides: dict | None = None) -> dict:
-    """Profile -> ``engine.produce`` settings."""
+def gen_tier(profile: dict) -> str:
+    """AI generation tier implied by a profile (P5 video profile 'fast'/'preview' = 480p, otherwise 720p)."""
+    return "480p" if profile.get("video_profile") in ("fast", "preview") else "720p"
+
+
+def to_settings(profile: dict, overrides: dict | None = None, aspect: str | None = None) -> dict:
+    """Profile -> ``engine.produce`` settings. ``aspect`` '9:16' gives the vertical size (480p = 480x854 …)."""
     p = {**profile, **(overrides or {})}
     w, h = RESOLUTIONS[p["resolution"]] if p.get("resolution") in RESOLUTIONS else (int(p["width"]), int(p["height"]))
+    if aspect:
+        lo, hi = min(w, h), max(w, h)
+        w, h = (lo, hi) if aspect == "9:16" else (hi, lo)
     return {"width": w, "height": h, "fps": p.get("fps", "24/1"), "upscaler": p.get("upscaler") or {"kind": "lanczos"},
             "interpolator": p.get("interpolator") or {"kind": "none"}, "order": p.get("order", "interp_first"),
             "codec": p.get("codec", "h265"), "quality": p.get("quality", "standard"), "cq": p.get("cq"),

@@ -1,0 +1,215 @@
+{
+ "checks": [
+  {
+   "name": "16:9 export 854x480, A/V sync verified",
+   "pass": true,
+   "probe": {
+    "width": 854,
+    "height": 480,
+    "fps": "24/1",
+    "v_dur": 10.0,
+    "a_dur": 10.0,
+    "dur": 10.0
+   },
+   "file": "Rxbyn_-_Bad_Side_instrumental_75s_8634a953_h480_480p24_ROBOCZY.mp4"
+  },
+  {
+   "name": "export-resolution change: no image / clip regenerated, stages still accepted",
+   "pass": true,
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   }
+  },
+  {
+   "name": "format 9:16: stages marked for update before regeneration",
+   "pass": true,
+   "status": {
+    "scenario": "needs_update",
+    "storyboard": "needs_update",
+    "shots": "needs_update",
+    "edit": "review"
+   }
+  },
+  {
+   "name": "P1 music analysis not repeated",
+   "pass": true
+  },
+  {
+   "name": "Director export in 9:16 (budget + every clip vertical)",
+   "pass": true,
+   "version": "v002",
+   "clips": 2,
+   "budget": [
+    720,
+    1280
+   ]
+  },
+  {
+   "name": "Director prompts describe a vertical composition",
+   "pass": true,
+   "clips_with_vertical_wording": 2,
+   "of": 2
+  },
+  {
+   "name": "P4 keyframes generated vertically (never cropped from landscape)",
+   "pass": true,
+   "keyframes": {
+    "CLIP_001": [
+     752,
+     1328
+    ],
+    "CLIP_002": [
+     752,
+     1328
+    ]
+   }
+  },
+  {
+   "name": "P5: 2 AI clip(s) generated natively vertical at the 480p tier",
+   "pass": true,
+   "clips": {
+    "CLIP_001": {
+     "width": 480,
+     "height": 832,
+     "fps": "24/1",
+     "v_dur": 5.041667,
+     "a_dur": 0.0,
+     "dur": 5.041667
+    },
+    "CLIP_002": {
+     "width": 480,
+     "height": 832,
+     "fps": "24/1",
+     "v_dur": 5.041667,
+     "a_dur": 0.0,
+     "dur": 5.041667
+    }
+   },
+   "models": [
+    "ltx25_int8",
+    "ltx25_int8"
+   ]
+  },
+  {
+   "name": "export 480x854 (9:16), whole fragment, A/V sync verified",
+   "pass": true,
+   "probe": {
+    "width": 480,
+    "height": 854,
+    "fps": "24/1",
+    "v_dur": 10.0,
+    "a_dur": 10.0,
+    "dur": 10.0
+   },
+   "file": "Rxbyn_-_Bad_Side_instrumental_75s_8634a953_v916_480p24_9x16_ROBOCZY.mp4",
+   "export": {
+    "path": "J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953_v916\\exports\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953_v916_480p24_9x16_ROBOCZY.mp4",
+    "at": "2026-12-08 08:25:24",
+    "draft": true,
+    "preview": false,
+    "acceptance": "auto",
+    "width": 480,
+    "height": 854,
+    "fps": "24/1",
+    "aspect": "9:16",
+    "gen_resolution": "480p",
+    "codec": "h264_nvenc",
+    "size_bytes": 4936186,
+    "duration_s": 10.0,
+    "sync_pass": true,
+    "seconds": 2.775,
+    "postprocess": {
+     "segments": null,
+     "cache_hits": null,
+     "processed": null,
+     "skipped": "bez AI i bez zmiany FPS — bezpośrednio renderer P6 (FFmpeg Lanczos)"
+    }
+   }
+  },
+  {
+   "name": "480p exported without AI upscaling",
+   "pass": true
+  },
+  {
+   "name": "caption inside the Shorts / Reels / TikTok safe area (bottom 20 %, right 15 %, left 7 %, top 11 %)",
+   "pass": true,
+   "bbox": {
+    "x0": 57,
+    "x1": 382,
+    "y0": 662,
+    "y1": 684,
+    "px": 3515
+   },
+   "safe": {
+    "y_max": 683,
+    "x_max": 408,
+    "x_min": 33,
+    "y_min": 93
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "P7 eksport 480p 16:9 (bez regeneracji)",
+   "seconds": 4.0
+  },
+  {
+   "step": "P3 scenariusz 9:16",
+   "seconds": 81.4
+  },
+  {
+   "step": "P4 storyboard 9:16",
+   "seconds": 98.9
+  },
+  {
+   "step": "P5 klipy 9:16 480p",
+   "seconds": 107.9
+  },
+  {
+   "step": "P6/P7 plan",
+   "seconds": 5.0
+  },
+  {
+   "step": "P7 eksport 480p 9:16",
+   "seconds": 2.8
+  }
+ ],
+ "horizontal_export": {
+  "width": 854,
+  "height": 480,
+  "fps": "24/1",
+  "codec": "h264_nvenc",
+  "size_bytes": 3770751,
+  "duration_s": 10.0,
+  "sync_pass": true
+ },
+ "prompt_samples": [
+  {
+   "clip": "CLIP_001",
+   "image_prompt_en": "Vertical 9:16 composition, medium close-up of an abstract digital entity face made of shifting cyan and magenta pixels, surrounded by floating binary code streams flowing vertically up a glossy mirrored wall. The entity wears translucent armor made of floating holographic server racks and fiber optic cables, with flowing streams of cyan and magenta data particles instead of hair. Background is a d"
+  },
+  {
+   "clip": "CLIP_002",
+   "image_prompt_en": "Vertical 9:16 composition, medium shot of an abstract digital entity face made of shifting cyan and magenta pixels surrounded by floating binary code streams, translucent server rack armor, standing in front of a central glowing energy sphere with rotating rings of cyan and magenta light, deep dark cyberpunk background with intense rim lighting, abstract digital geometry, glitch art style, cinemat"
+  }
+ ],
+ "total_seconds": 301.0,
+ "vertical_project": "Rxbyn_-_Bad_Side_instrumental_75s_8634a953_v916",
+ "caption_recheck": "PIL absent in .venv310: frame decoding switched to ffmpeg rawvideo; export not regenerated",
+ "vertical_export": {
+  "width": 480,
+  "height": 854,
+  "fps": "24/1",
+  "codec": "h264_nvenc",
+  "size_bytes": 4936186,
+  "duration_s": 10.0,
+  "sync_pass": true,
+  "aspect": "9:16",
+  "gen_resolution": "480p",
+  "seconds": 2.775,
+  "file": "Rxbyn_-_Bad_Side_instrumental_75s_8634a953_v916_480p24_9x16_ROBOCZY.mp4"
+ }
+}

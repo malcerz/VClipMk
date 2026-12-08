@@ -429,7 +429,7 @@ class VideoAssetStore:
             self.save()
 
     def mark_if_source_changed(self, clip_id, start_frame_sha=None, end_frame_sha=None,
-                               prompt_sha=None, source_keyframe_accepted=None):
+                               prompt_sha=None, source_keyframe_accepted=None, aspect=None):
         """Mark ONLY ``clip_id`` as ``needs_update`` if its start/end frame or prompt changed.
         Locked/accepted clips get flagged without losing their lock."""
         with self.transaction():
@@ -450,6 +450,10 @@ class VideoAssetStore:
                 reasons.append("zmieniona klatka końcowa")
             if prompt_sha and v.get("prompt_sha256") and v["prompt_sha256"] != prompt_sha:
                 reasons.append("zmieniony prompt wideo")
+            wrong_fmt = bool(aspect and v.get("width") and v.get("height")
+                             and ("9:16" if int(v["height"]) > int(v["width"]) else "16:9") != aspect)
+            if wrong_fmt:  # 1.0.1 project format change: an accepted clip in the other orientation is unusable
+                reasons.append(f"zmieniony format obrazu ({aspect})")
             if reasons:
                 reason = ", ".join(reasons)
                 c["source_changed"] = {"at": now(), "reason_pl": reason, "version_id": v["version_id"]}

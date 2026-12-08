@@ -19,6 +19,7 @@ from pathlib import Path
 
 from src import paths
 from src.production import acestep as ACE
+from src.production import formats as FMT
 from src.production.state import ProductionState, STAGES
 
 COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
@@ -82,18 +83,120 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ inputs
     def set_inputs(self, **inputs):
+        aspect = inputs.pop("aspect", None)
         self.state.data["inputs"].update({k: v for k, v in inputs.items() if v is not None})
+        for k in ("gen_resolution", "export_resolution"):  # None = follow the quality profile
+            if k in inputs:
+                self.state.data["inputs"][k] = inputs[k]
         if "budget_overrides" in inputs:  # replaced as a whole (an empty dict clears the test excerpt)
             self.state.data["inputs"]["budget_overrides"] = inputs["budget_overrides"] or {}
         self.state.data["audio"] = str(self.audio)
         self.state.save()
+        if aspect is not None:
+            self.set_format(aspect)
+
+    # ------------------------------------------------------------------ 1.0.1 format / resolutions
+    def aspect(self):
+        return self.state.aspect()
+
+    def set_format(self, aspect) -> dict:
+        """Classic 16:9 / social 9:16 for the whole P3–P7 pipeline. A change marks the scenario, storyboard and clips
+        as 'wymaga aktualizacji' (the Director stages bible → prompts get a new fingerprint, images / clips in the
+        other orientation become stale) — nothing is deleted and the music analysis (P1/P2) is never repeated."""
+        a = FMT.norm_aspect(aspect)
+        old = self.state.aspect()
+        self.state.data["inputs"]["aspect"] = a
+        self.state.save()
+        d = self.get_director()
+        changed = (d.settings.get("budget") or {}).get("aspect") != a
+        if changed:
+            if d.accepted:
+                d.accept_scenario(value=False)  # the accepted export stays as a version; a new one will be made
+            d.update_settings({"budget": FMT.director_budget(a, d.settings.get("budget"))})
+            g = self.state.data["gates"].get("scenario")
+            if g and g.get("accepted"):
+                self.state.unaccept("scenario")
+            self.state.data.setdefault("x_format_history", []).append({"at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                                                        "from": old, "to": a})
+            self.state.save()
+            self.emit("scenario", "format", label_pl=f"Format zmieniony na {FMT.ASPECTS[a]} — scenariusz, storyboard i ujęcia "
+                                                     "wymagają aktualizacji (poprzednie wersje zachowane, bez ponownej analizy muzyki).")
+        return {"aspect": a, "changed": bool(changed), "previous": old}
+
+    def profile(self):
+        from src.postprocess import profiles as PF
+        k = self.state.data["inputs"].get("quality_profile") or "standard"
+        return PF.load().get(k, PF.DEFAULTS["standard"])
+
+    def gen_resolution(self):
+        from src.postprocess import profiles as PF
+        r = self.state.data["inputs"].get("gen_resolution")
+        return r if r in FMT.GEN_RESOLUTIONS else PF.gen_tier(self.profile())
+
+    def export_resolution(self):
+        r = self.state.data["inputs"].get("export_resolution") or (self.state.data.get("x_edit_ui") or {}).get("resolution")
+        return r if r in FMT.EXPORT_RESOLUTIONS else self.profile().get("resolution", "1080p")
+
+    def production_settings(self, overrides=None, preview=False):
+        """P7 settings in the project format. 480p (and any export not larger than the AI material) uses FFmpeg
+        Lanczos — no AI upscaling; changing only the export resolution never regenerates AI material."""
+        from src.postprocess import profiles as PF
+        prof = self.profile()
+        ov = {"resolution": self.export_resolution(), **(overrides or {})}
+        if preview:
+            ov.update({"resolution": "480p" if self.export_resolution() == "480p" else "720p", "fps": "24/1",
+                       "upscaler": {"kind": "lanczos"}, "interpolator": {"kind": "none"}, "codec": "h264",
+                       "container": "mp4", "quality": "draft"})
+        res = ov["resolution"]
+        if res in FMT.EXPORT_RESOLUTIONS and "upscaler" not in (overrides or {}) and \
+                FMT.short_side(res) <= FMT.short_side(self.gen_resolution()):
+            ov["upscaler"] = {"kind": "lanczos"}
+        out = PF.to_settings(prof, ov, aspect=self.aspect() if self.aspect() in FMT.ASPECTS else None)
+        out["resolution_key"] = res
+        out["aspect"] = self.aspect()
+        return out
 
     def lyrics_text(self):
+        """Text of the song: the text field (filled from the ACE-Step JSON on import and editable afterwards) wins;
+        without it, the JSON lyrics. Returns (text, ace_meta | None)."""
         inp = self.state.data["inputs"]
+        meta = None
         if inp.get("acestep_json"):
-            meta = ACE.load(inp["acestep_json"])
-            return meta["lyrics_plain"] or None, meta
-        return (inp.get("lyrics_text") or None), None
+            try:
+                meta = ACE.load(inp["acestep_json"])
+            except (OSError, ValueError):
+                meta = None
+        text = (inp.get("lyrics_text") or "").strip()
+        if text:
+            return text + "\n", meta
+        return ((meta or {}).get("lyrics_plain") or None), meta
+
+    def attach_acestep(self, json_path, measured_duration=None) -> dict:
+        """Attach an ACE-Step JSON to this project (P7 importer): lyrics into the text field, caption / BPM / key /
+        metre / language / sections as auxiliary metadata. The measured audio always wins over the JSON."""
+        meta = ACE.load(json_path)
+        if measured_duration is None:
+            try:
+                from src.audio.io import inspect_audio
+                measured_duration = inspect_audio(self.audio).get("duration")
+            except Exception:  # noqa: BLE001
+                measured_duration = None
+        rec = ACE.reconcile(meta, measured_duration)
+        inp = self.state.data["inputs"]
+        inp["acestep_json"] = str(json_path)
+        inp["acestep_reconcile"] = rec
+        inp["lyrics_text"] = meta["lyrics_plain"] or ""
+        if meta.get("vocal_language"):
+            inp["language"] = meta["vocal_language"]
+        self.state.save()
+        self.director = None
+        return {"meta": meta, "reconcile": rec}
+
+    def detach_acestep(self):
+        inp = self.state.data["inputs"]
+        for k in ("acestep_json", "acestep_reconcile"):
+            inp.pop(k, None)
+        self.state.save()
 
     # ------------------------------------------------------------------ STAGE 1: P1 + P2 + P3
     def run_scenario(self, regenerate=False, concept=None, extra_hints=None):
@@ -120,6 +223,25 @@ class Orchestrator:
             st.set_running(None)
 
     def _p1(self):
+        try:
+            self._p1_run()
+        finally:
+            self._acestep_compare()
+
+    def _acestep_compare(self):
+        """ACE-Step declarations (BPM, key, metre, duration, sections, caption) next to the measured P1 analysis
+        (``acestep_metadata.json``); the measurement is authoritative, the caption is extra context for the Director."""
+        inp = self.state.data["inputs"]
+        if not inp.get("acestep_json") or not (self.pdir / "analysis.json").exists():
+            return
+        try:
+            meta = ACE.load(inp["acestep_json"])
+            from src.production.state import atomic_write
+            atomic_write(self.pdir / "acestep_metadata.json", ACE.compare_with_analysis(meta, _read_json(self.pdir / "analysis.json")))
+        except Exception:  # noqa: BLE001 — auxiliary metadata must never block the scenario
+            pass
+
+    def _p1_run(self):
         if (self.pdir / "analysis.json").exists():
             self.emit("scenario", label_pl="Analiza muzyki: wynik z cache", percent=20)
             return
@@ -185,9 +307,11 @@ class Orchestrator:
         if d.accepted:
             self.emit("scenario", label_pl="Scenariusz zaakceptowany — bez zmian", percent=100)
             return
-        directions = "\n".join(x for x in (inp.get("hints"), extra_hints, ACE.director_hints(ace) if ace else None) if x)
+        analysis = _read_json(self.pdir / "analysis.json") if ace else None
+        directions = "\n".join(x for x in (inp.get("hints"), extra_hints, ACE.director_hints(ace, analysis) if ace else None) if x)
         settings = {"video_type": inp.get("video_type") or "auto", "directions": directions,
-                    "budget": {"profile": inp.get("budget_profile") or "economy", **(inp.get("budget_overrides") or {})}}
+                    "budget": {"profile": inp.get("budget_profile") or "economy", **(inp.get("budget_overrides") or {}),
+                               **FMT.director_budget(self.aspect(), d.settings.get("budget"))}}
         style = (inp.get("style") or "").strip()
         if style:
             settings.update({"aesthetic": "custom", "custom_aesthetic": style})
@@ -217,6 +341,8 @@ class Orchestrator:
         self.state.add_timing("P3", time.perf_counter() - t0)
 
     def accept_scenario(self, kind="manual"):
+        if self.state.format_mismatch("scenario"):
+            raise ValueError("Scenariusz powstał dla innego formatu obrazu — kliknij „Generuj scenariusz”, aby go zaktualizować.")
         d = self.get_director()
         if not (d.state.get("exports") or []):
             d.export(note="akceptacja")
@@ -382,6 +508,10 @@ class Orchestrator:
 
     def accept_storyboard(self, kind="manual"):
         items = self.state.storyboard_items()
+        wrong = [i["clip_id"] for i in items if i.get("format_mismatch")]
+        if wrong:
+            raise ValueError(f"Klatki w innym formacie niż projekt ({FMT.ASPECTS.get(self.aspect(), self.aspect())}): "
+                             + ", ".join(wrong) + " — użyj „Generuj brakujące”.")
         missing = [i["clip_id"] for i in items if i["status"] in ("missing", "rejected")]
         if missing:
             raise ValueError("Brakujące lub odrzucone klatki: " + ", ".join(missing))
@@ -400,6 +530,9 @@ class Orchestrator:
         st.clear_error("shots")
         args = ["-m", "src.videogen.runner", "--project", str(self.pdir), "--profile", prof.get("video_profile", "standard"),
                 "--generator", prof.get("video_generator", "ltx25_int8")]
+        gen_res = self.gen_resolution()
+        if gen_res != PF.gen_tier(prof):  # 1.0.1: generation resolution chosen apart from the profile
+            args += ["--custom-json", json.dumps({"resolution_tier": gen_res})]
         if clips:
             args += ["--clips", ",".join(clips)]
         if retry_failed:
@@ -435,6 +568,10 @@ class Orchestrator:
 
     def accept_shots(self, kind="manual"):
         items = self.state.shot_items()
+        wrong = [i["clip_id"] for i in items if i.get("format_mismatch")]
+        if wrong:
+            raise ValueError(f"Klipy w innym formacie niż projekt ({FMT.ASPECTS.get(self.aspect(), self.aspect())}): "
+                             + ", ".join(wrong) + " — użyj „Generuj brakujące”.")
         bad = [i["clip_id"] for i in items if i["status"] in ("missing", "rejected")]
         if bad:
             raise ValueError("Brakujące lub odrzucone klipy: " + ", ".join(bad))
@@ -462,9 +599,15 @@ class Orchestrator:
             plan_key = json.dumps({k: edit_settings.get(k) for k in ("mode", "intensity", "transitions")}, sort_keys=True)
             cur = STORE.EditingStore(self.pdir).load()
             fp_shots = st.fingerprint("shots")
+            settings = edit_settings["production"]
+            W, H = FMT.orient_to_project(settings["width"], settings["height"], self.pdir)
+            settings = {**settings, "width": W, "height": H}
+            if cur is not None and [cur.get("video", {}).get("width"), cur.get("video", {}).get("height")] != [W, H] and \
+                    FMT.aspect_of(cur.get("video", {}).get("width"), cur.get("video", {}).get("height")) != FMT.aspect_of(W, H):
+                prev = None  # plan made for the other format: re-plan (cheap, no generation)
             if cur is None or prev != plan_key or (st.data.get("x_edit") or {}).get("shots_fp") != fp_shots:
                 self.emit("edit", label_pl="Przeliczanie montażu (bez generowania obrazów i wideo)…", percent=2)
-                prep = AUTO.prepare_plan(self.pdir, mode=edit_settings.get("mode", "script"),
+                prep = AUTO.prepare_plan(self.pdir, mode=edit_settings.get("mode", "script"), width=W, height=H,
                                          intensity=float(edit_settings.get("intensity", 0.5)),
                                          enable_transitions=bool(edit_settings.get("transitions")),
                                          subtitles_enabled=bool(edit_settings.get("subtitles", True)),
@@ -481,10 +624,11 @@ class Orchestrator:
             st.save()
             st.add_timing("P6", time.perf_counter() - t0)
             t1 = time.perf_counter()
-            settings = edit_settings["production"]
             ext = settings.get("container", "mp4")
+            vert = settings["height"] > settings["width"]
             out = Path(output_path) if output_path else (self.pdir / "exports" /
-                                                         f"{self.pdir.name}_{settings['height']}p{settings['fps'].split('/')[0]}"
+                                                         f"{self.pdir.name}_{min(settings['width'], settings['height'])}p"
+                                                         f"{settings['fps'].split('/')[0]}{'_9x16' if vert else ''}"
                                                          f"{'_ROBOCZY' if draft else ''}{'_PODGLAD' if preview else ''}.{ext}")
             res = ENG.produce(self.pdir, plan, settings, out, range_seconds=range_seconds,
                               on_progress=lambda ev: self.emit("edit", label_pl=_p7_label(ev), percent=ev.get("percent"),
@@ -496,6 +640,7 @@ class Orchestrator:
             rec = {"path": str(out), "at": time.strftime("%Y-%m-%d %H:%M:%S"), "draft": draft, "preview": preview,
                    "acceptance": shots_gate.get("kind") if shots_gate.get("accepted") else None,
                    "width": settings["width"], "height": settings["height"], "fps": settings["fps"],
+                   "aspect": FMT.aspect_of(settings["width"], settings["height"]), "gen_resolution": self.gen_resolution(),
                    "codec": res["render"]["encoder"]["actual_encoder"], "size_bytes": res["render"]["output_size_bytes"],
                    "duration_s": res["render"]["expected_duration_s"], "sync_pass": res["render"]["sync_verification"].get("pass"),
                    "seconds": res["total_seconds"], "postprocess": {k: (res.get("postprocess") or {}).get(k)
@@ -608,16 +753,16 @@ class Orchestrator:
             if any(i["status"] in ("missing", "rejected") for i in st.shot_items()):
                 raise RuntimeError("Brakujące klipy — automatyczna akceptacja niemożliwa.")
             self.accept_shots(kind="auto")
-        rec = self.run_edit(edit_settings or default_edit_settings(st.data["inputs"].get("quality_profile")))
+        rec = self.run_edit(edit_settings or default_edit_settings(st.data["inputs"].get("quality_profile"), orch=self))
         st.add_timing("total_auto_run", time.perf_counter() - t_all)
         return rec
 
 
-def default_edit_settings(profile_key="standard"):
+def default_edit_settings(profile_key="standard", orch=None):
     from src.postprocess import profiles as PF
     prof = PF.load().get(profile_key or "standard", PF.DEFAULTS["standard"])
     return {"mode": "script", "intensity": 0.5, "subtitles": True, "show_lyrics": False, "transitions": False,
-            "production": PF.to_settings(prof)}
+            "production": orch.production_settings() if orch is not None else PF.to_settings(prof)}
 
 
 def _read_json(p):
