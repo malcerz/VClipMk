@@ -1,0 +1,4 @@
+﻿{"label": "p7_bench_pipeline", "seconds": 107.4, "events": 599, "overflows": 0, "classes": {"noise": 593, "unclassified": 6}, "exit_code": 0}
+  unclassified      3 C:\ProgramData\Tailscale\tailscaled.log2.txt {'modified': 3}
+  unclassified      3 C:\ProgramData\Tailscale\tailscaled.log1.txt {'modified': 3}
+  guard: 0 lines

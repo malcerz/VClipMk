@@ -52,3 +52,8 @@ reports/p6_evidence/private/
 reports/p6_evidence/monitor/
 reports/p6_evidence/**/*.png
 !reports/p6_evidence/gui/*.png
+
+# P7 / P7.1: private ACE-Step GUI screenshots and renders, C: monitor raw logs (summaries are in the reports)
+reports/p7_evidence/private/
+reports/p7_evidence/monitor/
+reports/p7_1_evidence/monitor_run*.json

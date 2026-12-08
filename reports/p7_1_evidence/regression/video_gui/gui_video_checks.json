@@ -1,0 +1,66 @@
+{
+ "passed": 12,
+ "total": 12,
+ "checks": [
+  {
+   "name": "4_subtabs",
+   "status": "PASS",
+   "detail": "['Modele', 'Klipy', 'Kolejka', 'Storyboard wideo']"
+  },
+  {
+   "name": "models_table_populated",
+   "status": "PASS",
+   "detail": "rows=9"
+  },
+  {
+   "name": "clips_unique_count",
+   "status": "PASS",
+   "detail": "rows=5"
+  },
+  {
+   "name": "gui_real_ai_generation_clip2",
+   "status": "PASS",
+   "detail": "versions 2->3 in 67.6s"
+  },
+  {
+   "name": "gui_progress_events",
+   "status": "PASS",
+   "detail": "events=46"
+  },
+  {
+   "name": "gui_vram_released",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "name": "gui_manual_accept_and_lock",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "name": "gui_locked_clip_protected",
+   "status": "PASS",
+   "detail": "versions=3, skipped=True"
+  },
+  {
+   "name": "storyboard_shots_count",
+   "status": "PASS",
+   "detail": "shots=11"
+  },
+  {
+   "name": "storyboard_seek_audio",
+   "status": "PASS",
+   "detail": "pos=6.21 vs 6.21"
+  },
+  {
+   "name": "storyboard_real_playback",
+   "status": "PASS",
+   "detail": "transitions=4 log=[{'shot': 'SHOT_001', 'clip_id': 'CLIP_001', 'has_video': True, 'player_s': 0.0, 'shot_start': 0.0}, {'shot': 'SHOT_002', 'clip_id': 'CLIP_002', 'has_video': True, 'player_s': 3.214, 'shot_start': 3.2083}, {'shot': 'SHOT_003', 'clip_id': 'CLIP_003', 'has_video': True, 'player_s': 6.244, 'shot_start': 6.2083}, {'shot': 'SHOT_001', 'clip_id': 'CLIP_001', 'has_video': True, 'player_s': 0.0, 'shot_start': 0.0}]"
+  },
+  {
+   "name": "clean_shutdown",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

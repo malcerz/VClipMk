@@ -25,7 +25,23 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_ROOT = Path(os.environ.get("VCLIPMK_EXPECTED_ROOT", r"J:\VClipMk"))
+DEFAULT_ROOT = r"J:\VClipMk"
+INSTALL_ROOT_FILE = ROOT / "config" / "install_root.txt"  # written by scripts\install_vclipmk.ps1 (P7 §17)
+
+
+def _expected_root():
+    if os.environ.get("VCLIPMK_EXPECTED_ROOT"):
+        return Path(os.environ["VCLIPMK_EXPECTED_ROOT"])
+    try:
+        txt = INSTALL_ROOT_FILE.read_text(encoding="utf-8-sig").strip()
+        if txt:
+            return Path(txt)
+    except OSError:
+        pass
+    return Path(DEFAULT_ROOT)
+
+
+EXPECTED_ROOT = _expected_root()
 
 CACHE = ROOT / "cache"
 MODELS = ROOT / "models"
@@ -37,7 +53,7 @@ DATASETS = ROOT / "datasets"
 PROJECTS = ROOT / "projects"
 OLLAMA_MODELS = MODELS / "ollama"
 OLLAMA_HOME = CACHE / "ollama_home"  # USERPROFILE/HOME of the dedicated ollama serve (keys, cache)
-WSL_ROOT = "/mnt/j/VClipMk"
+WSL_ROOT = "/mnt/" + ROOT.drive[:1].lower() + ROOT.as_posix()[2:] if ROOT.drive else ROOT.as_posix()
 
 
 def _env_map(root, sep):
@@ -81,6 +97,7 @@ ENV.update(_FLAG_VARS)
 # WSL2 processes (SongFormer): Linux paths; OS-specific caches live under cache/wsl.
 WSL_ENV = _env_map(WSL_ROOT, "/")
 WSL_ENV.update({
+    "VCLIPMK_WSL_ROOT": WSL_ROOT,
     "XDG_CACHE_HOME": f"{WSL_ROOT}/cache/wsl/xdg",
     "XDG_CONFIG_HOME": f"{WSL_ROOT}/cache/wsl/config",
     "CUDA_CACHE_PATH": f"{WSL_ROOT}/cache/wsl/cuda",
@@ -180,8 +197,21 @@ def wsl_exports():
     return f"export {exports}; mkdir -p {dirs}; "
 
 
+_ACTIVE_PROJECT = {}  # P7: audio path -> explicitly opened project folder (duplicates, renamed projects)
+
+
+def set_active_project(audio_path, folder):
+    """Make every engine of this process use ``folder`` for ``audio_path`` (P7 project manager)."""
+    f = ensure_inside(Path(folder), "folder projektu")
+    _ACTIVE_PROJECT.clear()
+    _ACTIVE_PROJECT[_norm(audio_path)] = f
+    return f
+
+
 def project_dir(audio_path, sha256=None):
     """Result folder of one audio file: projects/<stem>_<sha8> (inside ROOT)."""
+    if _ACTIVE_PROJECT and _norm(audio_path) in _ACTIVE_PROJECT:
+        return _ACTIVE_PROJECT[_norm(audio_path)]
     if sha256 is None:
         sha256 = sha256_file(audio_path)
     stem = "".join(c if c.isalnum() or c in "-_ ." else "_" for c in Path(audio_path).stem).strip(" .") or "audio"

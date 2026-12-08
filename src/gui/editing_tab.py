@@ -504,9 +504,9 @@ class EditingTab(QWidget):
         pl = QVBoxLayout(prev_box)
         pl.setContentsMargins(0, 0, 0, 0)
 
-        self.vwidget = QVideoWidget()
+        from src.gui.postprocess_panel import OverlayVideoView
+        self.vwidget = OverlayVideoView()  # P7 §12: subtitles drawn on the picture (same events as the ASS burn-in)
         self.vwidget.setMinimumSize(520, 292)
-        self.vwidget.setStyleSheet("background:#000;")
         pl.addWidget(self.vwidget, 1)
 
         self.sub_preview_lbl = QLabel("")
@@ -549,7 +549,7 @@ class EditingTab(QWidget):
         self.vaudio.setVolume(0.0)
         self.vaudio.setMuted(True)  # Audio ALWAYS comes from original music track (main.player)
         self.vplayer.setAudioOutput(self.vaudio)
-        self.vplayer.setVideoOutput(self.vwidget)
+        self.vplayer.setVideoOutput(self.vwidget.video_sink_item())
         self.main.player.positionChanged.connect(self.on_audio_position)
 
         top_split.addWidget(prev_box)
@@ -559,6 +559,9 @@ class EditingTab(QWidget):
         self._build_shot_inspector()
         self._build_subtitles_panel()
         self._build_export_panel()
+        from src.gui.postprocess_panel import PostprocessPanel
+        self.p7_panel = PostprocessPanel(self)
+        self.right_tabs.addTab(self.p7_panel, "Produkcja P7")
         top_split.addWidget(self.right_tabs)
         top_split.setSizes([640, 640])
 
@@ -1285,6 +1288,9 @@ class EditingTab(QWidget):
         # Update synchronized subtitle overlay preview
         active_subs = PREV.active_subtitles_at_time(self.sub_events, t)
         self.sub_preview_lbl.setText(" | ".join(ev["text"].replace("\n", " ") for ev in active_subs))
+        scfg = self.plan.get("subtitles") or {}
+        self.vwidget.set_subtitles(active_subs if scfg.get("enabled", True) else [], scfg.get("style") or {},
+                                   (self.plan.get("video") or {}).get("height") or 720)
 
         if not self.isVisible():
             return

@@ -1,0 +1,138 @@
+{
+  "environment": {
+    "python": "3.10.11 (tags/v3.10.11:7d4cc5a, Apr  5 2023, 00:38:17) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.14.1+cu130",
+    "cuda_runtime": "13.0",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "gpu_cc": [
+      12,
+      0
+    ],
+    "bitsandbytes": "0.50.2",
+    "pyside6": "6.12.1"
+  },
+  "tests": [
+    {
+      "name": "CUDA tensor op",
+      "status": "PASS",
+      "shape": [
+        1024,
+        1024
+      ],
+      "peak_vram_bytes": 41943040
+    },
+    {
+      "name": "bitsandbytes 4-bit CUDA op",
+      "status": "PASS",
+      "shape": [
+        4,
+        64
+      ]
+    },
+    {
+      "name": "bitsandbytes 8-bit CUDA op",
+      "status": "PASS",
+      "shape": [
+        4,
+        64
+      ]
+    },
+    {
+      "name": "FFmpeg import + full-track Librosa DSP",
+      "status": "PASS",
+      "duration_seconds": 90.0,
+      "decoded_samples": 1984500,
+      "dsp_frames": 3876,
+      "key_estimate": "C major",
+      "bpm_alternative": 117.45383522727273,
+      "seconds": 6.021
+    },
+    {
+      "name": "MP3/WAV/FLAC/M4A/OGG decode via FFmpeg",
+      "status": "PASS",
+      "formats": [
+        {
+          "format": "wav",
+          "seconds": 90.0
+        },
+        {
+          "format": "mp3",
+          "seconds": 90.0,
+          "samples": 1984500
+        },
+        {
+          "format": "flac",
+          "seconds": 90.0,
+          "samples": 1984500
+        },
+        {
+          "format": "m4a",
+          "seconds": 90.0,
+          "samples": 1984512
+        },
+        {
+          "format": "ogg",
+          "seconds": 90.0,
+          "samples": 1984500
+        }
+      ]
+    },
+    {
+      "name": "analysis.json and CSV/MD exports",
+      "status": "PASS",
+      "schema_version": "1.2.0",
+      "files": [
+        "analysis.json",
+        "analysis.md",
+        "beats.csv",
+        "benchmark.json",
+        "cut_candidates.csv",
+        "sections.csv"
+      ]
+    },
+    {
+      "name": "GUI smoke (offscreen widget construction)",
+      "status": "PASS",
+      "tabs": 14
+    },
+    {
+      "name": "analysis cancel + responsive event loop",
+      "status": "PASS",
+      "ui_timer_ticks": 9,
+      "message": "Analiza anulowana przez użytkownika."
+    },
+    {
+      "name": "Beat This! final0 pretrained synthetic BPM fixtures",
+      "status": "PASS",
+      "model_load_seconds": 0.471,
+      "fixtures": [
+        {
+          "target_bpm": 80,
+          "estimated_bpm": 78.94736842105266,
+          "beat_count": 40,
+          "downbeat_count": 40,
+          "median_abs_beat_error_seconds": 0.004999999999999893,
+          "inference_seconds": 0.874
+        },
+        {
+          "target_bpm": 120,
+          "estimated_bpm": 120.0,
+          "beat_count": 60,
+          "downbeat_count": 60,
+          "median_abs_beat_error_seconds": 0.0,
+          "inference_seconds": 0.054
+        },
+        {
+          "target_bpm": 160,
+          "estimated_bpm": 157.8947368421057,
+          "beat_count": 76,
+          "downbeat_count": 58,
+          "median_abs_beat_error_seconds": 0.005000000000000782,
+          "inference_seconds": 0.069
+        }
+      ],
+      "peak_vram_bytes": 208195072
+    }
+  ],
+  "summary": "PASS"
+}

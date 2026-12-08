@@ -1,0 +1,94 @@
+PASS work_size 1280x720 → 1328x752 wielokrotność 16
+PASS work_size 1280x720 ≈1 MP
+PASS work_size 1280x720 zachowuje proporcje (błąd 0.0066)
+PASS work_size 1280x704 → 1344x736 wielokrotność 16
+PASS work_size 1280x704 ≈1 MP
+PASS work_size 1280x704 zachowuje proporcje (błąd 0.0043)
+PASS work_size 1024x576 → 1328x752 wielokrotność 16
+PASS work_size 1024x576 ≈1 MP
+PASS work_size 1024x576 zachowuje proporcje (błąd 0.0066)
+PASS work_size 1920x1080 → 1328x752 wielokrotność 16
+PASS work_size 1920x1080 ≈1 MP
+PASS work_size 1920x1080 zachowuje proporcje (błąd 0.0066)
+PASS work_size 720x1280 → 752x1328 wielokrotność 16
+PASS work_size 720x1280 ≈1 MP
+PASS work_size 720x1280 zachowuje proporcje (błąd 0.0067)
+PASS cover_crop (Qt): rozmiar docelowy
+PASS pierwsza wersja wybrana automatycznie
+PASS kolejna wersja nie zastępuje wybranej
+PASS niewybrana wersja w alternatives/
+PASS wersja dla generatora wideo 1280×720 obok oryginału
+PASS zmiana referencji → zależny obraz nieaktualny
+PASS zaakceptowany zależny obraz nie jest nadpisywany (tylko znacznik)
+PASS niezależne sloty bez zmian
+PASS żaden plik nie został usunięty (4 oryginały + 2 wersje wideo)
+PASS verify(): ścieżki i SHA-256 zgodne
+PASS zablokowany slot odrzuca zmianę wyboru
+PASS blokada ⇒ akceptacja
+PASS stan trwały w image_assets.json
+PASS import własnego obrazu (PNG, metadane import)
+PASS rekord obrazu zawiera wymagane pola
+PASS nieużywane elementy bez referencji
+PASS użycie postaci rozróżnia cień od obecności
+PASS postać widoczna wyłącznie jako cień nie dostaje referencji
+PASS CL4 (cień) bez referencji twarzy
+PASS czarny ekran → proceduralnie, bez modelu AI
+PASS jedna klatka startowa na unikalny CLIP_ID
+PASS referencja nadrzędna postaci najpierw (etap 0), widoki z niej (etap 1)
+PASS widoki pochodne generuje model z referencjami
+PASS zbliżenie używa portretu frontalnego
+PASS plan szeroki używa pełnej sylwetki
+PASS widok z tyłu (twarz niewidoczna) → sylwetka, nie portret
+PASS ujęcie bez postaci → tekst→obraz
+PASS limit referencji na obraz
+PASS rozmiar roboczy ≈1 MP, wideo 1280×720
+PASS prompt klatki opisuje role obrazów referencyjnych
+PASS kolejność: zależności przed zależnymi
+PASS klatka końcowa opcjonalna, z klatki startowej
+PASS profil high: dodatkowe widoki (profil, ubiór, drugi kąt lokalizacji)
+PASS CC BY v001: klatka dla każdego unikalnego klipu (5)
+PASS CC BY: referencje tylko dla użytych elementów
+PASS jednolity kolor → proceduralny
+PASS odbicie rozpoznane jako odbicie, nie obecność
+PASS ruch kamery niezgodny z promptem wideo → błąd
+PASS zgodny ruch kamery (dolly_in ~ 'dolly in') → bez błędu
+PASS postać opisana w prompcie bez character_ids → wykryta
+PASS krótka wspólna fraza stylu nie oznacza postaci
+PASS postać już w character_ids nie jest dublowana
+PASS napis żądany w kadrze wykryty
+PASS apostrof dzierżawczy to nie napis
+PASS plan: postać opisana w prompcie dostaje referencję (edycja, nie tekst→obraz)
+PASS napis usunięty z promptu modelu, zachowany jako overlay
+PASS plan: klatka z napisem → text_overlay, prompt bez napisu
+PASS jedyna postać Visual Bible: anonimowa osoba w prompcie = ta postać
+PASS jedyna postać: cień / brak ludzi nie są postacią
+PASS kilka postaci: anonimowa osoba niejednoznaczna (bez przypisania)
+PASS Z-Image: oficjalny układ węzłów
+PASS Klein: 2 referencje → ReferenceLatent dla warunku pozytywnego i negatywnego
+PASS Klein: obraz referencyjny skalowany (bez rozciągania) przed VAEEncode
+PASS hash szablonu niezależny od promptu, seeda, rozmiaru i plików
+PASS hash grafu zależny od promptu
+PASS hash szablonu różny dla innej liczby referencji / modelu
+PASS adapt: uzupełnia brakujące wymagane wejścia i usuwa nieznane
+PASS rejestr zimage_turbo_bf16: pliki w FILES
+PASS rejestr zimage_turbo_int8: pliki w FILES
+PASS rejestr zimage_turbo_nvfp4: pliki w FILES
+PASS rejestr flux2_klein_4b: pliki w FILES
+PASS rejestr flux2_klein_4b_fp8: pliki w FILES
+PASS rejestr qwen_image_edit_2511: pliki w FILES
+PASS kolejka: wszystkie brakujące
+PASS czarny ekran wygenerowany proceduralnie (bez ComfyUI)
+PASS tryb ręczny: widok pochodny czeka na referencję nadrzędną
+PASS tryb ręczny: niezaakceptowana referencja blokuje
+PASS referencja zablokowana = zaakceptowana → można generować
+PASS zablokowany obraz pomijany przy automatycznym generowaniu
+PASS blokada chroni nawet przy wymuszeniu
+PASS generowanie zaznaczonych dodaje brakujące zależności
+PASS nowa wersja scenariusza: zmieniony prompt → obraz nieaktualny
+PASS nowa wersja scenariusza: niezmieniony klip bez zmian
+PASS nowa wersja scenariusza: zablokowany tylko oznaczony
+PASS nieaktualny obraz trafia do kolejki
+PASS zadanie zablokowane przywraca poprzedni status slotu
+PASS seed deterministyczny i różny dla kolejnych prób
+
+92/92 PASS  (obrazy: Qt)

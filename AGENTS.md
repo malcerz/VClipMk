@@ -36,6 +36,7 @@ Zasady pracy:
 - Skrypty instalacyjne PowerShell zaczynają się od `. "$PSScriptRoot\project_env.ps1"` (główny `setup.ps1`: `. "$PSScriptRoot\scripts\project_env.ps1"`). Ten plik ustawia zmienne z `src/paths.py` i udostępnia `Assert-InProject`. `VClipMk.bat` sprawdza lokalizację i uruchamia `python -m src.pathcheck --check`.
 - Wyniki projektu trafiają do `J:\VClipMk\projects\<nazwa>_<sha8>\`, nie obok pliku audio użytkownika.
 - Nie wyłączaj strażnika. `VCLIPMK_WRITE_GUARD=audit` (tylko zapis do logu) wolno użyć wyłącznie do diagnostyki i nigdy w kodzie produkcyjnym.
+- **Wyjątek sterownika zatwierdzony przez użytkownika (P7, 2026-12-07):** NVIDIA RTX Video Super Resolution (`nvidia-vfx`) przez środowisko NGX sterownika pobiera i aktualizuje swoje modele do współdzielonego magazynu `C:\ProgramData\NVIDIA\NGX\models\{vsr,truehdr}` (ok. 23 MB) i dopisuje wpis do `nvngx_config.txt`. Ścieżkę ustala globalny klucz rejestru sterownika (`NGXCore\NGXPath`, współdzielony z DLSS), więc **nie wolno** jej przekierowywać. Monitor oznacza te zapisy klasą `driver_exception`. Każdy inny zapis NGX/VFX na C: jest błędem. RTX Video Frame Generation, Real-ESRGAN i RIFE/FILM nie zapisują niczego na C:.
 - Strażnik widzi operacje Pythona. Zapisy natywne (sterownik CUDA, Qt, `ollama.exe`, WSL) weryfikuj monitorem: `scripts/monitor_c_writes.py` (watcher C: + okno bazowe). Po dodaniu nowego komponentu uruchom go pod monitorem i opisz wynik w raporcie.
 
 ## 2. Repozytorium i dane prywatne

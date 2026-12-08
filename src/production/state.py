@@ -1,0 +1,510 @@
+"""Persistent production state of one project (P7 §8/§10, P7.1 §2/§3/§5).
+
+Single source of truth stays in the existing engines (Director state, image_assets.json, video_assets.json,
+final_editing_plan.json). ``projects/<p>/production/production.json`` only adds what they do not store:
+user inputs of the simple flow, acceptance *gates* of the four stages (manual / automatic / draft) with the
+fingerprints they were accepted at, the persistent task queue and measured stage timings.
+
+Stage status (derived on every read, never stale):
+  not_started · generating · review ("do akceptacji") · accepted · needs_update ("wymaga aktualizacji") · error
+A gate never deletes downstream results: when an upstream fingerprint changes, the downstream stage is only
+marked ``needs_update`` and per-item staleness tells exactly which images / clips must be refreshed.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from src import paths
+
+STAGES = ("scenario", "storyboard", "shots", "edit")
+STAGES_PL = {"scenario": "Scenariusz", "storyboard": "Storyboard", "shots": "Ujęcia", "edit": "Montaż"}
+STATUS_PL = {"not_started": "nie rozpoczęto", "generating": "generowanie", "review": "do akceptacji",
+             "accepted": "zaakceptowany", "needs_update": "wymaga aktualizacji", "error": "błąd", "paused": "wstrzymano"}
+ACCEPT_KINDS = ("manual", "auto", "draft")
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _h(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
+def _read(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+_WRITE_LOCK = threading.Lock()
+
+
+def atomic_write(p: Path, data):
+    """Atomic JSON write, safe for the GUI thread and task threads of one process (shared lock, temp name per
+    thread) and for a reader in another process holding the file for a moment (Windows refuses the replace with
+    WinError 5 / 32 then — retried for up to ~5 s)."""
+    paths.ensure_inside(p, "stan produkcji")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, ensure_ascii=False, indent=1)
+    with _WRITE_LOCK:
+        tmp = p.with_name(p.name + f".{os.getpid()}_{threading.get_ident()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        for attempt in range(50):
+            try:
+                os.replace(tmp, p)
+                return
+            except PermissionError:
+                if attempt == 49:
+                    tmp.unlink(missing_ok=True)
+                    raise
+                time.sleep(0.1)
+
+
+DEFAULT = {
+    "format": "vclipmk.production", "format_version": 1,
+    "audio": None, "inputs": {"lyrics_source": None, "lyrics_text": None, "acestep_json": None, "style": "", "hints": "",
+                              "video_type": "auto", "quality_profile": "standard", "budget_profile": "economy",
+                              "work_mode": "semi"},
+    "gates": {s: None for s in STAGES},
+    "current_stage": "scenario",
+    "queue": [],
+    "timings": {},
+    "exports": [],
+    "errors": {},
+    "running": None,
+}
+
+
+class ProductionState:
+    def __init__(self, project_dir: str | Path):
+        self.pdir = Path(project_dir)
+        self.file = self.pdir / "production" / "production.json"
+        self.data = self._load()
+
+    def _load(self):
+        d = _read(self.file)
+        if d is None and self.file.exists():  # being replaced by another thread / process: retry, never fall back
+            for _ in range(50):                # to defaults (a later save would wipe the project state)
+                time.sleep(0.1)
+                d = _read(self.file)
+                if d is not None:
+                    break
+            else:
+                if getattr(self, "data", None) is not None:
+                    return self.data
+                raise OSError(f"Nie można odczytać stanu produkcji: {self.file}")
+        d = d or {}
+        base = copy.deepcopy(DEFAULT)
+        base.update({k: v for k, v in d.items() if k in base or k.startswith("x_")})
+        base["inputs"] = {**DEFAULT["inputs"], **(d.get("inputs") or {})}
+        base["gates"] = {**DEFAULT["gates"], **(d.get("gates") or {})}
+        return base
+
+    def reload(self):
+        self.data = self._load()
+        return self
+
+    def save(self):
+        self.data["updated_at"] = now()
+        atomic_write(self.file, self.data)
+
+    # ------------------------------------------------------------------ fingerprints of stage outputs
+    def director_dir(self):
+        vers = self.pdir / "director" / "versions"
+        if not vers.exists():
+            return None
+        acc = _read(self.pdir / "director" / "work" / "state.json") or {}
+        accepted = (acc.get("accepted") or {}) if isinstance(acc.get("accepted"), dict) else {}
+        v = accepted.get("version")
+        if v and (vers / v).exists():
+            return vers / v
+        all_v = sorted(p for p in vers.iterdir() if p.is_dir())
+        return all_v[-1] if all_v else None
+
+    def scenario_accepted_version(self):
+        st = _read(self.pdir / "director" / "work" / "state.json") or {}
+        a = st.get("accepted")
+        return a.get("version") if isinstance(a, dict) and a.get("version") else None
+
+    def fp_scenario(self):
+        d = self.director_dir()
+        if d is None:
+            return None
+        parts = [d.name]
+        for f in ("storyboard.json", "generation_queue.json", "editing_plan.json"):
+            p = d / f
+            parts.append(p.stat().st_mtime_ns if p.exists() else None)
+        return _h(parts)
+
+    def images(self):
+        return _read(self.pdir / "assets" / "image_assets.json")
+
+    def videos(self):
+        return _read(self.pdir / "assets" / "video_assets.json")
+
+    def fp_storyboard(self):
+        ia = self.images()
+        if not ia:
+            return None
+        imgs = ia.get("images") or {}
+        return _h({k: (imgs.get(s.get("chosen")) or {}).get("sha256") for k, s in sorted((ia.get("slots") or {}).items())})
+
+    def fp_shots(self):
+        va = self.videos()
+        if not va:
+            return None
+        vids = va.get("videos") or {}
+        return _h({k: (vids.get(c.get("chosen")) or {}).get("sha256") for k, c in sorted((va.get("clips") or {}).items())})
+
+    def fp_edit(self):
+        p = self.pdir / "editing" / "final_editing_plan.json"
+        if not p.exists():
+            return None
+        d = _read(p) or {}
+        return _h({"shots": [(s.get("id"), s.get("clip_id"), s.get("start_frame"), s.get("end_frame"), s.get("source_in_frame"))
+                             for s in d.get("shots") or []], "subs": d.get("subtitles"), "color": d.get("color_grading")})
+
+    FP = {"scenario": "fp_scenario", "storyboard": "fp_storyboard", "shots": "fp_shots", "edit": "fp_edit"}
+
+    def fingerprint(self, stage):
+        return getattr(self, self.FP[stage])()
+
+    def upstream(self, stage):
+        i = STAGES.index(stage)
+        return STAGES[i - 1] if i > 0 else None
+
+    # ------------------------------------------------------------------ per-item details
+    def storyboard_items(self):
+        """Clip start frames in montage order with status (generated / accepted / rejected / missing / stale)."""
+        ia = self.images() or {}
+        slots, imgs = ia.get("slots") or {}, ia.get("images") or {}
+        order = self.clip_order()
+        out = []
+        for cid in order:
+            s = slots.get(f"clip:{cid}:start")
+            if s is None:
+                out.append({"clip_id": cid, "slot": f"clip:{cid}:start", "status": "missing"})
+                continue
+            im = imgs.get(s.get("chosen")) or {}
+            st = "accepted" if s.get("accepted") else ("rejected" if s.get("status") == "rejected" else
+                                                        "missing" if not im else "stale" if s.get("stale_reason_pl") else "review")
+            out.append({"clip_id": cid, "slot": s["key"], "status": st, "path": im.get("path"), "sha256": im.get("sha256"),
+                        "prompt": im.get("prompt"), "versions": s.get("versions") or [], "chosen": s.get("chosen"),
+                        "locked": bool(s.get("locked")), "stale_reason_pl": s.get("stale_reason_pl")})
+        return out
+
+    def reference_items(self):
+        ia = self.images() or {}
+        slots, imgs = ia.get("slots") or {}, ia.get("images") or {}
+        out = []
+        for k, s in slots.items():
+            if s.get("kind") == "clip":
+                continue
+            im = imgs.get(s.get("chosen")) or {}
+            out.append({"slot": k, "kind": s.get("kind"), "target": s.get("target"), "view": s.get("view"),
+                        "status": "accepted" if s.get("accepted") else ("missing" if not im else "review"),
+                        "path": im.get("path"), "label_pl": s.get("label_pl")})
+        return out
+
+    def clip_order(self):
+        """Clip ids in montage (first-use) order from the director's editing plan."""
+        d = self.director_dir()
+        ep = _read(d / "editing_plan.json") if d else None
+        seen = []
+        for sh in (ep or {}).get("shots") or []:
+            c = sh.get("clip_id")
+            if c and c not in seen:
+                seen.append(c)
+        for c in (ep or {}).get("clips") or []:
+            cid = c.get("id") or c.get("clip_id")
+            if cid and cid not in seen:
+                seen.append(cid)
+        return seen
+
+    def shot_items(self):
+        va = self.videos() or {}
+        clips, vids = va.get("clips") or {}, va.get("videos") or {}
+        ia = self.images() or {}
+        kf = {}
+        for s in (ia.get("slots") or {}).values():
+            if s.get("kind") == "clip" and s.get("view") == "start":
+                im = (ia.get("images") or {}).get(s.get("chosen"), {})
+                kf[s.get("target")] = {im.get("sha256"), (im.get("video_ready") or {}).get("sha256")} - {None}
+        out = []
+        for cid in self.clip_order():
+            c = clips.get(cid)
+            v = vids.get((c or {}).get("chosen")) or {}
+            if not c or not v:
+                out.append({"clip_id": cid, "status": "missing"})
+                continue
+            stale = bool(c.get("stale_reason_pl") or v.get("stale")) or (
+                v.get("start_frame_sha256") and kf.get(cid) and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural"))
+            st = ("accepted" if c.get("accepted") else "rejected" if c.get("status") == "rejected" else
+                  "stale" if stale else "review")
+            out.append({"clip_id": cid, "status": st, "path": v.get("path"), "versions": c.get("versions") or [],
+                        "chosen": c.get("chosen"), "prompt": v.get("prompt"), "model": v.get("model"),
+                        "procedural": bool(v.get("procedural")), "seconds": (v.get("benchmark") or {}).get("total_seconds"),
+                        "locked": bool(c.get("locked")), "stale": bool(stale)})
+        return out
+
+    # ------------------------------------------------------------------ status
+    def has_output(self, stage):
+        if stage == "scenario":
+            return self.director_dir() is not None
+        if stage == "storyboard":
+            items = self.storyboard_items()
+            return bool(items) and all(i["status"] != "missing" for i in items)
+        if stage == "shots":
+            items = self.shot_items()
+            return bool(items) and all(i["status"] != "missing" for i in items)
+        if stage == "edit":
+            return bool(self.data.get("exports"))
+        return False
+
+    def any_output(self, stage):
+        if stage == "storyboard":  # references waiting for acceptance count as output to review
+            return (any(i["status"] != "missing" for i in self.storyboard_items())
+                    or any(r["status"] != "missing" for r in self.reference_items()))
+        if stage == "shots":
+            return any(i["status"] != "missing" for i in self.shot_items())
+        return self.has_output(stage)
+
+    def status(self, stage):
+        run = self.data.get("running") or {}
+        if run.get("stage") == stage and run.get("pid") and owner_alive(run, self.pdir)[0]:
+            return "paused" if run.get("paused") else "generating"
+        if (self.data.get("errors") or {}).get(stage):
+            return "error"
+        gate = self.data["gates"].get(stage) or self.implicit_gate(stage)
+        up = self.upstream(stage)
+        up_fp = self.fingerprint(up) if up else None
+        if gate and gate.get("accepted"):
+            if up and gate.get("upstream_fp") and up_fp != gate.get("upstream_fp"):
+                return "needs_update"
+            if stage != "edit" and gate.get("fp") and self.fingerprint(stage) != gate.get("fp"):
+                return "review"  # accepted, then the user changed an item: needs a new acceptance, nothing lost
+            return "accepted"
+        if not self.any_output(stage):
+            return "not_started"
+        if stage in ("storyboard", "shots"):
+            items = self.storyboard_items() if stage == "storyboard" else self.shot_items()
+            if any(i["status"] == "stale" for i in items):
+                return "needs_update"
+        if up and self.data["gates"].get(up) and self.data["gates"][up].get("accepted") is False:
+            return "needs_update"
+        return "review"
+
+    def gate(self, stage):
+        return self.data["gates"].get(stage) or self.implicit_gate(stage) or {}
+
+    def implicit_gate(self, stage):
+        """Acceptance made in the advanced tabs (P3 director / per-item P4–P5) counts in the simple view too.
+        Never written to production.json: an explicit gate (manual / auto / draft) always wins."""
+        if stage == "scenario":
+            acc = (_read(self.pdir / "director" / "work" / "state.json") or {}).get("accepted")
+            if acc:
+                return {"accepted": True, "kind": "manual", "implicit": True}
+        elif stage in ("storyboard", "shots"):
+            items = self.storyboard_items() if stage == "storyboard" else self.shot_items()
+            if items and all(i["status"] == "accepted" for i in items):
+                return {"accepted": True, "kind": "manual", "implicit": True}
+        return None
+
+    def summary(self):
+        return {s: self.status(s) for s in STAGES}
+
+    # ------------------------------------------------------------------ gates
+    def accept(self, stage, kind="manual", note=None):
+        assert kind in ACCEPT_KINDS
+        up = self.upstream(stage)
+        self.data["gates"][stage] = {"accepted": True, "kind": kind, "at": now(), "fp": self.fingerprint(stage),
+                                     "upstream_fp": self.fingerprint(up) if up else None, "note": note}
+        self.data["errors"].pop(stage, None)
+        i = STAGES.index(stage)
+        if i + 1 < len(STAGES) and self.data.get("current_stage") == stage:
+            self.data["current_stage"] = STAGES[i + 1]
+        self.save()
+
+    def unaccept(self, stage):
+        g = self.data["gates"].get(stage)
+        if g:
+            g["accepted"] = False
+            g["revoked_at"] = now()
+        self.save()
+
+    def set_error(self, stage, message_pl, hint_pl=None):
+        self.data["errors"][stage] = {"at": now(), "message_pl": message_pl, "hint_pl": hint_pl}
+        self.save()
+
+    def clear_error(self, stage):
+        if self.data["errors"].pop(stage, None) is not None:
+            self.save()
+
+    # ------------------------------------------------------------------ persistent task queue
+    def enqueue(self, stage, kind, params=None, dedupe=True):
+        q = self.data["queue"]
+        if dedupe:
+            for t in q:
+                if t["stage"] == stage and t["kind"] == kind and t["params"] == (params or {}) and t["status"] in ("pending", "running", "paused"):
+                    return t
+        t = {"id": f"T{int(time.time() * 1000)}_{len(q)}", "stage": stage, "kind": kind, "params": params or {},
+             "status": "pending", "created_at": now()}
+        q.append(t)
+        self.save()
+        return t
+
+    def task_update(self, tid, **fields):
+        for t in self.data["queue"]:
+            if t["id"] == tid:
+                t.update(fields)
+                if fields.get("status") in ("done", "failed", "cancelled", "superseded", "interrupted"):
+                    t["finished_at"] = now()
+                    _ACTIVE_TASKS.discard(tid)
+        self.save()
+
+    def pending_tasks(self):
+        return [t for t in self.data["queue"] if t["status"] in ("pending", "running", "paused", "interrupted")]
+
+    def task_start(self, tid, **fields):
+        """Mark a queue task running in *this* process: PID + process creation time identify the owner,
+        the in-process registry tells whether its task thread is still alive (see ``owner_alive``)."""
+        _ACTIVE_TASKS.add(tid)
+        self.task_update(tid, status="running", **process_identity(), **fields)
+
+    def recover_after_crash(self) -> list[dict]:
+        """P7.1 orphan recovery. A task / running record whose owner is gone (crash, kill, reboot, PID reused by
+        another program, or a task thread of this process that no longer runs) becomes 'interrupted' (resumable:
+        finished items are kept, only the missing ones are computed again). An orphaned worker process that
+        still runs without its owner is stopped (verified by PID + creation time, never a foreign process).
+        Returns what was recovered (empty list = nothing to do)."""
+        found = []
+        run = self.data.get("running")
+        if run:
+            ok, why = owner_alive(run, self.pdir)
+            if not ok:
+                found.append({"what": "running", "stage": run.get("stage"), "reason": why,
+                              "worker_stopped": _stop_orphan_worker(run)})
+                self.data["running"] = None
+        for t in self.data["queue"]:
+            if t["status"] in ("running", "paused"):
+                ok, why = owner_alive(t, None)
+                if not ok:
+                    t["status"] = "interrupted"
+                    t["interrupted_at"] = now()
+                    t["interrupted_reason"] = why
+                    found.append({"what": "task", "id": t["id"], "stage": t.get("stage"), "kind": t.get("kind"), "reason": why})
+        if found:
+            self.save()
+        return found
+
+    def set_running(self, stage, pid=None, label_pl=None, paused=False, worker_pid=None):
+        """Running record of the stage. Owner = this process (PID + creation time); ``worker_pid`` = the worker
+        subprocess (P4/P5) with its creation time, so a restart can tell a live worker from a reused PID."""
+        key = str(self.pdir.resolve())
+        if stage:
+            rec = {"stage": stage, **process_identity(pid), "label_pl": label_pl, "paused": paused, "at": now()}
+            if worker_pid:
+                w = process_identity(worker_pid)
+                rec.update(worker_pid=w["pid"], worker_create_time=w["create_time"])
+            self.data["running"] = rec
+            _ACTIVE_RUNS.add(key)
+        else:
+            self.data["running"] = None
+            _ACTIVE_RUNS.discard(key)
+        self.save()
+
+    def add_timing(self, key, seconds):
+        self.data["timings"][key] = round(float(self.data["timings"].get(key, 0.0)) + float(seconds), 2)
+        self.save()
+
+
+# ---------------------------------------------------------------------- process liveness (P7.1 orphan recovery)
+_ACTIVE_TASKS: set[str] = set()   # queue task ids whose task thread runs in this process
+_ACTIVE_RUNS: set[str] = set()    # project dirs with a running record owned by this process
+CREATE_TIME_TOLERANCE = 1.0       # s (psutil create_time is rounded differently on some Windows builds)
+
+
+def task_finished(tid):
+    _ACTIVE_TASKS.discard(tid)
+
+
+def process_identity(pid=None) -> dict:
+    pid = int(pid or os.getpid())
+    try:
+        import psutil
+        ct = round(psutil.Process(pid).create_time(), 3)
+    except Exception:  # noqa: BLE001
+        ct = None
+    return {"pid": pid, "create_time": ct}
+
+
+def _iso_ts(s):
+    try:
+        return datetime.fromisoformat(str(s).replace(" ", "T")).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def _proc_matches(pid, create_time, started_iso=None):
+    """(alive, reason). Same PID *and* same creation time = the same process. Records written before P7.1 have no
+    creation time: then the process must at least be older than the task start (otherwise the PID was reused)."""
+    if not pid:
+        return False, "brak PID"
+    try:
+        import psutil
+        p = psutil.Process(int(pid))
+        ct = p.create_time()
+        if p.status() == psutil.STATUS_ZOMBIE:
+            return False, "proces zakończony (zombie)"
+    except Exception:  # noqa: BLE001 — NoSuchProcess / AccessDenied of a foreign process
+        return False, f"proces {pid} nie istnieje"
+    if create_time is not None:
+        if abs(ct - float(create_time)) > CREATE_TIME_TOLERANCE:
+            return False, f"PID {pid} należy teraz do innego procesu (inny czas utworzenia)"
+        return True, "ok"
+    t0 = _iso_ts(started_iso)
+    if t0 is not None and ct > t0 + CREATE_TIME_TOLERANCE:
+        return False, f"PID {pid} należy teraz do innego procesu (utworzony po starcie zadania)"
+    return True, "ok"
+
+
+def owner_alive(rec: dict, pdir=None):
+    """Is the process that owns a running record / queue task still working on it?
+    Another process: PID + creation time. This process: only while its task thread is registered as running."""
+    pid = rec.get("pid")
+    ok, why = _proc_matches(pid, rec.get("create_time"), rec.get("started_at") or rec.get("at") or rec.get("created_at"))
+    if not ok:
+        return False, why
+    if int(pid) == os.getpid():
+        if "id" in rec:  # queue task
+            alive = rec["id"] in _ACTIVE_TASKS
+        else:
+            alive = pdir is not None and str(Path(pdir).resolve()) in _ACTIVE_RUNS
+        return (True, "ok") if alive else (False, "wątek zadania w tym procesie już nie działa")
+    return True, "ok"
+
+
+def _stop_orphan_worker(run: dict):
+    """Stop a worker subprocess left without its owner — only if PID *and* creation time still match."""
+    wpid = run.get("worker_pid")
+    if not wpid or run.get("worker_create_time") is None:
+        return None
+    ok, _ = _proc_matches(wpid, run["worker_create_time"])
+    if not ok:
+        return False
+    from src.workers.process_runner import kill_tree
+    kill_tree(int(wpid))
+    return True
+
+
+def _alive(pid) -> bool:  # kept for callers outside this module
+    return _proc_matches(pid, None)[0]

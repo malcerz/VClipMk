@@ -1,0 +1,206 @@
+{
+ "720p24": {
+  "range_s": [
+   20.0,
+   30.0
+  ],
+  "settings": {
+   "codec": "h265",
+   "quality": "standard",
+   "order": "interp_first",
+   "width": 1280,
+   "height": 720,
+   "fps": "24/1",
+   "upscaler": {
+    "kind": "lanczos"
+   }
+  },
+  "total_s": 9.37,
+  "postprocess_s": 6.992,
+  "worker_load_s": null,
+  "worker_fps": null,
+  "frames": 240,
+  "render_s": 0.775,
+  "render_fps": 309.68,
+  "vram_peak_mib": 3547,
+  "ram_peak_gib": 29.18,
+  "worker_rss_peak_mib": null,
+  "power_mean_w": null,
+  "power_peak_w": null,
+  "energy_j": 40.1,
+  "cache_mb": 0.0,
+  "output_mb": 4.2,
+  "sync_pass": true,
+  "cache": {
+   "segments": null,
+   "cache_hits": null,
+   "processed": null
+  }
+ },
+ "720p30_vfg": {
+  "range_s": [
+   20.0,
+   30.0
+  ],
+  "settings": {
+   "codec": "h265",
+   "quality": "standard",
+   "order": "interp_first",
+   "width": 1280,
+   "height": 720,
+   "fps": "30/1",
+   "upscaler": {
+    "kind": "lanczos"
+   },
+   "interpolator": {
+    "kind": "vfg",
+    "mode": "MEDIUM"
+   }
+  },
+  "total_s": 16.0,
+  "postprocess_s": 12.928,
+  "worker_load_s": 0.07,
+  "worker_fps": 69.72,
+  "frames": 300,
+  "render_s": 2.078,
+  "render_fps": 144.37,
+  "vram_peak_mib": 4162,
+  "ram_peak_gib": 30.02,
+  "worker_rss_peak_mib": 1241,
+  "power_mean_w": 51.68,
+  "power_peak_w": 85.9,
+  "energy_j": 434.4,
+  "cache_mb": 113.6,
+  "output_mb": 4.51,
+  "sync_pass": true,
+  "cache": {
+   "segments": 4,
+   "cache_hits": 0,
+   "processed": 4
+  }
+ },
+ "720p60_vfg": {
+  "range_s": [
+   20.0,
+   30.0
+  ],
+  "settings": {
+   "codec": "h265",
+   "quality": "standard",
+   "order": "interp_first",
+   "width": 1280,
+   "height": 720,
+   "fps": "60/1",
+   "upscaler": {
+    "kind": "lanczos"
+   },
+   "interpolator": {
+    "kind": "vfg",
+    "mode": "MEDIUM"
+   }
+  },
+  "total_s": 19.12,
+  "postprocess_s": 14.31,
+  "worker_load_s": 0.054,
+  "worker_fps": 111.41,
+  "frames": 600,
+  "render_s": 3.211,
+  "render_fps": 186.86,
+  "vram_peak_mib": 4154,
+  "ram_peak_gib": 30.06,
+  "worker_rss_peak_mib": 1244,
+  "power_mean_w": 67.91,
+  "power_peak_w": 104.3,
+  "energy_j": 695.8,
+  "cache_mb": 182.2,
+  "output_mb": 6.33,
+  "sync_pass": true,
+  "cache": {
+   "segments": 4,
+   "cache_hits": 0,
+   "processed": 4
+  }
+ },
+ "720p60_rife": {
+  "range_s": [
+   20.0,
+   30.0
+  ],
+  "settings": {
+   "codec": "h265",
+   "quality": "standard",
+   "order": "interp_first",
+   "width": 1280,
+   "height": 720,
+   "fps": "60/1",
+   "upscaler": {
+    "kind": "lanczos"
+   },
+   "interpolator": {
+    "kind": "rife"
+   }
+  },
+  "total_s": 34.13,
+  "postprocess_s": 29.564,
+  "worker_load_s": 4.778,
+  "worker_fps": 35.23,
+  "frames": 600,
+  "render_s": 2.978,
+  "render_fps": 201.48,
+  "vram_peak_mib": 4301,
+  "ram_peak_gib": 30.45,
+  "worker_rss_peak_mib": 1694,
+  "power_mean_w": 80.7,
+  "power_peak_w": 122.7,
+  "energy_j": 2004.4,
+  "cache_mb": 164.1,
+  "output_mb": 6.82,
+  "sync_pass": true,
+  "cache": {
+   "segments": 4,
+   "cache_hits": 0,
+   "processed": 4
+  }
+ },
+ "720p60_ffmpeg": {
+  "range_s": [
+   20.0,
+   30.0
+  ],
+  "settings": {
+   "codec": "h265",
+   "quality": "standard",
+   "order": "interp_first",
+   "width": 1280,
+   "height": 720,
+   "fps": "60/1",
+   "upscaler": {
+    "kind": "lanczos"
+   },
+   "interpolator": {
+    "kind": "none"
+   }
+  },
+  "total_s": 16.49,
+  "postprocess_s": 12.643,
+  "worker_load_s": 0.018,
+  "worker_fps": 147.17,
+  "frames": 600,
+  "render_s": 2.426,
+  "render_fps": 247.32,
+  "vram_peak_mib": 3900,
+  "ram_peak_gib": 29.96,
+  "worker_rss_peak_mib": 1206,
+  "power_mean_w": 37.86,
+  "power_peak_w": 56.3,
+  "energy_j": 348.6,
+  "cache_mb": 92.9,
+  "output_mb": 6.27,
+  "sync_pass": true,
+  "cache": {
+   "segments": 4,
+   "cache_hits": 0,
+   "processed": 4
+  }
+ }
+}

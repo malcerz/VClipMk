@@ -1,0 +1,224 @@
+{
+ "checks": [
+  {
+   "name": "startup recovery ran (orphaned tasks -> interrupted)",
+   "pass": true,
+   "recovered": {}
+  },
+  {
+   "name": "simple mode is default (no technical tabs visible)",
+   "pass": true
+  },
+  {
+   "name": "stage 1 ready for acceptance",
+   "pass": true,
+   "status": "review"
+  },
+  {
+   "name": "scenario view shows concepts",
+   "pass": true,
+   "concepts": 3
+  },
+  {
+   "name": "director limited to the 20–30 s fragment and <= 5 unique clips",
+   "pass": true,
+   "range": [
+    20.0,
+    30.0
+   ],
+   "unique_clips": 3
+  },
+  {
+   "name": "P1 + P2 computed for the new song",
+   "pass": true,
+   "timings": {
+    "P1": 340.07,
+    "P2": 113.04,
+    "P3": 138.55
+   }
+  },
+  {
+   "name": "gate: storyboard refused before scenario acceptance",
+   "pass": true,
+   "text": "<b>Problem:</b> Najpierw zaakceptuj scenariusz (etap 1).<br><b>Co zrobić:</b> Ponów zadanie."
+  },
+  {
+   "name": "scenario accepted manually",
+   "pass": true
+  },
+  {
+   "name": "storyboard generated",
+   "pass": false,
+   "n": 3
+  },
+  {
+   "name": "gate: no video before storyboard acceptance",
+   "pass": true,
+   "text": "<b>Problem:</b> Nie rozpoczynam generowania wideo przed akceptacją storyboardu (etap 2).<br><b>Co zrobić:</b> Ponów zadanie."
+  },
+  {
+   "name": "regenerate one image adds a version, others untouched",
+   "pass": false,
+   "slot": "clip:CLIP_001:start",
+   "versions": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "going back keeps storyboard",
+   "pass": true
+  },
+  {
+   "name": "storyboard accepted manually",
+   "pass": false
+  },
+  {
+   "name": "all clips generated",
+   "pass": false,
+   "n": 3,
+   "procedural": 0
+  },
+  {
+   "name": "<= 5 unique clips, AI clips generated at ~480p (fastest profile)",
+   "pass": false,
+   "clips": 3,
+   "heights": []
+  },
+  {
+   "name": "E2E finished without an exception",
+   "pass": false,
+   "error": "TypeError(\"'NoneType' object is not subscriptable\")",
+   "tb": "Traceback (most recent call last):\n  File \"J:\\VClipMk\\scripts\\run_p71_e2e_gui.py\", line 318, in _main_safe\n    return main()\n  File \"J:\\VClipMk\\scripts\\run_p71_e2e_gui.py\", line 234, in main\n    vb = len(st.videos()[\"clips\"][cid].get(\"versions\") or [])\nTypeError: 'NoneType' object is not subscriptable\n"
+  }
+ ],
+ "timeline": [
+  {
+   "stage1_start": "resume_interrupted",
+   "resume_text": "Przerwane zadanie: Generowanie scenariusza (analiza, tekst, reżyser)… (etap Scenariusz). Gotowe wyniki są zachowane — dokończę tylko brakujące elementy. (Powód: proces 17376 nie istnieje.)"
+  },
+  {
+   "step": "Generuj scenariusz (P1+P2+P3)",
+   "seconds": 593.3,
+   "active_seconds": 592.2,
+   "events": 206,
+   "max_gui_latency_s": 0.047,
+   "gpu_before": {
+    "vram_used_mb": 1494,
+    "vram_total_mb": 16303,
+    "util_pct": 2
+   },
+   "activity": "Scenariusz gotowy do akceptacji",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "storyboard before scenario acceptance (must be refused)",
+   "seconds": 1.5,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.047,
+   "gpu_before": {
+    "vram_used_mb": 1378,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Zadanie przerwane błędem.",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Akceptuj i generuj storyboard (P4)",
+   "seconds": 90.9,
+   "active_seconds": 89.9,
+   "events": 212,
+   "max_gui_latency_s": 0.113,
+   "gpu_before": {
+    "vram_used_mb": 1378,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Storyboard gotowy do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "ujęcia przed akceptacją storyboardu (must be refused)",
+   "seconds": 1.6,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.113,
+   "gpu_before": {
+    "vram_used_mb": 1378,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Zadanie przerwane błędem.",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Generuj ponownie (1 obraz)",
+   "seconds": 1.5,
+   "active_seconds": 0.0,
+   "events": 7,
+   "max_gui_latency_s": 0.113,
+   "gpu_before": {
+    "vram_used_mb": 1378,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Storyboard gotowy do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "dialog": [
+    "Akceptacja storyboardu",
+    "Brakujące lub odrzucone klatki: CLIP_001, CLIP_002, CLIP_003"
+   ]
+  },
+  {
+   "step": "Akceptuj i generuj ujęcia (P5)",
+   "seconds": 1.5,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.113,
+   "gpu_before": {
+    "vram_used_mb": 1378,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Storyboard gotowy do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  }
+ ],
+ "suspend_gaps": [],
+ "passed": 10,
+ "total": 16
+}

@@ -1,0 +1,71 @@
+{
+ "checks": [
+  {
+   "name": "status before recovery is not 'generating' for a dead owner",
+   "pass": true,
+   "status": "not_started"
+  },
+  {
+   "name": "dead PID -> interrupted",
+   "pass": true,
+   "reason": "proces 58024 nie istnieje"
+  },
+  {
+   "name": "PID reused (creation time differs) -> interrupted",
+   "pass": true,
+   "reason": "PID 24064 należy teraz do innego procesu (inny czas utworzenia)"
+  },
+  {
+   "name": "legacy record, PID now younger than the task -> interrupted",
+   "pass": true,
+   "reason": "PID 53040 należy teraz do innego procesu (utworzony po starcie zadania)"
+  },
+  {
+   "name": "own process, task thread not running -> interrupted",
+   "pass": true,
+   "reason": "wątek zadania w tym procesie już nie działa"
+  },
+  {
+   "name": "live owner in another process -> stays running",
+   "pass": true
+  },
+  {
+   "name": "paused task of a dead process -> interrupted",
+   "pass": true
+  },
+  {
+   "name": "running record cleared",
+   "pass": true
+  },
+  {
+   "name": "orphaned worker process stopped (PID + creation time verified)",
+   "pass": true
+  },
+  {
+   "name": "foreign live process untouched",
+   "pass": true
+  },
+  {
+   "name": "resumable: interrupted tasks listed as pending",
+   "pass": true
+  },
+  {
+   "name": "recovery logged",
+   "pass": true
+  },
+  {
+   "name": "live task of this process stays running",
+   "pass": true
+  },
+  {
+   "name": "finished task unregistered",
+   "pass": true
+  },
+  {
+   "name": "second recovery pass changes nothing",
+   "pass": true
+  }
+ ],
+ "passed": 15,
+ "total": 15
+}

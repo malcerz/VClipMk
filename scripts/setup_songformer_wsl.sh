@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=/mnt/j/VClipMk
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"  # P7 17: install folder chosen by the installer (default /mnt/j/VClipMk)
 PYTHON=python3
-# P3.0: everything (venv, pip cache, HF/torch/CUDA/matplotlib caches, temp) under /mnt/j/VClipMk only.
+# P3.0: everything (venv, pip cache, HF/torch/CUDA/matplotlib caches, temp) under $ROOT only.
 # The same variables as src/paths.py WSL_ENV (python -m src.pathcheck --print-wsl-env).
-case "$(cd "$(dirname "$0")/.." && pwd)" in "$ROOT") ;; *) echo "VClipMk musi byc w $ROOT"; exit 1;; esac
+case "$ROOT" in /mnt/c/*) echo "VClipMk nie moze byc na dysku systemowym C:"; exit 1;; /mnt/[a-z]/*) ;; *) echo "VClipMk musi byc na dysku Windows (/mnt/<dysk>/...), a jest w $ROOT"; exit 1;; esac
 export HF_HOME="$ROOT/cache/huggingface" HF_HUB_CACHE="$ROOT/cache/huggingface/hub" HUGGINGFACE_HUB_CACHE="$ROOT/cache/huggingface/hub"
 export HF_MODULES_CACHE="$ROOT/cache/huggingface/modules" TORCH_HOME="$ROOT/cache/torch" TMPDIR="$ROOT/temp" TEMP="$ROOT/temp" TMP="$ROOT/temp"
 export XDG_CACHE_HOME="$ROOT/cache/wsl/xdg" XDG_CONFIG_HOME="$ROOT/cache/wsl/config" CUDA_CACHE_PATH="$ROOT/cache/wsl/cuda"

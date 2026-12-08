@@ -17,7 +17,7 @@ FONTCONFIG_CONF = """<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>
   <dir>C:/Windows/Fonts</dir>
-  <cachedir>J:/VClipMk/cache/fontconfig</cachedir>
+  <cachedir>{cachedir}</cachedir>
 </fontconfig>
 """
 
@@ -28,7 +28,7 @@ def ensure_fontconfig() -> tuple[Path, Path]:
     fc_dir.mkdir(parents=True, exist_ok=True)
     fc_file = fc_dir / "fonts.conf"
     if not fc_file.exists():
-        fc_file.write_text(FONTCONFIG_CONF, encoding="utf-8")
+        fc_file.write_text(FONTCONFIG_CONF.format(cachedir=fc_dir.as_posix()), encoding="utf-8")
     return fc_dir, fc_file
 
 
@@ -142,9 +142,12 @@ def source_time_span(source_in_frame: int, source_out_frame: int, source_fps: Fr
     return Fraction(int(source_in_frame), 1) / s_fps, Fraction(int(source_out_frame), 1) / s_fps
 
 
-def probe_media(path: str | Path, read_packets: bool = False) -> dict:
+def probe_media(path: str | Path, read_packets: bool = False, count: str = "frames") -> dict:
     """Inspect a video or audio file via ffprobe with exact frame count, PTS, FPS, timebase,
     and distinction between last frame PTS and full stream duration.
+
+    ``count="packets"`` counts demuxed packets instead of decoding every frame (one packet == one frame for
+    the P7 lossless intermediates); decoding a 4K60 4:4:4 intermediate can take minutes.
     """
     p = Path(path)
     if not p.exists() or p.stat().st_size == 0:
@@ -157,12 +160,14 @@ def probe_media(path: str | Path, read_packets: bool = False) -> dict:
         "stream=index,codec_type,codec_name,profile,width,height,sample_aspect_ratio,"
         "display_aspect_ratio,pix_fmt,color_space,color_transfer,color_primaries,color_range,"
         "r_frame_rate,avg_frame_rate,time_base,start_time,start_pts,duration,duration_ts,"
-        "nb_frames,nb_read_frames,sample_rate,channels,channel_layout,bit_rate",
-        "-count_frames",
+        "nb_frames,nb_read_frames,nb_read_packets,sample_rate,channels,channel_layout,bit_rate",
+        "-count_packets" if count == "packets" else "-count_frames",
         "-of", "json",
         str(p),
     ]
-    out = subprocess.check_output(cmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=60)
+    # large files (4K / 60 fps exports) need more than a minute to decode for an exact frame count
+    timeout = max(300, int(p.stat().st_size / 2 ** 20 / 4))
+    out = subprocess.check_output(cmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=timeout)
     data = json.loads(out)
     streams = data.get("streams") or []
     fmt = data.get("format") or {}
@@ -185,7 +190,7 @@ def probe_media(path: str | Path, read_packets: bool = False) -> dict:
         r_fps = parse_rational(vstream.get("r_frame_rate"), Fraction(24, 1))
         avg_fps = parse_rational(vstream.get("avg_frame_rate"), r_fps)
         fps = avg_fps if avg_fps > 0 else r_fps
-        nb_read = vstream.get("nb_read_frames")
+        nb_read = vstream.get("nb_read_packets") if count == "packets" else vstream.get("nb_read_frames")
         nb_hdr = vstream.get("nb_frames")
         num_frames = int(nb_read) if (nb_read and str(nb_read).isdigit()) else (
             int(nb_hdr) if (nb_hdr and str(nb_hdr).isdigit()) else 0

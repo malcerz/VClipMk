@@ -1,0 +1,129 @@
+{
+ "checks": [
+  {
+   "name": "startup recovery ran (orphaned tasks -> interrupted)",
+   "pass": true,
+   "recovered": {}
+  },
+  {
+   "name": "simple mode is default (no technical tabs visible)",
+   "pass": true
+  },
+  {
+   "name": "stage 1 ready for acceptance",
+   "pass": true,
+   "status": "review"
+  },
+  {
+   "name": "scenario view shows concepts",
+   "pass": true,
+   "concepts": 3
+  },
+  {
+   "name": "director limited to the 20–30 s fragment and <= 5 unique clips",
+   "pass": true,
+   "range": [
+    20.0,
+    30.0
+   ],
+   "unique_clips": 3
+  },
+  {
+   "name": "P1 + P2 computed for the new song",
+   "pass": true,
+   "timings": {
+    "P1": 9.92,
+    "P2": 0.81,
+    "P3": 137.81
+   }
+  },
+  {
+   "name": "gate: storyboard refused before scenario acceptance",
+   "pass": true,
+   "text": "<b>Problem:</b> Najpierw zaakceptuj scenariusz (etap 1).<br><b>Co zrobić:</b> Ponów zadanie."
+  },
+  {
+   "name": "scenario accepted manually",
+   "pass": true
+  },
+  {
+   "name": "storyboard stage reports references waiting (not 'ready') and status review",
+   "pass": true,
+   "activity": "Referencje gotowe (4) — wybierz wersje i zaakceptuj je („Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.",
+   "status": "review",
+   "waiting": 4
+  },
+  {
+   "name": "E2E finished without an exception",
+   "pass": false,
+   "error": "ImportError(\"cannot import name 'ImageStore' from 'src.imagegen.assets' (J:\\\\VClipMk\\\\src\\\\imagegen\\\\assets.py)\")",
+   "tb": "Traceback (most recent call last):\n  File \"J:\\VClipMk\\scripts\\run_p71_e2e_gui.py\", line 340, in _main_safe\n    return main()\n  File \"J:\\VClipMk\\scripts\\run_p71_e2e_gui.py\", line 202, in main\n    pv._sb_accept_valid()                     # \"Akceptuj wszystkie poprawne\"\n  File \"J:\\VClipMk\\src\\gui\\production_view.py\", line 1339, in _sb_accept_valid\n    acc = self.orch.accept_all_valid_images()\n  File \"J:\\VClipMk\\src\\production\\orchestrator.py\", line 380, in accept_all_valid_images\n    self.accept_images(acc)\n  File \"J:\\VClipMk\\src\\production\\orchestrator.py\", line 365, in accept_images\n    s = self.image_store()\n  File \"J:\\VClipMk\\src\\production\\orchestrator.py\", line 361, in image_store\n    from src.imagegen.assets import ImageStore\nImportError: cannot import name 'ImageStore' from 'src.imagegen.assets' (J:\\VClipMk\\src\\imagegen\\assets.py)\n"
+  }
+ ],
+ "timeline": [
+  {
+   "stage1_start": "btn_scenario",
+   "resume_text": null
+  },
+  {
+   "step": "Generuj scenariusz (P1+P2+P3)",
+   "seconds": 150.1,
+   "active_seconds": 149.1,
+   "events": 31,
+   "max_gui_latency_s": 0.048,
+   "gpu_before": {
+    "vram_used_mb": 1443,
+    "vram_total_mb": 16303,
+    "util_pct": 1
+   },
+   "activity": "Scenariusz gotowy do akceptacji",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "storyboard before scenario acceptance (must be refused)",
+   "seconds": 1.5,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.048,
+   "gpu_before": {
+    "vram_used_mb": 1375,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Zadanie przerwane błędem.",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Akceptuj i generuj storyboard (P4)",
+   "seconds": 69.5,
+   "active_seconds": 68.5,
+   "events": 210,
+   "max_gui_latency_s": 0.139,
+   "gpu_before": {
+    "vram_used_mb": 1373,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Referencje gotowe (4) — wybierz wersje i zaakceptuj je („Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  }
+ ],
+ "suspend_gaps": [],
+ "passed": 9,
+ "total": 10
+}

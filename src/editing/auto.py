@@ -25,15 +25,11 @@ from src.editing import transitions as TR
 from src.editing import validation as VAL
 
 
-def auto_create_music_video(
+def prepare_plan(
     project_dir: str | Path,
-    output_path: str | Path,
     version: str | None = None,
     mode: str = "script",
     intensity: float = 0.5,
-    codec: str = "h264",
-    prefer_hw: bool = True,
-    quality: str = "standard",
     width: int = 1280,
     height: int = 720,
     fps=24,
@@ -48,15 +44,13 @@ def auto_create_music_video(
     enable_color_harmonize: bool = False,
     subtitles_enabled: bool = True,
     show_lyrics: bool = False,
-    range_seconds: tuple[float, float] | None = None,
     allow_draft: bool = False,
     allow_missing_placeholder: bool = False,
     existing_plan: dict | None = None,
     on_stage=None,
-    on_progress=None,
-    cancel_check=None,
 ) -> dict:
-    """Execute the complete 9-step automatic music video editing workflow."""
+    """Steps 1–7 of the automatic workflow (validation, selection, edit, transitions, colour, subtitles) and
+    save ``final_editing_plan.json``. Shared by P6 export and the P7 production pipeline (no rendering here)."""
     def _stage(step_no: int, title_pl: str, detail: dict | None = None):
         if on_stage:
             on_stage({"step": step_no, "total_steps": 9, "title_pl": title_pl, "detail": detail or {}})
@@ -144,6 +138,60 @@ def auto_create_music_video(
     # Save final_editing_plan.json into project/editing/
     st = STORE.EditingStore(pdir)
     plan_path = st.save(plan)
+
+    return {"status": "ready", "plan": plan, "plan_path": str(plan_path), "bundle": bundle,
+            "validation": val_report, "selection_report": sel_report}
+
+
+def auto_create_music_video(
+    project_dir: str | Path,
+    output_path: str | Path,
+    version: str | None = None,
+    mode: str = "script",
+    intensity: float = 0.5,
+    codec: str = "h264",
+    prefer_hw: bool = True,
+    quality: str = "standard",
+    width: int = 1280,
+    height: int = 720,
+    fps=24,
+    fit_mode: str = "crop",
+    audio_mode: str = "auto",
+    normalize_audio: bool = False,
+    enable_transitions: bool = False,
+    transition_type: str = "crossfade",
+    transition_frames: int = 12,
+    fade_in_frames: int = 0,
+    fade_out_frames: int = 0,
+    enable_color_harmonize: bool = False,
+    subtitles_enabled: bool = True,
+    show_lyrics: bool = False,
+    range_seconds: tuple[float, float] | None = None,
+    allow_draft: bool = False,
+    allow_missing_placeholder: bool = False,
+    existing_plan: dict | None = None,
+    on_stage=None,
+    on_progress=None,
+    cancel_check=None,
+) -> dict:
+    """Execute the complete 9-step automatic music video editing workflow."""
+    prep = prepare_plan(
+        project_dir, version=version, mode=mode, intensity=intensity, width=width, height=height, fps=fps,
+        fit_mode=fit_mode, audio_mode=audio_mode, normalize_audio=normalize_audio,
+        enable_transitions=enable_transitions, transition_type=transition_type, transition_frames=transition_frames,
+        fade_in_frames=fade_in_frames, fade_out_frames=fade_out_frames, enable_color_harmonize=enable_color_harmonize,
+        subtitles_enabled=subtitles_enabled, show_lyrics=show_lyrics, allow_draft=allow_draft,
+        allow_missing_placeholder=allow_missing_placeholder, existing_plan=existing_plan, on_stage=on_stage,
+    )
+    if prep["status"] == "blocked":
+        return prep
+    plan, bundle, plan_path = prep["plan"], prep["bundle"], prep["plan_path"]
+    val_report, sel_report = prep["validation"], prep["selection_report"]
+    t_fps = TL.parse_rational(fps)
+
+    def _stage(step_no: int, title_pl: str, detail: dict | None = None):
+        if on_stage:
+            on_stage({"step": step_no, "total_steps": 9, "title_pl": title_pl, "detail": detail or {}})
 
     # Step 8: Export MP4 / MKV
     _stage(8, f"Renderowanie teledysku ({Path(output_path).name})…")

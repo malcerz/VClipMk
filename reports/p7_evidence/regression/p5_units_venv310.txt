@@ -1,0 +1,9 @@
+PASS test_models_registry_and_reserve
+PASS test_profiles_and_generator_constraints
+PASS test_workflows_all_families
+PASS test_procedural_classifier_and_render
+PASS test_video_asset_store_versions_locks_and_staleness
+PASS test_video_qc_motion_freeze_and_strip
+PASS test_plan_unique_clips_on_existing_projects
+PASS test_oom_detection_and_runner_recovery
+TOTAL: 8/8

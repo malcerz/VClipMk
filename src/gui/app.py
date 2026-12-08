@@ -2,7 +2,7 @@ from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt, QUrl, QSignalBlocker, QRunnable, QThreadPool, QObject, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-import pyqtgraph as pg, json, sys, time
+import pyqtgraph as pg, json, os, sys, time
 from pathlib import Path
 from src import __version__, paths
 from src.audio.io import inspect_audio, SUPPORTED
@@ -235,7 +235,9 @@ class MainWindow(QMainWindow):
         self.make_models()
         self.make_bench()
         self.make_log()
+        self.make_model_manager()
         self.log(f'VClipMk {__version__} — modele GPU działają w osobnych procesach; wyniki analizy i sugestie kreatywne są rozdzielone.')
+        self.setup_modes()
 
     # ---------------------------------------------------------------- setup
     def apply_mode(self, mode):
@@ -461,7 +463,113 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(lambda i: self.editing_tab.refresh()
                                          if self.tabs.widget(i) is self.editing_tab and self.current else None)
 
+    # ---------------------------------------------------------------- P7.1 simple / advanced modes
+    def make_model_manager(self):
+        from src.gui.models_panel import ModelsPanel
+        self.models_panel = ModelsPanel(self)
+        self.tabs.addTab(self.models_panel, 'Menedżer modeli')
+        self.tabs.currentChanged.connect(lambda i: self.models_panel.refresh()
+                                         if self.tabs.widget(i) is self.models_panel else None)
+
+    def setup_modes(self):
+        """Header with the mode switch (top right); simple mode = production view only, advanced = all tabs
+        with the same production view as the first tab. Both read and write the same project data."""
+        from src.gui.production_view import ProductionView
+        from src.production import projects as PRJ
+        adv = self.takeCentralWidget()
+        shell = QWidget()
+        v = QVBoxLayout(shell)
+        v.setContentsMargins(6, 4, 6, 4)
+        head = QHBoxLayout()
+        title = QLabel(f'VClipMk {__version__}')
+        title.setStyleSheet('font-size:13pt;font-weight:700;')
+        head.addWidget(title)
+        head.addStretch(1)
+        head.addWidget(QLabel('Tryb:'))
+        self.mode_buttons = {}
+        grp = QButtonGroup(self)
+        for key, label in (('simple', 'Prosty'), ('advanced', 'Zaawansowany')):
+            b = QPushButton(label)
+            b.setCheckable(True)
+            b.clicked.connect(lambda _, k=key: self.set_ui_mode(k))
+            grp.addButton(b)
+            self.mode_buttons[key] = b
+            head.addWidget(b)
+        v.addLayout(head)
+        self.mode_stack = QStackedWidget()
+        self.simple_page = QWidget()
+        QVBoxLayout(self.simple_page).setContentsMargins(0, 0, 0, 0)
+        self.mode_stack.addWidget(self.simple_page)
+        self.mode_stack.addWidget(adv)
+        v.addWidget(self.mode_stack, 1)
+        self.setCentralWidget(shell)
+        self.production = ProductionView(self)
+        self.production.project_changed.connect(self._production_project_changed)
+        self.production.advanced_requested.connect(self._open_advanced_tab)
+        self.tabs.currentChanged.connect(self._tab_changed_sync)
+        st = PRJ.ui_state()
+        self.ui_mode = None
+        # VCLIPMK_UI_MODE / VCLIPMK_NO_RESUME: process-only overrides (automated GUI regression checks)
+        self.set_ui_mode(os.environ.get('VCLIPMK_UI_MODE') or st.get('mode') or 'simple')
+        # P7.1: tasks left 'running' by a crashed / killed / slept-through process become 'interrupted' (resumable)
+        try:
+            self.recovered_tasks = PRJ.recover_all()
+        except Exception:  # noqa: BLE001 — never block the start
+            self.recovered_tasks = {}
+        if os.environ.get('VCLIPMK_NO_RESUME') != '1':
+            self.production.open_last()
+
+    def set_ui_mode(self, mode):
+        from src.production import projects as PRJ
+        if mode == self.ui_mode:
+            return
+        self.ui_mode = mode
+        for k, b in self.mode_buttons.items():
+            b.setChecked(k == mode)
+        idx = self.tabs.indexOf(self.production)
+        if mode == 'simple':
+            if idx >= 0:
+                self.tabs.removeTab(idx)
+            self.simple_page.layout().addWidget(self.production)
+            self.production.show()
+            self.mode_stack.setCurrentIndex(0)
+        else:
+            self.simple_page.layout().removeWidget(self.production)
+            self.tabs.insertTab(0, self.production, 'Utwórz teledysk')
+            self.production.show()
+            self.mode_stack.setCurrentIndex(1)
+            self.tabs.setCurrentIndex(0)
+        self.production.refresh_all()
+        if not os.environ.get('VCLIPMK_UI_MODE'):
+            PRJ.save_ui_state(mode=mode)
+
+    def _open_advanced_tab(self, name):
+        self.set_ui_mode('advanced')
+        for i in range(self.tabs.count()):
+            if self.tabs.tabText(i) == name:
+                self.tabs.setCurrentIndex(i)
+                return
+
+    def _production_project_changed(self, pdir, audio):
+        if str(Path(audio)) != self.current and not (self.worker and self.worker.isRunning()):
+            self.set_file(audio)
+
+    def _tab_changed_sync(self, i):
+        # advanced mode: a file picked in the P1 bar becomes the production project too (same folder rules)
+        if self.tabs.widget(i) is self.production:
+            if self.current and (self.production.audio is None or str(self.production.audio) != self.current):
+                try:
+                    self.production._new_from_audio(self.current, keep_inputs=False)
+                except Exception as exc:  # noqa: BLE001
+                    self.log(f'Projekt: {exc}')
+            else:
+                self.production.refresh_all()
+
     def closeEvent(self, e):
+        try:
+            self.production.shutdown()
+        except Exception as exc:  # noqa: BLE001
+            print(f'Produkcja: zamykanie: {exc}', file=sys.stderr)
         # image & video generation run in separate processes with their own ComfyUI server:
         # cancel them so the server is stopped and VRAM released before exit
         for name, attr in (('Obrazy', 'images_tab'), ('Wideo', 'video_tab'), ('Montaż', 'editing_tab')):

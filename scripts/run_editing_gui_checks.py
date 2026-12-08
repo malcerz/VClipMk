@@ -90,6 +90,10 @@ def main():
     grab(w, "gui_editing_timeline.png")
 
     # 3. Cut boundary move + Undo + Redo
+    # G05 below locks shot 2 and the plan is saved in the project: a rerun must start from an unlocked pair
+    # (a locked neighbour correctly refuses the move — that made every rerun after the first fail G04)
+    for s in et.plan["shots"][:2]:
+        s["locked"] = False
     orig_end = int(et.plan["shots"][0]["end_frame"])
     et.move_cut_boundary(0, orig_end + 12)
     moved_end = int(et.plan["shots"][0]["end_frame"])

@@ -105,8 +105,25 @@ def select_encoder(codec: str = "h264", prefer_hw: bool = True) -> dict:
     raise RuntimeError(f"Enkoder CPU {cpu} niedostępny w FFmpeg.")
 
 
-def _encoder_args(encoder: str, quality: str = "standard", crf_override: int | None = None) -> list[str]:
+# P7: with "-b:v 0" (unconstrained VBR/CQ) av1_nvenc "-level auto" signals seq_level_idx 23 (undefined in the AV1
+# spec) at high quality; libaom and other strict decoders then refuse the whole file. Level 5.1 covers up to 2160p60.
+AV1_NVENC_LEVEL = ["-level", "5.1"]
+
+
+def _encoder_args(encoder: str, quality: str = "standard", crf_override: int | None = None,
+                  bitrate_kbps: int | None = None) -> list[str]:
     q = QUALITY_PRESETS.get(quality, QUALITY_PRESETS["standard"])
+    if bitrate_kbps:  # P7: fixed average bitrate (codec comparisons at identical bitrate)
+        b = int(bitrate_kbps)
+        rate = ["-b:v", f"{b}k", "-maxrate", f"{int(b * 1.5)}k", "-bufsize", f"{b * 2}k"]
+        common = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                  "-color_range", "tv"]
+        if encoder in ("h264_nvenc", "hevc_nvenc", "av1_nvenc"):
+            extra = ["-tag:v", "hvc1"] if encoder == "hevc_nvenc" else (AV1_NVENC_LEVEL if encoder == "av1_nvenc" else [])
+            return ["-c:v", encoder, "-preset", q["nvenc_preset"], "-rc", "vbr", *rate, *common, *extra]
+        if encoder == "libaom-av1":
+            return ["-c:v", encoder, "-cpu-used", "6", "-row-mt", "1", *rate, *common]
+        return ["-c:v", encoder, "-preset", q["cpu_preset"], *rate, *common] + (["-tag:v", "hvc1"] if encoder == "libx265" else [])
     if encoder in ("h264_nvenc", "hevc_nvenc", "av1_nvenc"):
         cq = int(crf_override if crf_override is not None else q["cq"])
         args = [
@@ -120,6 +137,8 @@ def _encoder_args(encoder: str, quality: str = "standard", crf_override: int | N
         ]
         if encoder == "hevc_nvenc":
             args += ["-tag:v", "hvc1"]
+        if encoder == "av1_nvenc":
+            args += AV1_NVENC_LEVEL
         return args
     if encoder == "libx264":
         crf = int(crf_override if crf_override is not None else q["crf"])
@@ -410,6 +429,7 @@ def render_video(
     allow_missing_placeholder: bool = False,
     on_progress=None,
     cancel_check=None,
+    bitrate_kbps: int | None = None,
 ) -> dict:
     """Render the final MP4/MKV music video with live progress, telemetry, and verification."""
     out_p = paths.ensure_inside(Path(output_path), "eksport finalnego wideo")
@@ -501,7 +521,7 @@ def render_video(
         "-filter_complex_script", str(fc_script_path),
         "-map", "[vout]",
         "-map", f"{audio_idx}:a:0",
-        *_encoder_args(enc_info["actual_encoder"], quality=quality, crf_override=crf_override),
+        *_encoder_args(enc_info["actual_encoder"], quality=quality, crf_override=crf_override, bitrate_kbps=bitrate_kbps),
         "-r", TL.fps_to_str(t_fps),
         *audio_plan["ffmpeg_args"],
     ]
@@ -631,6 +651,7 @@ def render_video(
         "container": container,
         "encoder": enc_info,
         "quality": quality,
+        "bitrate_kbps": bitrate_kbps,
         "width": dst_w,
         "height": dst_h,
         "fps_rational": TL.fps_to_str(t_fps),

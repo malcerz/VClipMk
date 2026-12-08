@@ -24,6 +24,23 @@ PROFILES = {
         "use_end_frame": False,
         "offload": "default",
     },
+    # P7: production-usable fast profile (simple-interface "Szybki"): the preview settings (~480p, LTX-2.5 INT8,
+    # single stage, distilled 8 steps) but the clip length follows the editing plan (min. required duration),
+    # unlike "preview", which caps clips at 3 s for motion previews only.
+    "fast": {
+        "label_pl": "Szybki (480p)",
+        "description_pl": "Najszybsza produkcja robocza: ~480p, długość klipu zgodna z planem montażu, przyspieszona inferencja.",
+        "generator": M.DEFAULT_PREVIEW,
+        "resolution_tier": "480p",
+        "max_duration_seconds": 6.0,
+        "fps": 24,
+        "stages": "single",
+        "steps": None,
+        "cfg": None,
+        "tiled_vae": True,
+        "use_end_frame": False,
+        "offload": "default",
+    },
     "standard": {
         "label_pl": "Standard",
         "description_pl": "Najlepszy stosunek jakości do czasu (~720p, 4–6 s, preferowane 24 FPS).",

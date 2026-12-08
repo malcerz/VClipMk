@@ -1,0 +1,678 @@
+"""P7 §8 / P7.1: one orchestrator for the automatic, semi-automatic and manual flows and the simple interface.
+
+It only *drives* the existing engines; it never re-implements them:
+  P1 ``src.pipeline.Pipeline`` + ``project.result.export``  ·  P2 ``src.lyrics.pipeline.LyricsPipeline``
+  P3 ``src.director.engine.Director``  ·  P4 ``src.imagegen.runner`` (worker process, resumable queue)
+  P5 ``src.videogen.runner`` (worker process, resumable queue)  ·  P6 ``src.editing.auto.prepare_plan``
+  P7 ``src.postprocess.engine.produce``
+Completed work is never repeated: every engine keeps its own cache / queue, and the gates in
+``production.json`` decide what still has to run. Cancel works everywhere; pause works for the queued stages
+(P4/P5 natively; P7 stops after the current shot and resumes from the per-shot cache).
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from src import paths
+from src.production import acestep as ACE
+from src.production.state import ProductionState, STAGES
+
+COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
+# measured on the RTX 5070 Ti (P4/P5/P6 reports) — used until the project has its own measurements
+DEFAULT_SECONDS = {"image": 15.0, "clip_ltx25_int8": 45.0, "clip_ltx25_int8_diffvae": 55.0, "clip_procedural": 2.0,
+                   "server_start": 60.0, "p1": 240.0, "p2": 170.0, "p3": 600.0, "p6": 15.0}
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Orchestrator:
+    def __init__(self, project_dir, audio, on_event=None):
+        self.pdir = Path(project_dir)
+        self.audio = Path(audio)
+        paths.set_active_project(self.audio, self.pdir)
+        self.state = ProductionState(self.pdir)
+        self.on_event = on_event or (lambda ev: None)
+        self._cancel = False
+        self._paused = False
+        self.proc = None
+        self.control_file = None
+        self.director = None
+
+    # ------------------------------------------------------------------ events / control
+    def emit(self, stage, kind="progress", **kw):
+        self.on_event({"stage": stage, "kind": kind, "t": time.time(), **kw})
+
+    def cancel(self):
+        self._cancel = True
+        self._send("cancel")
+
+    def pause(self):
+        self._paused = True
+        self._send("pause")
+        if self.state.data.get("running"):
+            self.state.data["running"]["paused"] = True
+            self.state.save()
+
+    def resume(self):
+        self._paused = False
+        self._send("resume")
+        if self.state.data.get("running"):
+            self.state.data["running"]["paused"] = False
+            self.state.save()
+
+    def _send(self, cmd):
+        if self.control_file is not None and self.proc is not None and self.proc.poll() is None:
+            try:
+                self.control_file.write_text(json.dumps({"command": cmd}), encoding="utf-8")
+            except OSError:
+                pass
+
+    def cancelled(self):
+        return self._cancel
+
+    def _check(self):
+        if self._cancel:
+            raise Cancelled("Anulowano")
+
+    # ------------------------------------------------------------------ inputs
+    def set_inputs(self, **inputs):
+        self.state.data["inputs"].update({k: v for k, v in inputs.items() if v is not None})
+        if "budget_overrides" in inputs:  # replaced as a whole (an empty dict clears the test excerpt)
+            self.state.data["inputs"]["budget_overrides"] = inputs["budget_overrides"] or {}
+        self.state.data["audio"] = str(self.audio)
+        self.state.save()
+
+    def lyrics_text(self):
+        inp = self.state.data["inputs"]
+        if inp.get("acestep_json"):
+            meta = ACE.load(inp["acestep_json"])
+            return meta["lyrics_plain"] or None, meta
+        return (inp.get("lyrics_text") or None), None
+
+    # ------------------------------------------------------------------ STAGE 1: P1 + P2 + P3
+    def run_scenario(self, regenerate=False, concept=None, extra_hints=None):
+        """P1 analysis, P2 lyrics sync (if text), P3 director up to its last stage + export. No intermediate gates."""
+        st = self.state
+        st.clear_error("scenario")
+        st.set_running("scenario", label_pl="Generowanie scenariusza")
+        try:
+            self._p1()
+            self._check()
+            text, ace = self.lyrics_text()
+            self._p2(text, ace)
+            self._check()
+            self._p3(text, ace, regenerate=regenerate, concept=concept, extra_hints=extra_hints)
+            st.data["current_stage"] = "scenario"
+            self.emit("scenario", "done", label_pl="Scenariusz gotowy do akceptacji")
+        except Cancelled:
+            self.emit("scenario", "cancelled", label_pl="Anulowano — ukończone kroki zostały zachowane")
+        except Exception as e:  # noqa: BLE001
+            st.set_error("scenario", str(e), _hint(e))
+            self.emit("scenario", "error", label_pl=str(e), hint_pl=_hint(e))
+            raise
+        finally:
+            st.set_running(None)
+
+    def _p1(self):
+        if (self.pdir / "analysis.json").exists():
+            self.emit("scenario", label_pl="Analiza muzyki: wynik z cache", percent=20)
+            return
+        from src.pipeline import Pipeline
+        from src.project.result import export
+        t0 = time.perf_counter()
+        # full analysis for every quality profile: the profile only changes video generation and export
+        # (analysis is a small part of the total time and the director needs Music Flamingo + Qwen descriptions)
+        engines = {"Librosa", "Beat This!", "SongFormer", "Music Flamingo", "Qwen"}
+        pipe = Pipeline(self.audio, engines, "auto", detailed_segments=True,
+                        progress=lambda label, pct: self.emit("scenario", label_pl=f"Analiza muzyki: {label}", percent=pct * 0.3),
+                        cancelled=self.cancelled)
+        try:
+            r = pipe.run()
+        except InterruptedError as e:
+            raise Cancelled(str(e)) from e
+        export(r, self.pdir)
+        self.state.add_timing("P1", time.perf_counter() - t0)
+
+    def _p2(self, text, ace):
+        lp = self.pdir / "lyrics"
+        if not text or not text.strip():
+            self.emit("scenario", label_pl="Utwór bez tekstu — synchronizacja pominięta", percent=35)
+            return
+        lp.mkdir(parents=True, exist_ok=True)
+        tfile = lp / "lyrics.txt"
+        old = tfile.read_text(encoding="utf-8") if tfile.exists() else None
+        if old == text and (lp / "lyrics_alignment.json").exists():
+            self.emit("scenario", label_pl="Synchronizacja tekstu: wynik z cache", percent=35)
+            return
+        tfile.write_text(text, encoding="utf-8")
+        from src.lyrics.export import export_all
+        from src.lyrics.pipeline import LyricsPipeline, load_analysis
+        from src.lyrics.text import parse
+        t0 = time.perf_counter()
+        lang = (ace or {}).get("vocal_language") or self.state.data["inputs"].get("language")
+        doc = parse(text, language=lang)
+        if not doc.get("language"):
+            doc = parse(text, language="pl")
+        pipe = LyricsPipeline(self.audio, doc, analysis=load_analysis(str(self.pdir / "analysis.json")),
+                              cancelled=self.cancelled)
+        pipe._progress = lambda label, pct, eta=None: self.emit("scenario", label_pl=f"Synchronizacja tekstu: {label}",
+                                                                 percent=30 + pct * 0.1, eta_s=eta)
+        res = pipe.run()
+        self._check()
+        export_all(res, lp)
+        self.state.add_timing("P2", time.perf_counter() - t0)
+
+    def get_director(self, text=None):
+        from src.director.engine import Director
+        if self.director is None:
+            if text is None:
+                text, _ = self.lyrics_text()
+            self.director = Director(self.audio, cancelled=self.cancelled, lyrics_text=text)
+        return self.director
+
+    def _p3(self, text, ace, regenerate=False, concept=None, extra_hints=None):
+        inp = self.state.data["inputs"]
+        d = self.get_director(text)
+        if d.accepted and (regenerate or concept is not None or extra_hints):
+            d.accept_scenario(value=False)  # the user explicitly asked for a new scenario
+            self.state.unaccept("scenario")
+        if d.accepted:
+            self.emit("scenario", label_pl="Scenariusz zaakceptowany — bez zmian", percent=100)
+            return
+        directions = "\n".join(x for x in (inp.get("hints"), extra_hints, ACE.director_hints(ace) if ace else None) if x)
+        settings = {"video_type": inp.get("video_type") or "auto", "directions": directions,
+                    "budget": {"profile": inp.get("budget_profile") or "economy", **(inp.get("budget_overrides") or {})}}
+        style = (inp.get("style") or "").strip()
+        if style:
+            settings.update({"aesthetic": "custom", "custom_aesthetic": style})
+        d.update_settings(settings)
+        if concept is not None:
+            d.choose_concept(int(concept))
+            d.settings["concept_mode"] = "manual"
+        t0 = time.perf_counter()
+        from src.director.engine import STAGES as DST
+        d.on_progress = lambda stg, frac, msg: self.emit("scenario", label_pl=f"Scenariusz: {msg}",
+                                                          percent=40 + 60 * (DST.index(stg) + frac) / len(DST) if stg in DST else None)
+        try:
+            if regenerate and concept is None:
+                d.run(from_stage="interpretation")
+            elif concept is not None:
+                d.run(from_stage="bible")
+            else:
+                d.run()
+        except InterruptedError as e:
+            raise Cancelled(str(e)) from e
+        self._check()
+        d.export(note="P7.1 tryb prosty")
+        try:
+            d.stop_llm()  # free VRAM for P4/P5
+        except Exception:  # noqa: BLE001
+            pass
+        self.state.add_timing("P3", time.perf_counter() - t0)
+
+    def accept_scenario(self, kind="manual"):
+        d = self.get_director()
+        if not (d.state.get("exports") or []):
+            d.export(note="akceptacja")
+        if not d.accepted:
+            d.accept_scenario()
+        self.state.accept("scenario", kind)
+
+    def scenario_view(self):
+        """Everything stage 1 shows (from the director's own outputs)."""
+        d = self.get_director()
+        try:
+            d.load_context()
+        except Exception:  # noqa: BLE001
+            pass
+        interp = d.out("interpretation") or {}
+        concepts = (d.out("concepts") or {}).get("concepts") or []
+        bible = d.out("bible") or {}
+        story = d.out("story") or {}
+        shot_plan = d.out("shot_plan") or {}
+        montage = d.out("montage") or {}
+        return {"interpretation": interp, "concepts": concepts, "chosen_concept": d.settings.get("chosen_concept"),
+                "bible": bible, "story": story, "shot_plan": shot_plan, "montage": montage, "accepted": d.accepted,
+                "estimate": self.estimate(), "settings": d.settings, "status": d.status() if d.ctx else None}
+
+    # ------------------------------------------------------------------ estimates (local benchmarks)
+    def estimate(self) -> dict:
+        from src.postprocess import profiles as PF
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else {}
+        gq = _read_json(d / "generation_queue.json") if d else {}
+        shots = len((ep or {}).get("shots") or [])
+        clips = (gq or {}).get("clips") or []
+        n_proc = sum(1 for c in clips if ((c.get("neutral") or c).get("procedural") or (c.get("actual") or {}).get("procedural")))
+        n_clips = len(clips)
+        ia = self.state.images() or {}
+        n_refs = sum(1 for s in (ia.get("slots") or {}).values() if s.get("kind") != "clip") or 6
+        prof = PF.load().get(self.state.data["inputs"].get("quality_profile") or "standard", PF.DEFAULTS["standard"])
+        clip_s = self._measured("clip", prof.get("video_generator")) or DEFAULT_SECONDS.get(f"clip_{prof.get('video_generator')}", 45.0)
+        img_s = self._measured("image") or DEFAULT_SECONDS["image"]
+        dur = float((_read_json(self.pdir / "analysis.json") or {}).get("audio", {}).get("duration_seconds") or 180.0)
+        p7 = _p7_estimate(prof, dur)
+        p4 = DEFAULT_SECONDS["server_start"] + (n_refs * 2 + n_clips) * img_s
+        p5 = DEFAULT_SECONDS["server_start"] + (n_clips - n_proc) * clip_s + n_proc * DEFAULT_SECONDS["clip_procedural"]
+        return {"shots": shots, "clips": n_clips, "procedural_clips": n_proc, "images": n_refs * 2 + n_clips,
+                "seconds": {"P4": round(p4), "P5": round(p5), "P6": DEFAULT_SECONDS["p6"], "P7": round(p7)},
+                "total_seconds": round(p4 + p5 + DEFAULT_SECONDS["p6"] + p7), "basis_pl": "pomiary RTX 5070 Ti (P4–P7) i historia projektu"}
+
+    def _measured(self, kind, gen=None):
+        if kind == "clip":
+            va = self.state.videos() or {}
+            t = [(v.get("benchmark") or {}).get("total_seconds") for v in (va.get("videos") or {}).values()
+                 if not v.get("procedural") and (gen is None or v.get("model") == gen)]
+        else:
+            ia = self.state.images() or {}
+            t = [(i.get("qc") or {}).get("seconds") or i.get("seconds") for i in (ia.get("images") or {}).values()]
+        t = [x for x in t if x]
+        return sum(t) / len(t) if t else None
+
+    # ------------------------------------------------------------------ worker processes (P4 / P5)
+    def _worker(self, stage, args, control_name, label_pl, progress_fn):
+        env = paths.child_env({"PYTHONPATH": str(paths.ROOT)})
+        assets = self.pdir / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        self.control_file = assets / control_name
+        self.control_file.unlink(missing_ok=True)
+        self.proc = subprocess.Popen([str(COMFY_PY), *args, "--parent-pipe"], cwd=str(paths.ROOT), env=env,
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                     encoding="utf-8", errors="replace")
+        self.state.set_running(stage, label_pl=label_pl, worker_pid=self.proc.pid)
+        err = []
+        threading.Thread(target=lambda: [err.append(x.rstrip()) for x in self.proc.stderr], daemon=True).start()
+        last = {}
+        for line in self.proc.stdout:
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            last = ev
+            progress_fn(ev)
+        rc = self.proc.wait()
+        self.state.set_running(None)
+        try:
+            self.proc.stdin.close()
+        except Exception:  # noqa: BLE001
+            pass
+        self.proc = None
+        if self._cancel:
+            raise Cancelled("Anulowano")
+        if rc not in (0, 3):
+            raise RuntimeError(f"Proces {args[1]} zakończył się błędem ({rc}): " + " | ".join(err[-4:]))
+        return last
+
+    # ------------------------------------------------------------------ STAGE 2: P4 storyboard
+    def run_storyboard(self, slots=None, retry_failed=False, force=False, mode="auto", variants=None):
+        st = self.state
+        if not st.gate("scenario").get("accepted"):
+            raise PermissionError("Najpierw zaakceptuj scenariusz (etap 1).")
+        st.clear_error("storyboard")
+        args = ["-m", "src.imagegen.runner", "--project", str(self.pdir), "--mode", mode]
+        if slots:
+            args += ["--slots", ",".join(slots)]
+        if retry_failed:
+            args.append("--retry-failed")
+        if force:
+            args.append("--force")
+        if variants:
+            args += ["--variants", str(int(variants))]
+        t0 = time.perf_counter()
+        counter = {"done": 0, "total": None}
+
+        def prog(ev):
+            k = ev.get("event")
+            if k in ("queue", "plan", "start") and ev.get("total"):
+                counter["total"] = ev["total"]
+            if k == "image":
+                counter["done"] += 1
+            pct = 100.0 * counter["done"] / counter["total"] if counter["total"] else None
+            self.emit("storyboard", label_pl=_p4_label(ev), percent=pct, event=ev)
+        try:
+            last = self._worker("storyboard", args, "image_queue.control.json", "Generowanie storyboardu", prog) or {}
+            st.add_timing("P4", time.perf_counter() - t0)
+            waiting = [r for r in st.reference_items() if r["status"] == "review"]
+            if last.get("blocked") and waiting:
+                # manual mode: keyframes wait for the chosen references (characters, locations, props)
+                self.emit("storyboard", "done", references_waiting=len(waiting),
+                          label_pl=f"Referencje gotowe ({len(waiting)}) — wybierz wersje i zaakceptuj je "
+                                   "(„Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.")
+            elif last.get("blocked") or last.get("failed"):
+                self.emit("storyboard", "done", label_pl=f"Storyboard niekompletny: zablokowane {last.get('blocked') or 0}, "
+                                                         f"błędy {last.get('failed') or 0} — użyj „Ponów odrzucone” / „Generuj brakujące”.")
+            else:
+                self.emit("storyboard", "done", label_pl="Storyboard gotowy do akceptacji")
+        except Cancelled:
+            st.add_timing("P4", time.perf_counter() - t0)
+            self.emit("storyboard", "cancelled", label_pl="Anulowano — gotowe obrazy zostały zachowane")
+        except Exception as e:  # noqa: BLE001
+            st.set_error("storyboard", str(e), _hint(e))
+            self.emit("storyboard", "error", label_pl=str(e), hint_pl=_hint(e))
+            raise
+
+    def image_store(self):
+        from src.imagegen.assets import AssetStore as ImageStore
+        return ImageStore(self.pdir)
+
+    def accept_images(self, slots, value=True):
+        s = self.image_store()
+        for k in slots:
+            s.set_accepted(k, value)
+
+    def accept_all_valid_images(self):
+        """Accept every generated clip start frame / reference whose QC passed (not rejected, not stale)."""
+        acc = []
+        ia = self.state.images() or {}
+        imgs = ia.get("images") or {}
+        for k, s in (ia.get("slots") or {}).items():
+            im = imgs.get(s.get("chosen"))
+            if not im or s.get("accepted") or s.get("status") in ("failed", "rejected") or s.get("stale_reason_pl"):
+                continue
+            if (im.get("qc") or {}).get("pass", True):
+                acc.append(k)
+        self.accept_images(acc)
+        return acc
+
+    def accept_storyboard(self, kind="manual"):
+        items = self.state.storyboard_items()
+        missing = [i["clip_id"] for i in items if i["status"] in ("missing", "rejected")]
+        if missing:
+            raise ValueError("Brakujące lub odrzucone klatki: " + ", ".join(missing))
+        if kind == "manual":
+            self.accept_images([i["slot"] for i in items if i["status"] != "accepted"] +
+                               [r["slot"] for r in self.state.reference_items() if r["status"] == "review"])
+        self.state.accept("storyboard", kind)
+
+    # ------------------------------------------------------------------ STAGE 3: P5 clips
+    def run_shots(self, clips=None, retry_failed=False, force=False):
+        st = self.state
+        if not st.gate("storyboard").get("accepted"):
+            raise PermissionError("Nie rozpoczynam generowania wideo przed akceptacją storyboardu (etap 2).")
+        from src.postprocess import profiles as PF
+        prof = PF.load().get(st.data["inputs"].get("quality_profile") or "standard", PF.DEFAULTS["standard"])
+        st.clear_error("shots")
+        args = ["-m", "src.videogen.runner", "--project", str(self.pdir), "--profile", prof.get("video_profile", "standard"),
+                "--generator", prof.get("video_generator", "ltx25_int8")]
+        if clips:
+            args += ["--clips", ",".join(clips)]
+        if retry_failed:
+            args.append("--retry-failed")
+        if force:
+            args.append("--force")
+        t0 = time.perf_counter()
+        info = {"done": 0, "total": None, "t0": time.perf_counter()}
+
+        def prog(ev):
+            k = ev.get("event")
+            if ev.get("total_jobs") or ev.get("total"):
+                info["total"] = ev.get("total_jobs") or ev.get("total")
+            if k in ("clip_done", "video", "done_clip"):
+                info["done"] += 1
+            self.emit("shots", label_pl=_p5_label(ev), percent=ev.get("percent") or (100.0 * info["done"] / info["total"] if info["total"] else None),
+                      eta_s=ev.get("eta_s") or ev.get("eta_seconds"), event=ev)
+        try:
+            self._worker("shots", args, "video_queue.control.json", "Generowanie ujęć wideo", prog)
+            st.add_timing("P5", time.perf_counter() - t0)
+            self.emit("shots", "done", label_pl="Ujęcia gotowe do akceptacji")
+        except Cancelled:
+            st.add_timing("P5", time.perf_counter() - t0)
+            self.emit("shots", "cancelled", label_pl="Anulowano — gotowe klipy zostały zachowane")
+        except Exception as e:  # noqa: BLE001
+            st.set_error("shots", str(e), _hint(e))
+            self.emit("shots", "error", label_pl=str(e), hint_pl=_hint(e))
+            raise
+
+    def video_store(self):
+        from src.videogen.assets import VideoAssetStore as VideoStore
+        return VideoStore(self.pdir)
+
+    def accept_shots(self, kind="manual"):
+        items = self.state.shot_items()
+        bad = [i["clip_id"] for i in items if i["status"] in ("missing", "rejected")]
+        if bad:
+            raise ValueError("Brakujące lub odrzucone klipy: " + ", ".join(bad))
+        if kind == "manual":
+            vs = self.video_store()
+            for i in items:
+                if i["status"] != "accepted":
+                    vs.set_accepted(i["clip_id"], True)
+        self.state.accept("shots", kind)
+
+    # ------------------------------------------------------------------ STAGE 4: P6 + P7
+    def run_edit(self, edit_settings: dict, output_path=None, preview=False, range_seconds=None):
+        """P6 plan (only re-planned when intensity / mode changed) + P7 postprocess/export."""
+        from src.editing import auto as AUTO
+        from src.editing import store as STORE
+        from src.postprocess import engine as ENG
+        st = self.state
+        st.clear_error("edit")
+        shots_gate = st.gate("shots")
+        draft = not (shots_gate.get("accepted") and shots_gate.get("kind") == "manual")
+        st.set_running("edit", label_pl="Montaż i eksport")
+        t0 = time.perf_counter()
+        try:
+            prev = (st.data.get("x_edit") or {}).get("plan_key")
+            plan_key = json.dumps({k: edit_settings.get(k) for k in ("mode", "intensity", "transitions")}, sort_keys=True)
+            cur = STORE.EditingStore(self.pdir).load()
+            fp_shots = st.fingerprint("shots")
+            if cur is None or prev != plan_key or (st.data.get("x_edit") or {}).get("shots_fp") != fp_shots:
+                self.emit("edit", label_pl="Przeliczanie montażu (bez generowania obrazów i wideo)…", percent=2)
+                prep = AUTO.prepare_plan(self.pdir, mode=edit_settings.get("mode", "script"),
+                                         intensity=float(edit_settings.get("intensity", 0.5)),
+                                         enable_transitions=bool(edit_settings.get("transitions")),
+                                         subtitles_enabled=bool(edit_settings.get("subtitles", True)),
+                                         show_lyrics=bool(edit_settings.get("show_lyrics")), allow_draft=True)
+                if prep.get("status") == "blocked":
+                    raise RuntimeError(prep["message_pl"])
+                plan = prep["plan"]
+            else:
+                plan = cur
+                plan["subtitles"]["enabled"] = bool(edit_settings.get("subtitles", True))
+                plan["subtitles"]["show_lyrics"] = bool(edit_settings.get("show_lyrics"))
+                STORE.EditingStore(self.pdir).save(plan)
+            st.data["x_edit"] = {"plan_key": plan_key, "shots_fp": fp_shots, "settings": edit_settings}
+            st.save()
+            st.add_timing("P6", time.perf_counter() - t0)
+            t1 = time.perf_counter()
+            settings = edit_settings["production"]
+            ext = settings.get("container", "mp4")
+            out = Path(output_path) if output_path else (self.pdir / "exports" /
+                                                         f"{self.pdir.name}_{settings['height']}p{settings['fps'].split('/')[0]}"
+                                                         f"{'_ROBOCZY' if draft else ''}{'_PODGLAD' if preview else ''}.{ext}")
+            res = ENG.produce(self.pdir, plan, settings, out, range_seconds=range_seconds,
+                              on_progress=lambda ev: self.emit("edit", label_pl=_p7_label(ev), percent=ev.get("percent"),
+                                                               eta_s=ev.get("eta_s"), event=ev),
+                              cancel_check=self.cancelled)
+            if (res.get("render") or {}).get("cancelled"):
+                raise Cancelled("Anulowano")
+            st.add_timing("P7", time.perf_counter() - t1)
+            rec = {"path": str(out), "at": time.strftime("%Y-%m-%d %H:%M:%S"), "draft": draft, "preview": preview,
+                   "acceptance": shots_gate.get("kind") if shots_gate.get("accepted") else None,
+                   "width": settings["width"], "height": settings["height"], "fps": settings["fps"],
+                   "codec": res["render"]["encoder"]["actual_encoder"], "size_bytes": res["render"]["output_size_bytes"],
+                   "duration_s": res["render"]["expected_duration_s"], "sync_pass": res["render"]["sync_verification"].get("pass"),
+                   "seconds": res["total_seconds"], "postprocess": {k: (res.get("postprocess") or {}).get(k)
+                                                                    for k in ("segments", "cache_hits", "processed", "skipped")}}
+            if not preview:
+                st.data["exports"].append(rec)
+                st.save()
+            self.emit("edit", "done", label_pl="Eksport zakończony", export=rec)
+            return rec
+        except Cancelled:
+            self.emit("edit", "cancelled", label_pl="Anulowano — przetworzone ujęcia zostały zachowane w cache")
+        except Exception as e:  # noqa: BLE001
+            st.set_error("edit", str(e), _hint(e))
+            self.emit("edit", "error", label_pl=str(e), hint_pl=_hint(e))
+            raise
+        finally:
+            st.set_running(None)
+
+    # ------------------------------------------------------------------ per-item edits (simple UI, same stores as P4/P5 tabs)
+    def scenario_summary(self) -> dict:
+        """Stage 1 view, read from the exported director version (no LLM needed)."""
+        d = self.state.director_dir()
+        if d is None:
+            return {}
+
+        def body(name, key=None):
+            j = _read_json(d / name) or {}
+            return j.get(key) if key else j
+        concepts = body("concepts.json")
+        sp = body("screenplay.json")
+        ep = body("editing_plan.json")
+        bible = body("visual_bible.json", "bible") or {}
+        return {"version": d.name, "interpretation": body("interpretation.json", "interpretation") or {},
+                "concepts": concepts.get("concepts") or [], "chosen_concept": concepts.get("chosen_concept"),
+                "logline_pl": sp.get("logline_pl"), "synopsis_pl": sp.get("synopsis_pl"), "scenes": sp.get("scenes") or [],
+                "characters": bible.get("characters") or [], "locations": bible.get("locations") or [],
+                "statistics": ep.get("statistics") or {}, "plan_estimate": ep.get("estimate") or {},
+                "estimate": self.estimate()}
+
+    def storyboard_timeline(self):
+        """[(start_s, end_s, clip_id, shot_id)] of the director's editing plan (montage order)."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else {}
+        return [(float(s["start"]), float(s["end"]), s.get("clip_id"), s.get("id")) for s in (ep or {}).get("shots") or []]
+
+    def set_image_prompt(self, slot, text):
+        s = self.image_store()
+        with s.transaction():
+            s.ensure_slot(slot, prompt_override=(text or "").strip() or None)
+
+    def replace_image(self, slot, path):
+        s = self.image_store()
+        s.import_image(slot, path, choose=True, note="własny obraz (tryb prosty)")
+
+    def choose_image(self, slot, iid):
+        self.image_store().choose(slot, iid)
+
+    def set_clip_prompt(self, cid, text):
+        from src.videogen import plan as VP
+        vs = self.video_store()
+        with vs.transaction():
+            c = vs.ensure_clip(cid)
+            c["custom_prompt"] = (text or "").strip()
+        vs.mark_if_source_changed(cid, prompt_sha=VP.prompt_sha((text or "").strip()))
+
+    def clip_prompt(self, cid):
+        vs = self.video_store()
+        c = vs.clip(cid) or {}
+        v = vs.chosen_video(cid) or {}
+        return c.get("custom_prompt") or v.get("prompt") or ""
+
+    def accept_clip(self, cid, value=True):
+        self.video_store().set_accepted(cid, value)
+
+    def reject_clip(self, cid, reason_pl="odrzucony w trybie prostym"):
+        self.video_store().set_rejected(cid, reason_pl)
+
+    def choose_clip(self, cid, vid):
+        self.video_store().choose(cid, vid)
+
+    # ------------------------------------------------------------------ P7 §8 modes A / B / C
+    def run_auto(self, mode="auto", edit_settings=None):
+        """A = fully automatic (automatic acceptance, never 'manual'); B = semi-automatic (stops at the gates);
+        C = manual (runs nothing on its own beyond the requested stage)."""
+        st = self.state
+        if mode == "manual":
+            return "manual"
+        t_all = time.perf_counter()
+        gates = st.data["gates"]
+        if not st.gate("scenario").get("accepted"):
+            self.run_scenario()
+            self._check()
+            if mode == "semi":
+                return "scenario"
+            self.accept_scenario(kind="auto")
+        if not st.gate("storyboard").get("accepted"):
+            self.run_storyboard(mode="manual" if mode == "semi" else "auto")
+            self._check()
+            if mode == "semi":
+                return "storyboard"
+            items = st.storyboard_items()
+            if any(i["status"] in ("missing", "rejected") for i in items):
+                raise RuntimeError("Brakujące obrazy — automatyczna akceptacja niemożliwa (nie zatwierdzam brakujących plików).")
+            self.accept_storyboard(kind="auto")
+        if not st.gate("shots").get("accepted"):
+            self.run_shots()
+            self._check()
+            if mode == "semi":
+                return "shots"
+            if any(i["status"] in ("missing", "rejected") for i in st.shot_items()):
+                raise RuntimeError("Brakujące klipy — automatyczna akceptacja niemożliwa.")
+            self.accept_shots(kind="auto")
+        rec = self.run_edit(edit_settings or default_edit_settings(st.data["inputs"].get("quality_profile")))
+        st.add_timing("total_auto_run", time.perf_counter() - t_all)
+        return rec
+
+
+def default_edit_settings(profile_key="standard"):
+    from src.postprocess import profiles as PF
+    prof = PF.load().get(profile_key or "standard", PF.DEFAULTS["standard"])
+    return {"mode": "script", "intensity": 0.5, "subtitles": True, "show_lyrics": False, "transitions": False,
+            "production": PF.to_settings(prof)}
+
+
+def _read_json(p):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _p7_estimate(prof, duration_s):
+    """Seconds for P7 from the local pipeline benchmark (falls back to conservative numbers)."""
+    bench = _read_json(paths.REPORTS / "p7_evidence" / "benchmark" / "pipeline_benchmark.json") or {}
+    res = prof.get("resolution", "1080p")
+    fps = prof.get("fps", "24/1").split("/")[0]
+    up = (prof.get("upscaler") or {}).get("kind")
+    it = (prof.get("interpolator") or {}).get("kind")
+    key = f"{res}{fps}_" + ("lanczos" if up == "lanczos" else "vsr_high" if it in (None, "none") else f"vsr_{it}")
+    for k, v in bench.items():
+        if k.startswith(key) and v.get("total_s") and v.get("range_s"):
+            per = v["total_s"] / (v["range_s"][1] - v["range_s"][0])
+            return per * duration_s
+    return duration_s * (0.1 if up == "lanczos" else 1.0 if res != "2160p" else 3.0)
+
+
+def _hint(e) -> str:
+    m = str(e).lower()
+    if "out of memory" in m or "cuda" in m and "memory" in m:
+        return "Zamknij inne programy używające GPU albo wybierz niższy profil jakości, potem ponów."
+    if "ollama" in m or "11435" in m:
+        return "Model językowy nie odpowiada — ponów; aplikacja uruchomi własny serwer Qwen."
+    if "akceptuj" in m or "zaakceptuj" in m:
+        return "Wróć do poprzedniego etapu i zaakceptuj jego wynik."
+    if "brak" in m and ("audio" in m or "pliku" in m):
+        return "Sprawdź, czy plik muzyczny nadal istnieje w tej samej lokalizacji."
+    if "comfy" in m or "8189" in m:
+        return "Serwer generatora nie wystartował — ponów; jeśli błąd wraca, sprawdź wolny VRAM."
+    return "Spróbuj ponownie; jeśli problem wraca, przejdź do trybu zaawansowanego (zakładka Log)."
+
+
+def _p4_label(ev):
+    k = ev.get("event")
+    if k == "image":
+        return f"Obraz gotowy: {ev.get('slot')} ({ev.get('seconds')} s)"
+    if k == "progress":
+        return f"Generowanie {ev.get('slot') or ''} {ev.get('message_pl') or ''}".strip()
+    return ev.get("message_pl") or ev.get("message") or f"Storyboard: {k}"
+
+
+def _p5_label(ev):
+    return ev.get("message_pl") or (f"Klip {ev.get('clip_id')}: {ev.get('stage')}" if ev.get("clip_id") else f"Ujęcia: {ev.get('event')}")
+
+
+def _p7_label(ev):
+    if ev.get("stage") == "postprocess":
+        return f"Skalowanie / interpolacja AI: {ev.get('frame')}/{ev.get('total_frames')} kl. ({ev.get('fps')} kl./s)"
+    if ev.get("stage") == "render":
+        return f"Kodowanie teledysku: {ev.get('frame')}/{ev.get('total_frames')} kl."
+    return "Montaż"

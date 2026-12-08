@@ -190,8 +190,12 @@ def _scene_clip_pool(bundle, scene_id: str, scenes_by_id: dict) -> list[str]:
     return pool
 
 
-def _rebase_p3_shots_to_fps(p3_shots: list[dict], src_fps: Fraction, dst_fps: Fraction, total_frames: int) -> list[dict]:
-    """Convert P3 editing_plan shots to exact integer frames at ``dst_fps`` with zero gaps."""
+def _rebase_p3_shots_to_fps(p3_shots: list[dict], src_fps: Fraction, dst_fps: Fraction, total_frames: int,
+                            start_frame: int = 0) -> list[dict]:
+    """Convert P3 editing_plan shots to exact integer frames at ``dst_fps`` with zero gaps.
+
+    The timeline is absolute song time: an excerpt (e.g. 20-30 s) keeps frames ``start_frame``..``total_frames``
+    so the original audio, lyrics, beats and subtitles need no offset."""
     out = []
     if not p3_shots:
         return out
@@ -204,7 +208,7 @@ def _rebase_p3_shots_to_fps(p3_shots: list[dict], src_fps: Fraction, dst_fps: Fr
             sf = round(Fraction(int(s["start_frame"]), 1) * dst_fps / src_fps)
             ef = round(Fraction(int(s["end_frame"]), 1) * dst_fps / src_fps)
         if idx == 0:
-            sf = 0
+            sf = start_frame
         if idx == len(p3_shots) - 1:
             ef = total_frames
         s["start_frame"] = sf
@@ -258,11 +262,15 @@ def build_editing_plan(
 
     # Master clock is audio duration (if P3 was full song); if P3 was a 30s excerpt, keep excerpt unless full audio
     is_excerpt = (audio_dur - p3_dur) > 2.0
-    total_frames = (
-        round(Fraction(int(p3_range[1]) - int(p3_range[0]), 1) * fps / p3_fps)
-        if is_excerpt
-        else TL.audio_duration_to_total_frames(audio_dur, fps)
-    )
+    # Timeline = absolute song time. A P3 excerpt (e.g. 20-30 s) keeps its absolute frames
+    # [start_frame, total_frames); a full song runs [0, audio frames).
+    if is_excerpt:
+        start_frame = round(Fraction(int(p3_range[0]), 1) * fps / p3_fps)
+        total_frames = round(Fraction(int(p3_range[1]), 1) * fps / p3_fps)
+    else:
+        start_frame = 0
+        total_frames = TL.audio_duration_to_total_frames(audio_dur, fps)
+    t_start = float(TL.frame_to_time(start_frame, fps))
     t_end = float(TL.frame_to_time(total_frames, fps))
 
     song_prof = P3_PACING.song_profile(ctx)
@@ -278,14 +286,14 @@ def build_editing_plan(
     # Rebase scene frame bounds to target_fps & total_frames
     if scenes:
         for i, sc in enumerate(scenes):
-            sc["start_frame"] = 0 if i == 0 else round(Fraction(int(sc["start_frame"]), 1) * fps / p3_fps)
+            sc["start_frame"] = start_frame if i == 0 else round(Fraction(int(sc["start_frame"]), 1) * fps / p3_fps)
             sc["end_frame"] = total_frames if i == len(scenes) - 1 else round(Fraction(int(sc["end_frame"]), 1) * fps / p3_fps)
         for a, b in zip(scenes, scenes[1:]):
             b["start_frame"] = a["end_frame"]
 
     # Baseline shots (either current edited state or P3 editing_plan)
     base_shots = copy.deepcopy(existing_shots) if existing_shots else _rebase_p3_shots_to_fps(
-        bundle.editing_plan.get("shots") or [], p3_fps, fps, total_frames
+        bundle.editing_plan.get("shots") or [], p3_fps, fps, total_frames, start_frame
     )
     for s in base_shots:
         sb = sb_by_id.get(s.get("id")) or {}
@@ -303,8 +311,8 @@ def build_editing_plan(
         shots = base_shots
         notes.append("Tryb „Zgodnie ze scenariuszem”: zachowano deterministyczny plan ujęć z P3.")
     else:
-        # Build P1+P2 musical candidates across [0, t_end]
-        cands, dropped_unrel = P3_PLANNER.build_candidates(ctx, 0.0, t_end, float(fps))
+        # Build P1+P2 musical candidates across [t_start, t_end]
+        cands, dropped_unrel = P3_PLANNER.build_candidates(ctx, t_start, t_end, float(fps))
         if dropped_unrel:
             notes.append(f"Pominięto {dropped_unrel} beatów w regionach niepewnego rytmu.")
 
@@ -503,7 +511,7 @@ def build_editing_plan(
 
     stats = P3_PLANNER.cut_statistics(shots, float(fps))
     tl_errors = TL.verify_timeline(
-        shots, fps, [0, total_frames],
+        shots, fps, [start_frame, total_frames],
         audio_duration_s=None if is_excerpt else audio_dur,
         clip_probes=None,
     )
@@ -541,8 +549,8 @@ def build_editing_plan(
             "intensity_scale": round(scale, 3),
             "song_profile": song_prof,
             "is_excerpt": is_excerpt,
-            "range_frames": [0, total_frames],
-            "range_seconds": [0.0, round(t_end, 4)],
+            "range_frames": [start_frame, total_frames],
+            "range_seconds": [round(t_start, 4), round(t_end, 4)],
         },
         "color_grading": {
             "enabled": False,

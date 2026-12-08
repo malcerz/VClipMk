@@ -1,0 +1,5 @@
+﻿{"label": "p7_bench_codec3", "seconds": 168.3, "events": 1369, "overflows": 0, "classes": {"noise": 1354, "unclassified": 15}, "exit_code": 0}
+  unclassified      6 C:\ProgramData\Tailscale\tailscaled.log1.txt {'modified': 6}
+  unclassified      6 C:\ProgramData\Tailscale\tailscaled.log2.txt {'modified': 6}
+  unclassified      3 C:\ProgramData\regid.1991-06.com.microsoft\regid.1991-06.com.microsoft_Windows-10-Pro.swidtag {'removed': 1, 'added': 1, 'modified': 1}
+  guard: 0 lines

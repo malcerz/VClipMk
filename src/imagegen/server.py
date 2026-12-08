@@ -44,7 +44,8 @@ def extra_model_paths():
             "  is_default: true\n"
             "  diffusion_models: |\n    diffusion_models\n    unet\n"
             "  text_encoders: |\n    text_encoders\n    clip\n"
-            "  vae: vae\n  loras: loras\n  latent_upscale_models: latent_upscale_models\n")
+            "  vae: vae\n  loras: loras\n  latent_upscale_models: latent_upscale_models\n"
+            "  upscale_models: upscale_models\n  frame_interpolation: frame_interpolation\n")
     p.parent.mkdir(parents=True, exist_ok=True)
     if not p.exists() or p.read_text(encoding="utf-8") != text:
         p.write_text(text, encoding="utf-8")

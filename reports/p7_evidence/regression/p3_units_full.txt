@@ -1,0 +1,62 @@
+PASS scene_times: wers uncertain nie jest kotwicą czasu
+PASS scenariusz: wers spoza segmentów sceny przeniesiony do sceny swojego segmentu (znaczeniowy zostaje)
+PASS scenariusz: niepewny start_line_id usunięty deterministycznie z ostrzeżeniem, kotwica zachowana
+PASS scene_times: wers aligned jest kotwicą
+PASS planner: pełne pokrycie bez luk i nakładania
+PASS planner: suma klatek = zakres (bez kumulacji zaokrągleń)
+PASS planner: każde ujęcie ≤ długość klipu
+PASS planner: sceny spokojne mają dłuższe ujęcia niż dynamiczne
+PASS planner: brak cięć na beatach w rhythm_unreliable_regions
+PASS planner: ujęcia < 1 s rzadkie
+PASS klipy: zakresy źródła w granicach klipu
+PASS klipy: powtórzenie ponad limit dostaje własny materiał, gdy budżet pozwala
+PASS klipy: scena refrenu używa klipów sceny źródłowej (w limicie powtórzeń)
+PASS klipy: łańcuch powtórzeń SC04→SC03→SC02 rozwiązany do SC02
+PASS budżet: konflikt z sugestiami przy zbyt małym budżecie
+PASS budżet: sugestie konfliktu sensowne (więcej klipów niż budżet, dłuższy klip tylko > obecnego)
+PASS planner: 30 fps — ciągłość klatek
+PASS walidacja: poprawny prompt przechodzi
+PASS walidacja: ruch w prompcie obrazu odrzucony
+PASS walidacja: cięcie wewnątrz klipu odrzucone
+PASS walidacja: polski tekst w polu _en odrzucony
+PASS walidacja: brak niezmiennych cech postaci odrzucony
+PASS walidacja: zakres 'L001-L003' rozwinięty do istniejących ID, nieznane zostają do zgłoszenia
+PASS walidacja: utwór bez tekstu — pusty narrator/konflikt to ostrzeżenie, nie błąd
+PASS walidacja: pusty ruch postaci bez postaci w klipie dozwolony, z postacią — błąd
+PASS fragment: scena ucięta krawędzią zakresu do < 1 s dołączona do sąsiedniej (bez ujęcia-okruchu)
+PASS walidacja: cytowany napis w kadrze odrzucony, 'no text' i dzierżawcze 's nie
+PASS wznowienie po anulowaniu w trakcie generowania uruchamia serwer ponownie
+PASS kontekst rośnie, gdy prompt + odpowiedź nie mieszczą się w 8192 (bez ucinania JSON)
+PASS walidacja: zbliżenie detalu wymaga 1 cechy, plan średni 2
+PASS walidacja: sprzeczna pora dnia ostrzega
+PASS walidacja: klisza industrialna bez uzasadnienia w tekście odrzucona
+PASS walidacja: nazwy/wartości innych pól w liście koncepcji odrzucone
+PASS walidacja: zbyt podobne koncepcje odrzucone
+PASS offset P2 zastosowany dokładnie raz
+PASS poziomy: aligned/manual → anchor, uncertain → approximate, unmatched → meaning_only
+PASS unmatched bez wymyślonego czasu
+PASS SHA-256 P1 niezgodny → błąd
+PASS zmieniony tekst → wersy tylko znaczeniowe i needs_update
+PASS bez P2: P1 + znaczenie tekstu, bez czasów wersów
+PASS bez tekstu: kontekst instrumentalny
+PASS anulowanie przerywa przebieg
+PASS wznowienie od ostatniego etapu kończy wszystkie etapy
+PASS wznowienie nie powtarza etapów 1–2
+PASS ponowienie tylko niepoprawnego klipu (CLIP_002)
+PASS ucięty JSON: jedno ponowienie fragmentu z inną treścią, potem poprawki per klip (bez przerwania przebiegu)
+PASS walidacja całego pakietu bez błędów
+PASS budżet ekonomiczny: liczba klipów ≤ 30
+PASS oś czasu montażu bez błędów
+PASS eksport: 9 plików wersji
+PASS eksport: nagłówek z wersjami wejść, modelem, konfiguracją, statusem i ID projektu
+PASS kolejka: adaptery oznaczone jako nieweryfikowane
+PASS zmiana jednej postaci nie zmienia innych
+PASS zablokowana postać nie jest regenerowana
+PASS edycja postaci oznacza tylko zależne sceny/klipy
+PASS eksport po zmianie zależności ma status needs_update (nie valid)
+PASS edycja granicy ujęcia zachowuje ciągłość
+PASS zmiana przypisania klipu w granicach materiału
+PASS 3 budżety: testowy ≤ 10, ekonomiczny ≤ 30, wysoki ≤ 80, bez błędów osi
+PASS profil testowy: fragment 20–30 s
+
+60/60 PASS

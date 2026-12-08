@@ -44,6 +44,9 @@ class ModelProcessError(RuntimeError):
     pass
 
 
+RESULT_EXIT_GRACE = 60.0  # seconds a worker may take to exit after it delivered its result
+
+
 def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, label="model", python=None,
             module="src.workers.model_jobs"):
     """Run a model job in a child process. Returns (result, process_report).
@@ -86,6 +89,7 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
                 if kind == "result":
                     state["result"] = event["result"]
                     state["child"] = event.get("child")
+                    state["result_at"] = time.perf_counter()
                 elif kind == "error":
                     state["error"] = event.get("message", "") + "\n" + event.get("traceback", "")
                 elif kind == "cancelled":
@@ -97,6 +101,7 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
         thread.start()
         cancel_at = None
         killed = False
+        killed_after_result = False
         while proc.poll() is None:
             if cancelled() and cancel_at is None:
                 Path(job["cancel_file"]).write_text("cancel", encoding="utf-8")
@@ -104,6 +109,13 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
             if cancel_at is not None and time.perf_counter() - cancel_at > grace_seconds:
                 kill_tree(proc.pid)
                 killed = True
+            # P7 safety net: the result is already delivered, so a worker that hangs while shutting down
+            # (e.g. CUDA teardown) must not block the pipeline forever — killed after RESULT_EXIT_GRACE seconds
+            if state.get("result_at") and time.perf_counter() - state["result_at"] > RESULT_EXIT_GRACE and not killed_after_result:
+                log.write(f"\n[process_runner] proces nie zakończył się {RESULT_EXIT_GRACE:.0f} s po wyniku"
+                          " — zabijam drzewo procesów\n")
+                kill_tree(proc.pid)
+                killed_after_result = True
             time.sleep(0.05)
         thread.join(timeout=5)
         sampler.stop()
@@ -112,7 +124,8 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
     report = {"label": label, "pid": proc.pid, "exit_code": exit_code, "wall_seconds": round(time.perf_counter() - started, 3),
               "cancel_requested": cancel_at is not None,
               "cancel_to_exit_seconds": round(time.perf_counter() - cancel_at, 3) if cancel_at else None,
-              "killed_after_grace": killed, "parent_sampler": sampler.as_dict(), "child_sampler": state["child"],
+              "killed_after_grace": killed, "killed_after_result": killed_after_result,
+              "parent_sampler": sampler.as_dict(), "child_sampler": state["child"],
               "global_vram_before_bytes": baseline["used_bytes"] if baseline else None,
               "vram_release": release, "worker_log": str(log_path.relative_to(ROOT))}
     for p in (job_path, Path(job["cancel_file"])):

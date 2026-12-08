@@ -1,7 +1,7 @@
 import json,os,sys,time,resource
 from pathlib import Path
 
-ROOT_WSL='/mnt/j/VClipMk'
+ROOT_WSL=os.environ.get('VCLIPMK_WSL_ROOT','/mnt/j/VClipMk')
 
 
 def _guard():
@@ -26,7 +26,7 @@ def _guard():
     sys.addaudithook(hook)
 
 def main():
-    inp=Path(sys.argv[1]);out=Path(sys.argv[2]);root=Path('/mnt/j/VClipMk')
+    inp=Path(sys.argv[1]);out=Path(sys.argv[2]);root=Path(ROOT_WSL)
     # PID file first, so the Windows side can cancel by Linux PID even during imports.
     phase=(lambda name:Path(sys.argv[3]+'.phase').write_text(name)) if len(sys.argv)>3 else (lambda name:None)
     if len(sys.argv)>3:Path(sys.argv[3]).write_text(str(os.getpid()))

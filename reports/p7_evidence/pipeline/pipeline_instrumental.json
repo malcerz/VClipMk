@@ -1,0 +1,111 @@
+{
+ "project": "Rxbyn_-_Bad_Side_instrumental_75s_8634a953",
+ "audio": "Rxbyn_-_Bad_Side_instrumental_75s.flac",
+ "wall_seconds": 350.1,
+ "timings": {
+  "P1": 9.49,
+  "P3": 97.07,
+  "P4": 64.6,
+  "P5": 171.29,
+  "P6": 2.63,
+  "P7": 3.82,
+  "total_auto_run": 76.09
+ },
+ "gates": {
+  "scenario": {
+   "accepted": true,
+   "kind": "auto",
+   "at": "2026-12-08T05:03:09+00:00",
+   "fp": "7bd87e01e47b52a0",
+   "upstream_fp": null,
+   "note": null
+  },
+  "storyboard": {
+   "accepted": true,
+   "kind": "auto",
+   "at": "2026-12-08T05:04:14+00:00",
+   "fp": "50f615600025be8a",
+   "upstream_fp": "7bd87e01e47b52a0",
+   "note": null
+  },
+  "shots": {
+   "accepted": true,
+   "kind": "auto",
+   "at": "2026-12-08T05:07:06+00:00",
+   "fp": "a353113c401fa1ff",
+   "upstream_fp": "50f615600025be8a",
+   "note": null
+  },
+  "edit": null
+ },
+ "status": {
+  "scenario": "accepted",
+  "storyboard": "accepted",
+  "shots": "accepted",
+  "edit": "review"
+ },
+ "export": {
+  "path": "J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953\\exports\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953_720p24_ROBOCZY.mp4",
+  "at": "2026-12-08 06:07:13",
+  "draft": true,
+  "preview": false,
+  "acceptance": "auto",
+  "width": 1280,
+  "height": 720,
+  "fps": "24/1",
+  "codec": "h264_nvenc",
+  "size_bytes": 6884867,
+  "duration_s": 10.0,
+  "sync_pass": true,
+  "seconds": 3.814,
+  "postprocess": {
+   "segments": null,
+   "cache_hits": null,
+   "processed": null
+  }
+ },
+ "clips": 4,
+ "procedural": 1,
+ "result_1": "cancelled",
+ "cancel": {
+  "t": 271.0,
+  "clips_done": [
+   "CLIP_002",
+   "CLIP_003"
+  ]
+ },
+ "resume_seconds": 76.1,
+ "versions_before_resume": {
+  "CLIP_001": [
+   "CLIP_001_v001"
+  ],
+  "CLIP_002": [
+   "CLIP_002_v001"
+  ],
+  "CLIP_003": [
+   "CLIP_003_v001"
+  ],
+  "CLIP_004": []
+ },
+ "regenerated_after_resume": [],
+ "result": {
+  "path": "J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953\\exports\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953_720p24_ROBOCZY.mp4",
+  "at": "2026-12-08 06:07:13",
+  "draft": true,
+  "preview": false,
+  "acceptance": "auto",
+  "width": 1280,
+  "height": 720,
+  "fps": "24/1",
+  "codec": "h264_nvenc",
+  "size_bytes": 6884867,
+  "duration_s": 10.0,
+  "sync_pass": true,
+  "seconds": 3.814,
+  "postprocess": {
+   "segments": null,
+   "cache_hits": null,
+   "processed": null
+  }
+ }
+}

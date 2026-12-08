@@ -1,0 +1,64 @@
+{"stage": "scenario", "kind": "progress", "t": 1796706083.1766634, "label_pl": "Analiza muzyki: Dekodowanie audio przez FFmpeg", "percent": 1.2}
+{"stage": "scenario", "kind": "progress", "t": 1796706092.179101, "label_pl": "Analiza muzyki: Qwen3.5 9B — tłumaczenie i rekomendacje wizualne (po zwolnieniu GPU przez Music Flamingo)", "percent": 25.8}
+{"stage": "scenario", "kind": "progress", "t": 1796706114.7247903, "label_pl": "Scenariusz: 1. Interpretacja — gotowe", "percent": 47.5}
+{"stage": "scenario", "kind": "progress", "t": 1796706127.4542732, "label_pl": "Scenariusz: 2. Koncepcje — gotowe", "percent": 55.0}
+{"stage": "scenario", "kind": "progress", "t": 1796706141.0825944, "label_pl": "Scenariusz: 3. Visual Bible — gotowe", "percent": 62.5}
+{"stage": "scenario", "kind": "progress", "t": 1796706158.8137755, "label_pl": "Scenariusz: 4. Historia i sceny — gotowe", "percent": 70.0}
+{"stage": "scenario", "kind": "progress", "t": 1796706166.5116248, "label_pl": "Scenariusz: Plan ujęć SC03", "percent": 81.25}
+{"stage": "scenario", "kind": "progress", "t": 1796706170.1950715, "label_pl": "Scenariusz: 5. Plan ujęć — gotowe", "percent": 85.0}
+{"stage": "scenario", "kind": "progress", "t": 1796706179.1865427, "label_pl": "Scenariusz: Prompty SC03", "percent": 88.75}
+{"stage": "scenario", "kind": "progress", "t": 1796706188.246297, "label_pl": "Scenariusz: 6. Prompty klipów — gotowe", "percent": 92.5}
+{"stage": "scenario", "kind": "done", "t": 1796706189.7121937, "label_pl": "Scenariusz gotowy do akceptacji"}
+{"stage": "storyboard", "kind": "progress", "t": 1796706200.5795863, "label_pl": "Storyboard: server", "percent": 0.0}
+{"stage": "storyboard", "kind": "progress", "t": 1796706208.2334208, "label_pl": "Storyboard: step", "percent": 0.0}
+{"stage": "storyboard", "kind": "progress", "t": 1796706210.2914307, "label_pl": "Storyboard: preview", "percent": 0.0}
+{"stage": "storyboard", "kind": "progress", "t": 1796706217.6448317, "label_pl": "Obraz gotowy: loc:LOC_01:master (10.39 s)", "percent": 14.285714285714286}
+{"stage": "storyboard", "kind": "progress", "t": 1796706219.9264872, "label_pl": "Storyboard: step", "percent": 14.285714285714286}
+{"stage": "storyboard", "kind": "progress", "t": 1796706222.2360706, "label_pl": "Storyboard: preview", "percent": 28.571428571428573}
+{"stage": "storyboard", "kind": "progress", "t": 1796706224.2794113, "label_pl": "Storyboard: step", "percent": 28.571428571428573}
+{"stage": "storyboard", "kind": "progress", "t": 1796706226.4889352, "label_pl": "Storyboard: preview", "percent": 42.857142857142854}
+{"stage": "storyboard", "kind": "progress", "t": 1796706228.842635, "label_pl": "Obraz gotowy: prop:PROP_01:master (3.13 s)", "percent": 57.142857142857146}
+{"stage": "storyboard", "kind": "progress", "t": 1796706230.975473, "label_pl": "Storyboard: step", "percent": 57.142857142857146}
+{"stage": "storyboard", "kind": "progress", "t": 1796706233.2989767, "label_pl": "Storyboard: preview", "percent": 71.42857142857143}
+{"stage": "storyboard", "kind": "progress", "t": 1796706235.3518076, "label_pl": "Storyboard: step", "percent": 71.42857142857143}
+{"stage": "storyboard", "kind": "progress", "t": 1796706237.521218, "label_pl": "Storyboard: preview", "percent": 85.71428571428571}
+{"stage": "storyboard", "kind": "progress", "t": 1796706240.7565768, "label_pl": "Obraz gotowy: clip:CLIP_001:start (3.31 s)", "percent": 100.0}
+{"stage": "storyboard", "kind": "progress", "t": 1796706242.791807, "label_pl": "Storyboard: step", "percent": 100.0}
+{"stage": "storyboard", "kind": "progress", "t": 1796706245.0333815, "label_pl": "Obraz gotowy: clip:CLIP_002:start (3.19 s)", "percent": 114.28571428571429}
+{"stage": "storyboard", "kind": "progress", "t": 1796706247.3163116, "label_pl": "Storyboard: step", "percent": 114.28571428571429}
+{"stage": "storyboard", "kind": "progress", "t": 1796706249.7082472, "label_pl": "Storyboard: preview", "percent": 128.57142857142858}
+{"stage": "storyboard", "kind": "progress", "t": 1796706252.9972289, "label_pl": "Obraz gotowy: clip:CLIP_004:start (3.11 s)", "percent": 142.85714285714286}
+{"stage": "storyboard", "kind": "done", "t": 1796706254.3231797, "label_pl": "Storyboard gotowy do akceptacji"}
+{"stage": "shots", "kind": "progress", "t": 1796706256.5354934, "label_pl": "Klip CLIP_001: None", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706266.6506562, "label_pl": "Ujęcia: server_ready", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706269.228978, "label_pl": "Klip CLIP_002: denoising", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706279.014557, "label_pl": "Klip CLIP_002: text_encoder", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706281.4381173, "label_pl": "Klip CLIP_002: denoising", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706296.6278677, "label_pl": "Klip CLIP_002: None", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706299.4596086, "label_pl": "Klip CLIP_002: denoising", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706302.2236419, "label_pl": "Klip CLIP_002: None", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706305.0297556, "label_pl": "Klip CLIP_002: denoising", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706310.1865735, "label_pl": "Klip CLIP_002: encoding", "percent": 25.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706322.014068, "label_pl": "Klip CLIP_002: None", "percent": 50.0, "eta_s": 131.0}
+{"stage": "shots", "kind": "progress", "t": 1796706329.589993, "label_pl": "Klip CLIP_003: text_encoder", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706338.7953792, "label_pl": "Klip CLIP_003: denoising", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706341.4845483, "label_pl": "Klip CLIP_003: None", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706344.0542767, "label_pl": "Klip CLIP_003: denoising", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706346.7466755, "label_pl": "Klip CLIP_003: None", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706351.7096827, "label_pl": "Klip CLIP_003: encoding", "percent": 50.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706355.0865088, "label_pl": "Klip CLIP_003: None", "percent": 75.0, "eta_s": 49.3}
+{"stage": "shots", "kind": "cancelled", "t": 1796706356.0372856, "label_pl": "Anulowano — gotowe klipy zostały zachowane"}
+{"stage": "shots", "kind": "progress", "t": 1796706369.9739976, "label_pl": "Ujęcia: server_ready", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706372.0207398, "label_pl": "Klip CLIP_004: denoising", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706374.1047845, "label_pl": "Klip CLIP_004: text_encoder", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706383.8303714, "label_pl": "Klip CLIP_004: loading", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706399.3324592, "label_pl": "Klip CLIP_004: denoising", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706402.2384737, "label_pl": "Klip CLIP_004: None", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706404.9833088, "label_pl": "Klip CLIP_004: denoising", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706407.7747347, "label_pl": "Klip CLIP_004: None", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706412.9305542, "label_pl": "Klip CLIP_004: encoding", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706414.9980342, "label_pl": "Automatyczna kontrola jakości (CPU)…", "percent": 0.0, "eta_s": null}
+{"stage": "shots", "kind": "progress", "t": 1796706425.6219666, "label_pl": "Klip CLIP_004: None", "percent": 100.0, "eta_s": 0.0}
+{"stage": "shots", "kind": "done", "t": 1796706426.6264386, "label_pl": "Ujęcia gotowe do akceptacji"}
+{"stage": "edit", "kind": "progress", "t": 1796706432.108914, "label_pl": "Kodowanie teledysku: 164/240 kl.", "percent": 68.3, "eta_s": 0.3}
+{"stage": "edit", "kind": "done", "t": 1796706433.1225524, "label_pl": "Eksport zakończony", "export": {"path": "J:\\VClipMk\\projects\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953\\exports\\Rxbyn_-_Bad_Side_instrumental_75s_8634a953_720p24_ROBOCZY.mp4", "at": "2026-12-08 06:07:13", "draft": true, "preview": false, "acceptance": "auto", "width": 1280, "height": 720, "fps": "24/1", "codec": "h264_nvenc", "size_bytes": 6884867, "duration_s": 10.0, "sync_pass": true, "seconds": 3.814, "postprocess": {"segments": null, "cache_hits": null, "processed": null}}}

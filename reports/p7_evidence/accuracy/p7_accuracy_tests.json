@@ -1,0 +1,315 @@
+{
+ "passed": 18,
+ "total": 18,
+ "results": [
+  {
+   "test": "G1_ltx_1280x704_to_1080p_exact_16x9_crop",
+   "pass": true,
+   "detail": {
+    "src_w": 1280,
+    "src_h": 704,
+    "dst_w": 1920,
+    "dst_h": 1080,
+    "fit_mode": "crop",
+    "crop_x": 16,
+    "crop_y": 1,
+    "crop_w": 1248,
+    "crop_h": 702,
+    "scaled_w": 1920,
+    "scaled_h": 1080,
+    "pad_x": 0,
+    "pad_y": 0,
+    "ai_w": 1920,
+    "ai_h": 1080,
+    "scale_factor": 1.5385,
+    "aspect_error": 0.0
+   }
+  },
+  {
+   "test": "G2_ltx_to_2160p_scale_le_4x",
+   "pass": true,
+   "detail": {
+    "src_w": 1280,
+    "src_h": 704,
+    "dst_w": 3840,
+    "dst_h": 2160,
+    "fit_mode": "crop",
+    "crop_x": 16,
+    "crop_y": 1,
+    "crop_w": 1248,
+    "crop_h": 702,
+    "scaled_w": 3840,
+    "scaled_h": 2160,
+    "pad_x": 0,
+    "pad_y": 0,
+    "ai_w": 3840,
+    "ai_h": 2160,
+    "scale_factor": 3.0769,
+    "aspect_error": 0.0
+   }
+  },
+  {
+   "test": "G3_letterbox_no_stretch",
+   "pass": true,
+   "detail": {
+    "src_w": 1280,
+    "src_h": 704,
+    "dst_w": 1920,
+    "dst_h": 1080,
+    "fit_mode": "letterbox",
+    "crop_x": 0,
+    "crop_y": 0,
+    "crop_w": 1280,
+    "crop_h": 704,
+    "scaled_w": 1920,
+    "scaled_h": 1056,
+    "pad_x": 0,
+    "pad_y": 12,
+    "ai_w": 1920,
+    "ai_h": 1056,
+    "scale_factor": 1.5,
+    "aspect_error": 0.0
+   }
+  },
+  {
+   "test": "R_30fps_total_frames_and_positions_inside_own_clip",
+   "pass": true,
+   "detail": {
+    "frames": 360,
+    "expected": 360,
+    "segments_outside": 0
+   }
+  },
+  {
+   "test": "R_48fps_total_frames_and_positions_inside_own_clip",
+   "pass": true,
+   "detail": {
+    "frames": 576,
+    "expected": 576,
+    "segments_outside": 0
+   }
+  },
+  {
+   "test": "R_60fps_total_frames_and_positions_inside_own_clip",
+   "pass": true,
+   "detail": {
+    "frames": 720,
+    "expected": 720,
+    "segments_outside": 0
+   }
+  },
+  {
+   "test": "R_24to60_uses_fractional_timesteps_not_2x",
+   "pass": true,
+   "detail": [
+    0.266667,
+    0.4
+   ]
+  },
+  {
+   "test": "A1_1080p60_exact_frames_duration_geometry",
+   "pass": true,
+   "detail": {
+    "frames": 720,
+    "w": 1920,
+    "h": 1080,
+    "fps": "60/1",
+    "dur": 12.0,
+    "seconds": 22.51,
+    "pp": {
+     "wall_seconds": 14.853,
+     "load_seconds": 0.081,
+     "frames": 720,
+     "fps": 48.48,
+     "telemetry": {
+      "vram_peak_bytes": 2932101120,
+      "ram_peak_bytes": 32663171072,
+      "ffmpeg_rss_peak_bytes": 1871978496,
+      "cpu_mean_pct": 11.89,
+      "cpu_peak_pct": 29.7,
+      "gpu_util_mean_pct": 18.96,
+      "gpu_util_peak_pct": 56,
+      "power_mean_w": 64.81,
+      "power_peak_w": 119.1,
+      "energy_joules": 1212.3,
+      "energy_wh": 0.33675,
+      "samples": 55
+     },
+     "torch_peak_vram_gib": 0.125,
+     "versions": {
+      "upscaler": "0.2.0.0",
+      "interpolator": "0.2.0.0"
+     }
+    }
+   }
+  },
+  {
+   "test": "A2_audio_sync_start_mid_end",
+   "pass": true,
+   "detail": {
+    "markers": [
+     {
+      "expected_s": 0.5,
+      "detected_s": 0.500042,
+      "error_ms": 0.042
+     },
+     {
+      "expected_s": 6.0,
+      "detected_s": 6.000042,
+      "error_ms": 0.042
+     },
+     {
+      "expected_s": 11.5,
+      "detected_s": 11.500042,
+      "error_ms": 0.042
+     }
+    ]
+   }
+  },
+  {
+   "test": "A3_no_black_or_blended_frames",
+   "pass": true,
+   "detail": {
+    "min_luma": 70.4,
+    "other": []
+   }
+  },
+  {
+   "test": "A4_no_interpolation_across_direct_cuts",
+   "pass": true,
+   "detail": {
+    "boundaries": [
+     120,
+     240,
+     360,
+     480,
+     600
+    ],
+    "bad": []
+   }
+  },
+  {
+   "test": "A5_interpolated_frames_at_exact_temporal_positions_24to60_and_16to60",
+   "pass": true,
+   "detail": {
+    "n": 234,
+    "median_px": 0.43,
+    "p95_px": 4.75,
+    "max_px": 5.75
+   }
+  },
+  {
+   "test": "A6_static_procedural_clip_not_interpolated",
+   "pass": true,
+   "detail": {
+    "segments": 6,
+    "cache_hits": 0,
+    "processed": 6,
+    "issues": [],
+    "worker": {
+     "wall_seconds": 14.853,
+     "load_seconds": 0.081,
+     "frames": 720,
+     "fps": 48.48,
+     "telemetry": {
+      "vram_peak_bytes": 2932101120,
+      "ram_peak_bytes": 32663171072,
+      "ffmpeg_rss_peak_bytes": 1871978496,
+      "cpu_mean_pct": 11.89,
+      "cpu_peak_pct": 29.7,
+      "gpu_util_mean_pct": 18.96,
+      "gpu_util_peak_pct": 56,
+      "power_mean_w": 64.81,
+      "power_peak_w": 119.1,
+      "energy_joules": 1212.3,
+      "energy_wh": 0.33675,
+      "samples": 55
+     },
+     "torch_peak_vram_gib": 0.125,
+     "versions": {
+      "upscaler": "0.2.0.0",
+      "interpolator": "0.2.0.0"
+     }
+    },
+    "frames_out": 720,
+    "interpolated_segments": 5,
+    "static_segments": 1,
+    "native_procedural": 0,
+    "cache_bytes": 39597914
+   }
+  },
+  {
+   "test": "A7_vram_released_after_worker",
+   "pass": true,
+   "detail": {
+    "baseline_mib": 1531,
+    "after_mib": 1530
+   }
+  },
+  {
+   "test": "C1_subtitle_change_reuses_cache_no_reinterpolation",
+   "pass": true,
+   "detail": {
+    "segments": 6,
+    "cache_hits": 6,
+    "processed": 0
+   }
+  },
+  {
+   "test": "Q1_cancel_then_resume_without_repeating_completed_segments",
+   "pass": true,
+   "detail": {
+    "cancelled": true,
+    "partial_files": 0,
+    "resume": {
+     "segments": 6,
+     "cache_hits": 3,
+     "processed": 3
+    },
+    "frames": 360
+   }
+  },
+  {
+   "test": "F1_16to24_interpolated_exact_288_frames",
+   "pass": true,
+   "detail": {
+    "frames": 288,
+    "interp_segments": 2
+   }
+  },
+  {
+   "test": "F2_4k_esrgan_tiled_excerpt_geometry_and_count",
+   "pass": true,
+   "detail": {
+    "w": 3840,
+    "h": 2160,
+    "frames": 96,
+    "worker": {
+     "wall_seconds": 158.892,
+     "load_seconds": 1.862,
+     "frames": 96,
+     "fps": 0.6,
+     "telemetry": {
+      "vram_peak_bytes": 6146109440,
+      "ram_peak_bytes": 34002968576,
+      "ffmpeg_rss_peak_bytes": 2642096128,
+      "cpu_mean_pct": 5.38,
+      "cpu_peak_pct": 32.9,
+      "gpu_util_mean_pct": 95.61,
+      "gpu_util_peak_pct": 99,
+      "power_mean_w": 234.58,
+      "power_peak_w": 246.8,
+      "energy_joules": 38575.6,
+      "energy_wh": 10.71544,
+      "samples": 597
+     },
+     "torch_peak_vram_gib": 2.432,
+     "versions": {
+      "upscaler": "RealESRGAN_x4plus.pth",
+      "interpolator": null
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+Input #0, mp3, from 'J:/VClipMk/temp/p4/p1gui/Rxbyn_-_Bad_Side.mp3':
+  Metadata:
+    title           : Bad Side
+    artist          : Rxbyn
+    track           : 1
+    date            : 2018
+    genre           : Dance
+    composer        : Rxbyn
+    publisher       : http://www.jamendo.com
+    Tagging time    : 2018-06-20T06:50:18
+    encoded_by      : Jamendo:http://www.jamendo.com| LAME
+    comment         : http://www.jamendo.com cc_standard
+    copyright       : http://creativecommons.org/licenses/by/3.0/
+  Duration: 00:03:36.56, start: 0.025056, bitrate: 209 kb/s
+  Stream #0:0: Audio: mp3 (mp3float), 44100 Hz, stereo, fltp, 208 kb/s, start 0.025057
+    Metadata:
+      encoder         : LAME3.99r
+  Stream #0:1: Video: mjpeg (Baseline), yuvj420p(pc, bt470bg/unknown/unknown), 400x400 [SAR 96:96 DAR 1:1], 90k tbr, 90k tbn, start 0.025056 (attached pic)
+    Metadata:
+      comment         : Cover (front)
+[PASS] G01_montage_tab_loaded_with_7_tracks :: {'shots': 11, 'waveform_bins': 1201, 'beats': 391, 'lyrics': 67}
+[PASS] G02_shot_inspector_shows_id_clip_range_qc_acceptance :: {'shot': 'SHOT_001'}
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'J:/VClipMk/projects/Rxbyn_-_Bad_Side_24090af9/assets/videos/procedural/CLIP_001_v001.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.12.101
+  Duration: 00:00:05.00, start: 0.000000, bitrate: 298 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x720 [SAR 1:1 DAR 16:9], 294 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc62.28.101 libx264
+[av1_mf @ 0000027142834C00] could not find any MFT for the given media type
+[av1_mf @ 0000027142834C00] could not create MFT
+[h264_mf @ 0000027142831C00] MFT name: 'H264 Encoder MFT'
+[hevc_mf @ 0000027142831C00] MFT name: 'HEVCVideoExtensionEncoder'
+[PASS] G03_frame_by_frame_step :: {'after_plus1': '00:00:00:01 · kl. 1', 'after_minus1': '00:00:00:00 · kl. 0'}
+[PASS] G04_cut_move_undo_redo :: {'orig': 77, 'moved': 89, 'undone': 77, 'redone': 89}
+[PASS] G05_locked_shot_preserved_on_gui_replan :: {'shots_dynamic': 23, 'locked_kept': True}
+[PASS] G06_subtitles_polish_utf8_and_disable_toggle :: {'events_on': 8, 'events_off': 0, 'preview': 'Rxbyn — Bad Side (Podgląd montażu ąćęłńóśźż)'}
+[PASS] G07_transition_speed_and_color_edits :: {'transition': {'type': 'crossfade', 'duration_frames': 12, 'handle_a_frames': 12, 'handle_b_frames': 0, 'xfade_name': 'fade'}, 'speed': 1.1, 'color': {'brightness': 0.0, 'contrast': 1.05, 'saturation': 1.0, 'gamma': 1.0}}
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'J:/VClipMk/projects/Rxbyn_-_Bad_Side_24090af9/editing/preview_cache/proxy_SHOT_002_63ccbd640ae36ae3.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.12.101
+  Duration: 00:00:03.00, start: 0.000000, bitrate: 2268 kb/s
+  Stream #0:0[0x1](und): Video: h264 (Constrained Baseline) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 640x360 [SAR 1:1 DAR 16:9], 2265 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc62.28.101 libx264
+[PASS] G08_realtime_playback_synced_to_audio :: {'played_to_s': 4.47, 'preview_events': [{'shot_id': 'SHOT_002', 'clip_id': 'CLIP_002', 'player_s': 3.214, 'shot_start': 3.2083, 'used_proxy': True}]}
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'J:/VClipMk/projects/Rxbyn_-_Bad_Side_24090af9/assets/videos/CLIP_002_v002.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    prompt          : {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors", "weight_dtype": "default"}}, "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-
+    encoder         : Lavf63.1.102
+  Duration: 00:00:03.04, start: 0.000000, bitrate: 2881 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709/bt709/iec61966-2-1, progressive), 832x480, 2866 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+[PASS] G09_jump_to_p5_clip_regeneration :: {'target_clip': 'CLIP_002', 'selected_in_p5': 'CLIP_002'}
+[PASS] G10_gui_export_panel_and_stats :: {'avail_end_s': 19.2083, 'exists': True, 'size_bytes': 3641510, 'stats': 'Gotowe: rxbyn_gui_p6_excerpt.mp4 · 3.47 MB · 0.653 s (294.03 FPS, h264_nvenc) · Sync A/V: OK'}
+[PASS] G11_clean_shutdown :: MainWindow closed cleanly
+
+GUI CHECKS SUMMARY: 11/11 PASS (J:\VClipMk\reports\p6_evidence\gui\gui_editing_checks.json)

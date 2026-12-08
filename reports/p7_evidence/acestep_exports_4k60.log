@@ -1,0 +1,7 @@
+﻿{"label": "p7_acestep_4k60", "seconds": 277.4, "events": 821, "overflows": 0, "classes": {"noise": 796, "unclassified": 18, "suspect": 7}, "exit_code": 0}
+  suspect           3 %USERPROFILE%\.ollama\cache\.model-recommendations-3520115581.tmp {'added': 1, 'modified': 1, 'renamed_from': 1}
+  suspect           2 %USERPROFILE%\.ollama\cache {'modified': 2}
+  suspect           2 %USERPROFILE%\.ollama\cache\model-recommendations.json {'removed': 1, 'renamed_to': 1}
+  unclassified      9 C:\ProgramData\Tailscale\tailscaled.log2.txt {'modified': 9}
+  unclassified      9 C:\ProgramData\Tailscale\tailscaled.log1.txt {'modified': 9}
+  guard: 0 lines

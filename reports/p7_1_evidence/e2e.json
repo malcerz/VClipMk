@@ -1,0 +1,418 @@
+{
+ "checks": [
+  {
+   "name": "startup recovery ran (orphaned tasks -> interrupted)",
+   "pass": true,
+   "recovered": {}
+  },
+  {
+   "name": "simple mode is default (no technical tabs visible)",
+   "pass": true
+  },
+  {
+   "name": "stage 1 ready for acceptance",
+   "pass": true,
+   "status": "review"
+  },
+  {
+   "name": "scenario view shows concepts",
+   "pass": true,
+   "concepts": 3
+  },
+  {
+   "name": "director limited to the 20–30 s fragment and <= 5 unique clips",
+   "pass": true,
+   "range": [
+    20.0,
+    30.0
+   ],
+   "unique_clips": 3
+  },
+  {
+   "name": "P1 + P2 computed for the new song",
+   "pass": true,
+   "timings": {
+    "P1": 9.47,
+    "P2": 0.78,
+    "P3": 153.71
+   }
+  },
+  {
+   "name": "gate: storyboard refused before scenario acceptance",
+   "pass": true,
+   "text": "<b>Problem:</b> Najpierw zaakceptuj scenariusz (etap 1).<br><b>Co zrobić:</b> Ponów zadanie."
+  },
+  {
+   "name": "scenario accepted manually",
+   "pass": true
+  },
+  {
+   "name": "storyboard stage reports references waiting (not 'ready') and status review",
+   "pass": true,
+   "activity": "Referencje gotowe (3) — wybierz wersje i zaakceptuj je („Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.",
+   "status": "review",
+   "waiting": 3
+  },
+  {
+   "name": "storyboard generated",
+   "pass": true,
+   "n": 3
+  },
+  {
+   "name": "gate: no video before storyboard acceptance",
+   "pass": true,
+   "text": "<b>Problem:</b> Nie rozpoczynam generowania wideo przed akceptacją storyboardu (etap 2).<br><b>Co zrobić:</b> Ponów zadanie."
+  },
+  {
+   "name": "regenerate one image adds a version, others untouched",
+   "pass": true,
+   "slot": "clip:CLIP_001:start",
+   "versions": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "going back keeps storyboard",
+   "pass": true
+  },
+  {
+   "name": "storyboard accepted manually",
+   "pass": true
+  },
+  {
+   "name": "all clips generated",
+   "pass": true,
+   "n": 3,
+   "procedural": 0
+  },
+  {
+   "name": "<= 5 unique clips, AI clips generated at ~480p (fastest profile)",
+   "pass": true,
+   "clips": 3,
+   "heights": [
+    480
+   ]
+  },
+  {
+   "name": "regenerate one clip adds a version, others untouched",
+   "pass": true,
+   "clip": "CLIP_001"
+  },
+  {
+   "name": "shots accepted manually -> stage 4",
+   "pass": true
+  },
+  {
+   "name": "recomputed edit preview rendered",
+   "pass": true,
+   "file": "Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e_720p24_PODGLAD.mp4"
+  },
+  {
+   "name": "export finished, synced, not a draft (all gates manual)",
+   "pass": true,
+   "export": {
+    "path": "J:\\VClipMk\\projects\\Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e\\exports\\Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e_1080p24.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": "24/1",
+    "codec": "h264_nvenc",
+    "size_bytes": 11467337,
+    "seconds": 3.691,
+    "draft": false
+   }
+  },
+  {
+   "name": "exported fragment length == 10 s (video frames and audio)",
+   "pass": true,
+   "video_s": 10.0,
+   "audio_s": 10.016009
+  },
+  {
+   "name": "subtitle change: no AI reprocessing (P7 cache hit or no AI stage in the profile)",
+   "pass": true,
+   "postprocess": {
+    "segments": null,
+    "cache_hits": null,
+    "processed": null,
+    "skipped": "bez AI i bez zmiany FPS — bezpośrednio renderer P6 (FFmpeg Lanczos)"
+   }
+  },
+  {
+   "name": "advanced P4 store == simple storyboard acceptance",
+   "pass": true,
+   "simple": 3,
+   "store": 8
+  },
+  {
+   "name": "advanced P5 store == simple shot acceptance",
+   "pass": true,
+   "n": 3
+  },
+  {
+   "name": "timings recorded per stage",
+   "pass": true,
+   "timings": {
+    "P1": 9.47,
+    "P2": 0.78,
+    "P3": 153.71,
+    "P4": 180.66,
+    "P5": 204.67,
+    "P6": 1.87,
+    "P7": 10.2
+   }
+  },
+  {
+   "name": "task thread -> GUI progress latency < 2 s",
+   "pass": true,
+   "max_latency_s": 0.419,
+   "events": 440
+  },
+  {
+   "name": "no orphaned 'running' task left in production.json",
+   "pass": true
+  }
+ ],
+ "timeline": [
+  {
+   "stage1_start": "btn_scenario",
+   "resume_text": null
+  },
+  {
+   "step": "Generuj scenariusz (P1+P2+P3)",
+   "seconds": 165.1,
+   "active_seconds": 164.0,
+   "events": 31,
+   "max_gui_latency_s": 0.103,
+   "gpu_before": {
+    "vram_used_mb": 1217,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Scenariusz gotowy do akceptacji",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "storyboard before scenario acceptance (must be refused)",
+   "seconds": 1.5,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.103,
+   "gpu_before": {
+    "vram_used_mb": 1217,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Zadanie przerwane błędem.",
+   "status": {
+    "scenario": "review",
+    "storyboard": "not_started",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Akceptuj i generuj storyboard (P4)",
+   "seconds": 64.6,
+   "active_seconds": 63.5,
+   "events": 163,
+   "max_gui_latency_s": 0.103,
+   "gpu_before": {
+    "vram_used_mb": 1217,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Referencje gotowe (3) — wybierz wersje i zaakceptuj je („Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Generuj brakujące (runda 1)",
+   "seconds": 55.6,
+   "active_seconds": 54.6,
+   "events": 46,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1219,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Referencje gotowe (2) — wybierz wersje i zaakceptuj je („Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Generuj brakujące (runda 2)",
+   "seconds": 33.0,
+   "active_seconds": 32.0,
+   "events": 15,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1216,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Storyboard gotowy do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "reference_rounds": 2
+  },
+  {
+   "step": "ujęcia przed akceptacją storyboardu (must be refused)",
+   "seconds": 1.6,
+   "active_seconds": 0.0,
+   "events": 0,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1215,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Zadanie przerwane błędem.",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Generuj ponownie (1 obraz)",
+   "seconds": 32.4,
+   "active_seconds": 31.4,
+   "events": 16,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1216,
+    "vram_total_mb": 16303,
+    "util_pct": 2
+   },
+   "activity": "Storyboard gotowy do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "review",
+    "shots": "not_started",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Akceptuj i generuj ujęcia (P5)",
+   "seconds": 137.5,
+   "active_seconds": 136.5,
+   "events": 113,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1215,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Ujęcia gotowe do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "review",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Generuj ponownie (1 klip)",
+   "seconds": 69.7,
+   "active_seconds": 68.7,
+   "events": 47,
+   "max_gui_latency_s": 0.184,
+   "gpu_before": {
+    "vram_used_mb": 1216,
+    "vram_total_mb": 16303,
+    "util_pct": 6
+   },
+   "activity": "Ujęcia gotowe do akceptacji",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "review",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Przelicz montaż (podgląd 720p)",
+   "seconds": 5.7,
+   "active_seconds": 4.6,
+   "events": 3,
+   "max_gui_latency_s": 0.419,
+   "gpu_before": {
+    "vram_used_mb": 1258,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Eksport zakończony",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "not_started"
+   }
+  },
+  {
+   "step": "Eksportuj teledysk (1080p24)",
+   "seconds": 5.1,
+   "active_seconds": 4.1,
+   "events": 3,
+   "max_gui_latency_s": 0.419,
+   "gpu_before": {
+    "vram_used_mb": 1290,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Eksport zakończony",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   }
+  },
+  {
+   "step": "Eksport po zmianie napisów",
+   "seconds": 5.1,
+   "active_seconds": 4.1,
+   "events": 3,
+   "max_gui_latency_s": 0.419,
+   "gpu_before": {
+    "vram_used_mb": 1217,
+    "vram_total_mb": 16303,
+    "util_pct": 0
+   },
+   "activity": "Eksport zakończony",
+   "status": {
+    "scenario": "accepted",
+    "storyboard": "accepted",
+    "shots": "accepted",
+    "edit": "review"
+   }
+  }
+ ],
+ "suspend_gaps": [],
+ "wall_seconds": 597.2,
+ "project": "Lower_Loveday_-_Is_It_Right__84e34482_p71_e2e",
+ "passed": 27,
+ "total": 27
+}

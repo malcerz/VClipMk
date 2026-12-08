@@ -12,8 +12,8 @@ from src.audio.io import decode_audio
 from src.gpu.monitor import global_vram, wait_vram_release
 
 ROOT = Path(__file__).resolve().parents[3]
-ENV_WSL = '/mnt/j/VClipMk/environments/songformer/bin/python'
-WORKER_WSL = '/mnt/j/VClipMk/src/analyzers/songformer/wsl_worker.py'
+ENV_WSL = paths.WSL_ROOT + '/environments/songformer/bin/python'
+WORKER_WSL = paths.WSL_ROOT + '/src/analyzers/songformer/wsl_worker.py'
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
@@ -42,8 +42,8 @@ def analyze(audio, cancelled=lambda: False, report=None):
     pidfile = ROOT / 'temp' / f'songformer_{token}.pid'
     if out.exists():
         out.unlink()
-    args = [ENV_WSL, WORKER_WSL, '/mnt/j/VClipMk/temp/' + wav.name, '/mnt/j/VClipMk/temp/' + out.name,
-            '/mnt/j/VClipMk/temp/' + pidfile.name]
+    args = [ENV_WSL, WORKER_WSL, paths.WSL_ROOT + '/temp/' + wav.name, paths.WSL_ROOT + '/temp/' + out.name,
+            paths.WSL_ROOT + '/temp/' + pidfile.name]
     baseline = global_vram()
     started = time.perf_counter()
     # P3.0: every Linux cache / temp / pip / CUDA / matplotlib path points to /mnt/j/VClipMk

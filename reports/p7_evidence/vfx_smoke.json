@@ -1,0 +1,153 @@
+{
+ "vsr_LOW_1080p": {
+  "ok": true,
+  "first_s": 17.181,
+  "fps": 100.7
+ },
+ "vsr_LOW_1440p": {
+  "ok": true,
+  "first_s": 1.021,
+  "fps": 66.0
+ },
+ "vsr_LOW_2160p": {
+  "ok": true,
+  "first_s": 0.661,
+  "fps": 681.2
+ },
+ "vsr_MEDIUM_1080p": {
+  "ok": true,
+  "first_s": 0.632,
+  "fps": 1166.0
+ },
+ "vsr_MEDIUM_1440p": {
+  "ok": true,
+  "first_s": 0.632,
+  "fps": 836.3
+ },
+ "vsr_MEDIUM_2160p": {
+  "ok": true,
+  "first_s": 0.624,
+  "fps": 510.8
+ },
+ "vsr_HIGH_1080p": {
+  "ok": true,
+  "first_s": 0.6,
+  "fps": 534.1
+ },
+ "vsr_HIGH_1440p": {
+  "ok": true,
+  "first_s": 0.637,
+  "fps": 442.4
+ },
+ "vsr_HIGH_2160p": {
+  "ok": true,
+  "first_s": 0.628,
+  "fps": 299.2
+ },
+ "vsr_ULTRA_1080p": {
+  "ok": true,
+  "first_s": 0.623,
+  "fps": 405.1
+ },
+ "vsr_ULTRA_1440p": {
+  "ok": true,
+  "first_s": 0.622,
+  "fps": 360.8
+ },
+ "vsr_ULTRA_2160p": {
+  "ok": true,
+  "first_s": 0.648,
+  "fps": 260.2
+ },
+ "vsr_HIGHBITRATE_LOW_1080p": {
+  "ok": true,
+  "first_s": 0.612,
+  "fps": 1216.5
+ },
+ "vsr_HIGHBITRATE_LOW_1440p": {
+  "ok": true,
+  "first_s": 0.654,
+  "fps": 137.1
+ },
+ "vsr_HIGHBITRATE_LOW_2160p": {
+  "ok": true,
+  "first_s": 0.645,
+  "fps": 57.7
+ },
+ "vsr_HIGHBITRATE_MEDIUM_1080p": {
+  "ok": true,
+  "first_s": 0.64,
+  "fps": 125.6
+ },
+ "vsr_HIGHBITRATE_MEDIUM_1440p": {
+  "ok": true,
+  "first_s": 0.634,
+  "fps": 101.1
+ },
+ "vsr_HIGHBITRATE_MEDIUM_2160p": {
+  "ok": true,
+  "first_s": 0.631,
+  "fps": 466.2
+ },
+ "vsr_HIGHBITRATE_HIGH_1080p": {
+  "ok": true,
+  "first_s": 0.634,
+  "fps": 58.3
+ },
+ "vsr_HIGHBITRATE_HIGH_1440p": {
+  "ok": true,
+  "first_s": 0.611,
+  "fps": 526.1
+ },
+ "vsr_HIGHBITRATE_HIGH_2160p": {
+  "ok": true,
+  "first_s": 0.645,
+  "fps": 426.2
+ },
+ "vsr_HIGHBITRATE_ULTRA_1080p": {
+  "ok": true,
+  "first_s": 0.658,
+  "fps": 283.2
+ },
+ "vsr_HIGHBITRATE_ULTRA_1440p": {
+  "ok": true,
+  "first_s": 0.629,
+  "fps": 275.6
+ },
+ "vsr_HIGHBITRATE_ULTRA_2160p": {
+  "ok": true,
+  "first_s": 0.616,
+  "fps": 223.7
+ },
+ "vfg_LOW": {
+  "ok": true,
+  "fps": 1238.1
+ },
+ "vfg_MEDIUM": {
+  "ok": true,
+  "fps": 359.4
+ },
+ "vfg_HIGH": {
+  "ok": true,
+  "fps": 77.6
+ },
+ "esrgan_x4": {
+  "ok": false,
+  "error": "Inplace update to inference tensor outside InferenceMode is not allowed.You can make a clone to get a normal tensor before doing inplace update.See https://github.com/pytorch/rfcs/pull/17 for more details."
+ },
+ "esrgan_x2": {
+  "ok": false,
+  "error": "Inplace update to inference tensor outside InferenceMode is not allowed.You can make a clone to get a normal tensor before doing inplace update.See https://github.com/pytorch/rfcs/pull/17 for more details."
+ },
+ "esrgan_anime": {
+  "ok": false,
+  "error": "Inplace update to inference tensor outside InferenceMode is not allowed.You can make a clone to get a normal tensor before doing inplace update.See https://github.com/pytorch/rfcs/pull/17 for more details."
+ },
+ "rife": {
+  "ok": true
+ },
+ "film": {
+  "ok": true
+ },
+ "peak_vram_gib": 2.337
+}

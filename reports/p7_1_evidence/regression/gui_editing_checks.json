@@ -1,0 +1,118 @@
+{
+  "passed": 11,
+  "total": 11,
+  "all_pass": true,
+  "results": [
+    {
+      "name": "G01_montage_tab_loaded_with_7_tracks",
+      "ok": true,
+      "detail": {
+        "shots": 11,
+        "waveform_bins": 1201,
+        "beats": 391,
+        "lyrics": 67
+      }
+    },
+    {
+      "name": "G02_shot_inspector_shows_id_clip_range_qc_acceptance",
+      "ok": true,
+      "detail": {
+        "shot": "SHOT_001"
+      }
+    },
+    {
+      "name": "G03_frame_by_frame_step",
+      "ok": true,
+      "detail": {
+        "after_plus1": "00:00:00:01 · kl. 1",
+        "after_minus1": "00:00:00:00 · kl. 0"
+      }
+    },
+    {
+      "name": "G04_cut_move_undo_redo",
+      "ok": true,
+      "detail": {
+        "orig": 77,
+        "moved": 89,
+        "undone": 77,
+        "redone": 89
+      }
+    },
+    {
+      "name": "G05_locked_shot_preserved_on_gui_replan",
+      "ok": true,
+      "detail": {
+        "shots_dynamic": 23,
+        "locked_kept": true
+      }
+    },
+    {
+      "name": "G06_subtitles_polish_utf8_and_disable_toggle",
+      "ok": true,
+      "detail": {
+        "events_on": 8,
+        "events_off": 0,
+        "preview": "Rxbyn — Bad Side (Podgląd montażu ąćęłńóśźż)"
+      }
+    },
+    {
+      "name": "G07_transition_speed_and_color_edits",
+      "ok": true,
+      "detail": {
+        "transition": {
+          "type": "crossfade",
+          "duration_frames": 12,
+          "handle_a_frames": 12,
+          "handle_b_frames": 0,
+          "xfade_name": "fade"
+        },
+        "speed": 1.1,
+        "color": {
+          "brightness": 0.0,
+          "contrast": 1.05,
+          "saturation": 1.0,
+          "gamma": 1.0
+        }
+      }
+    },
+    {
+      "name": "G08_realtime_playback_synced_to_audio",
+      "ok": true,
+      "detail": {
+        "played_to_s": 4.47,
+        "preview_events": [
+          {
+            "shot_id": "SHOT_002",
+            "clip_id": "CLIP_002",
+            "player_s": 3.214,
+            "shot_start": 3.2083,
+            "used_proxy": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "G09_jump_to_p5_clip_regeneration",
+      "ok": true,
+      "detail": {
+        "target_clip": "CLIP_002",
+        "selected_in_p5": "CLIP_002"
+      }
+    },
+    {
+      "name": "G10_gui_export_panel_and_stats",
+      "ok": true,
+      "detail": {
+        "avail_end_s": 19.2083,
+        "exists": true,
+        "size_bytes": 3641510,
+        "stats": "Gotowe: rxbyn_gui_p6_excerpt.mp4 · 3.47 MB · 0.653 s (294.03 FPS, h264_nvenc) · Sync A/V: OK"
+      }
+    },
+    {
+      "name": "G11_clean_shutdown",
+      "ok": true,
+      "detail": "MainWindow closed cleanly"
+    }
+  ]
+}

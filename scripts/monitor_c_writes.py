@@ -109,9 +109,17 @@ class Watcher:
         k32.CloseHandle(self.h)
 
 
+# P7: user-approved driver exception (2026-12-07): the NVIDIA driver's NGX runtime keeps the RTX Video Super
+# Resolution / TrueHDR models in its machine-wide store (path set by the driver's global registry key, shared with
+# DLSS). Reported separately, never counted as noise.
+DRIVER_EXCEPTION = [r"c:\programdata\nvidia\ngx\models"]
+
+
 def _classify(path):
     user = os.environ.get("USERNAME", "").lower()
     low = path.lower()
+    if any(low.startswith(d) for d in DRIVER_EXCEPTION):
+        return "driver_exception"
     for n in NOISE:
         if low.startswith(n.replace("{u}", user)):
             return "noise"
@@ -133,7 +141,7 @@ def summarise(label, events, overflows, started, ended, extra=None):
         if cls != "noise" and len(detail[d]) < 40:
             detail[d].append({"t": round(t - started, 2), "action": act, "path": _anonymise(p)})
     groups = [{"class": c, "dir": _anonymise(d), "actions": dict(a), "count": sum(a.values())} for (c, d), a in by_dir.items()]
-    groups.sort(key=lambda g: ({"suspect": 0, "unclassified": 1, "noise": 2}[g["class"]], -g["count"]))
+    groups.sort(key=lambda g: ({"suspect": 0, "driver_exception": 1, "unclassified": 2, "noise": 3}[g["class"]], -g["count"]))
     return {"label": label, "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)),
             "seconds": round(ended - started, 1), "events": len(events), "overflows": overflows,
             "classes": dict(Counter(_classify(p) for _, _, p in events)), "groups": groups,
