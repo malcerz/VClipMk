@@ -1,0 +1,299 @@
+{
+ "passed": 57,
+ "total": 57,
+ "seconds": 35.7,
+ "results": [
+  {
+   "name": "metal instrumentalny → gitara, bas, perkusja bez wokalisty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skład: metal bez opisu instrumentacji → wokal, gitara, bas, perkusja",
+   "ok": true,
+   "detail": "['vocalist', 'guitarist', 'bassist', 'drummer']"
+  },
+  {
+   "name": "zapisany profil 1.0.3/1.0.4 czytany regułą 1.0.5 (brak 'rock')",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "muzyka elektroniczna bez zmian (bez rockowego składu)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "kontrola: wokalista = narrator → błąd",
+   "ok": true,
+   "detail": "['prompt referencyjny wokalisty nie pokazuje śpiewu / mikrofonu', 'wygląd muzyka powtarza postać fabularną CHAR_01 — muzyk nie jest postacią z historii']"
+  },
+  {
+   "name": "kontrola: widoczny gitarzysta opisany jako niewidoczny → błąd",
+   "ok": true,
+   "detail": "['muzyk jest widoczny na scenie i w studiu, a opis mówi, że jest niewidoczny / tylko głos', 'prompt referencyjny nie opisuje osoby (portret muzyka)']"
+  },
+  {
+   "name": "kontrola: scena koncertowa = miejsce z fabuły → błąd",
+   "ok": true,
+   "detail": "['scena koncertowa musi być rzeczywistą przestrzenią występu (scena, nagłośnienie, oświetlenie sceniczne) — rozpoznano tylko: nic', 'lokalizacja występu opisuje osobę / akcję (elderly) — ma to być puste miejsce', 'lokalizacja występu powtarza lokalizację fabularną LOC_01']"
+  },
+  {
+   "name": "kontrola: studio abstrakcyjne / z dłonią → błąd",
+   "ok": true,
+   "detail": "['studio musi być rzeczywistym studiem nagraniowym / salą prób (mikrofony, panele akustyczne, konsola) — rozpoznano tylko: nic', 'lokalizacja występu opisuje osobę / akcję (hand) — ma to być puste miejsce', 'lokalizacja występu jest abstrakcyjna — ma to być realne miejsce']"
+  },
+  {
+   "name": "kontrola: brak instrumentów i niepełny skład metalowy → błąd składu",
+   "ok": true,
+   "detail": "['brak definicji instrumentów zespołu', 'skład nie pasuje do muzyki — brakuje: bassist, drummer']"
+  },
+  {
+   "name": "definicje deterministyczne: zespół poprawny, 6 niezależnych sekcji",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "kontrola: scena koncertowa z muzykami w opisie (referencja miejsca nie jest pusta) → błąd",
+   "ok": true,
+   "detail": "['opis miejsca występu zawiera wykonawców (musicians) — referencja miejsca ma być pusta, muzycy pochodzą z własnych referencji']"
+  },
+  {
+   "name": "instrumenty: gitarzysta→gitara, basista→bas, perkusista→perkusja, wokalista→mikrofon",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "prompt zespołu: postać fabularna, zła lokalizacja, sprzeczność 'no people', plan perkusji bez perkusisty, gitarzysta bez gitary — wszystkie wykryte",
+   "ok": true,
+   "detail": "['CLIP_009: ujęcie zespołu (performance_concert) w lokalizacji LOC_01 zamiast LOC_81', \"CLIP_009: ujęcie zespołu z postaciami spoza zespołu ['CHAR_01'] (postać fabularna)\", 'CLIP_009.image_prompt_en: sprzeczność — muzycy w kadrze i „Empty stage”', 'CLIP_009: sprzeczność — muzyk w kadrze opisany jako niewidoczny', 'CLIP_009: plan „perkusja” bez perkusisty', 'CLIP_009.image_prompt_en: CHAR_82 (guitarist) bez swojego instrumentu']"
+  },
+  {
+   "name": "prompt fabularny z muzykiem i w studiu → błędy referencji",
+   "ok": true,
+   "detail": "[\"CLIP_001: ujęcie fabularne z muzykami ['CHAR_84'] — muzycy nie są postaciami historii\", 'CLIP_001: ujęcie fabularne w lokalizacji występu LOC_82']"
+  },
+  {
+   "name": "szablon ujęcia całego zespołu: każdy muzyk ze swoim instrumentem, bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "budżet zespołu 7 klipów: cały zespół na koncercie i w studiu",
+   "ok": true,
+   "detail": "['full_band', 'full_band', 'vocalist_profile', 'single_musician', 'single_musician', 'drums', 'instrument_closeup']"
+  },
+  {
+   "name": "różnorodność: wokalista, gitarzysta, basista, perkusista w osobnych ujęciach",
+   "ok": true,
+   "detail": "{'full_band': 2, 'roles': {'vocalist': 1, 'guitarist': 2, 'bassist': 1, 'drummer': 1}, 'instrument_closeups': 1, 'angles': ['eye level from the front edge of the stage', 'eye level in the live room', 'high angle from above the drum kit', 'low angle from the floor between the cables', 'low angle from the stage floor', 'side view along the acoustic panels', 'side view from the stage wings']}"
+  },
+  {
+   "name": "różne kąty kamery (≥ 4), nie tylko kadrowanie tego samego obrazu",
+   "ok": true,
+   "detail": "['eye level from the front edge of the stage', 'eye level in the live room', 'high angle from above the drum kit', 'low angle from the floor between the cables', 'low angle from the stage floor', 'side view along the acoustic panels', 'side view from the stage wings']"
+  },
+  {
+   "name": "ten sam klip nie powtarza tego samego kąta przy tym samym planie",
+   "ok": true,
+   "detail": "[('full_band', 'eye level from the front edge of the stage'), ('full_band', 'eye level in the live room'), ('vocalist_profile', 'low angle from the stage floor'), ('single_musician', 'low angle from the floor between the cables'), ('single_musician', 'side view along the acoustic panels'), ('drums', 'side view from the stage wings'), ('instrument_closeup', 'high angle from above the drum kit')]"
+  },
+  {
+   "name": "mały budżet (2 klipy na 24 ujęcia): klipy wielokrotne dostają ruchomą kamerę (orbit) → różne fragmenty = różne kąty",
+   "ok": true,
+   "detail": "[('PERF_001', 12, 'orbit'), ('PERF_002', 12, 'orbit')]"
+  },
+  {
+   "name": "mały budżet (1 klip na miejsce): drugi klip pokazuje muzyka, nie drugi obraz całego zespołu",
+   "ok": true,
+   "detail": "['full_band', 'vocalist_profile']"
+  },
+  {
+   "name": "prompt klipu wielokrotnego opisuje okrążanie zespołu (camera_movement orbit)",
+   "ok": true,
+   "detail": "The band plays energetically, heads nodding to the beat, while the camera arcs slowly around the stage, revealing each musician from a new side."
+  },
+  {
+   "name": "skład bez perkusisty i basisty: brak ujęć perkusji / basisty (zestaw dostosowany do składu)",
+   "ok": true,
+   "detail": "['full_band', 'full_band', 'vocalist_profile', 'single_musician', 'instrument_closeup', 'control_room']"
+  },
+  {
+   "name": "jeden wykonawca: bez planu „cały zespół”",
+   "ok": true,
+   "detail": "['vocalist_profile', 'single_musician', 'gear_detail']"
+  },
+  {
+   "name": "powtarzalność: koncert 1 klip / 10 ujęć / maks. 10× / śr. 10",
+   "ok": true,
+   "detail": "{'unique_clips': 1, 'montage_shots': 10, 'avg_uses': 10.0, 'max_uses': 10, 'max_clip': 'CLIP_003', 'recommended_clips': 4}"
+  },
+  {
+   "name": "ostrzeżenie o małej różnorodności (klip koncertowy 10×)",
+   "ok": true,
+   "detail": "['Klip CLIP_003 (Koncert) zostanie użyty 10× — mała różnorodność materiału (te same kadry wracają w montażu).']"
+  },
+  {
+   "name": "rekomendowany budżet > obecny, ale budżet NIE zmieniony",
+   "ok": true,
+   "detail": "{'by_kind': {'narrative': {'unique_clips': 2, 'montage_shots': 5, 'avg_uses': 2.5, 'max_uses': 3, 'max_clip': 'CLIP_001', 'recommended_clips': 2}, 'performance_concert': {'unique_clips': 1, 'montage_shots': 10, 'avg_uses': 10.0, 'max_uses': 10, 'max_clip': 'CLIP_003', 'recommended_clips': 4}, 'performance_studio': {'unique_clips': 1, 'montage_shots': 4, 'avg_uses': 4.0, 'max_uses': 4, 'max_clip': 'CLIP_004', 'recommended_clips': 2}, 'all': {'unique_clips': 4, 'montage_shots': 19, 'avg_uses': 4.75, 'max_uses': 10, 'max_clip': 'CLIP_003', 'recommended_clips': 8}}, 'max_clips': 4, 'recommended_bu"
+  },
+  {
+   "name": "bez powtórzeń: brak ostrzeżenia",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "stan produkcji: równoczesne reload() (GUI) i zapisy wątku roboczego + druga instancja — żaden zapis nie zginął",
+   "ok": true,
+   "detail": "{'counter': 150, 'timing': 150.0, 'tasks': 50, 'hints': 'h149', 'expected': {'counter': 150, 'timing': 150, 'tasks': 50, 'hints': 'h149'}}"
+  },
+  {
+   "name": "info: stary mechanizm (1.0.4) w tym samym teście gubi zapisy",
+   "ok": true,
+   "detail": "{\"counter\": 144, \"timing\": 149.0, \"tasks\": 50, \"hints\": \"h149\", \"expected\": {\"counter\": 150, \"timing\": 150, \"tasks\": 50, \"hints\": \"h149\"}}",
+   "info_only": true,
+   "legacy_lost_writes": true
+  },
+  {
+   "name": "dwie instancje zmieniają różne pola → obie zmiany zachowane (scalenie trójstronne)",
+   "ok": true,
+   "detail": "{'lyrics_source': None, 'lyrics_text': None, 'acestep_json': None, 'style': 'A', 'hints': 'B', 'video_type': 'auto', 'quality_profile': 'standard', 'budget_profile': 'economy', 'work_mode': 'semi', 'aspect': '16:9', 'gen_resolution': None, 'export_resolution': None, 'auto_regen_rejected': True, 'band_share': 0.0, 'band_venue': 'concert', 'band_concert_ratio': 0.5, 'band_a2v': False, 'band_a2v_vocals': True}"
+  },
+  {
+   "name": "reload() nie gubi niezapisanej zmiany",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nowy scenariusz (rock, 50 %): skład wokal + gitara + bas + perkusja",
+   "ok": true,
+   "detail": "['vocalist', 'guitarist', 'bassist', 'drummer']"
+  },
+  {
+   "name": "prompt 3b nie zawiera postaci ani miejsc fabuły (tylko styl)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "regeneracja wyłącznie błędnych definicji (wokalista, gitarzysta, scena, studio — nie basista/perkusista)",
+   "ok": true,
+   "detail": "['CHAR_81', 'CHAR_82', 'LOC_81', 'LOC_82']"
+  },
+  {
+   "name": "po poprawie: definicje zespołu poprawne",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "cały scenariusz 50 % bez błędów (Visual Bible + prompty)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "ci sami muzycy na koncercie i w studiu; ujęcia fabularne bez muzyków",
+   "ok": true,
+   "detail": "{'performance_concert': ['CHAR_81', 'CHAR_82', 'CHAR_83', 'CHAR_84'], 'performance_studio': ['CHAR_81', 'CHAR_82', 'CHAR_83', 'CHAR_84']}"
+  },
+  {
+   "name": "ujęcia koncertowe na scenie, studyjne w studiu",
+   "ok": true,
+   "detail": "{'CLIP_013': 'LOC_81', 'CLIP_014': 'LOC_82', 'CLIP_015': 'LOC_81', 'CLIP_016': 'LOC_81', 'CLIP_017': 'LOC_82', 'CLIP_018': 'LOC_82', 'CLIP_019': 'LOC_81', 'CLIP_020': 'LOC_82', 'CLIP_021': 'LOC_81', 'CLIP_022': 'LOC_81', 'CLIP_023': 'LOC_82', 'CLIP_024': 'LOC_82', 'CLIP_025': 'LOC_81', 'CLIP_026': 'LOC_82', 'CLIP_027': 'LOC_81'}"
+  },
+  {
+   "name": "projekt jak z 1.0.4: wykryte błędy zespołu przed naprawą",
+   "ok": true,
+   "detail": "['CHAR_81', 'CHAR_82', 'LOC_81', 'LOC_82', 'band']"
+  },
+  {
+   "name": "naprawa: tylko etapy zespołu wywołane w modelu (3b, 6b) — bez interpretacji, koncepcji, historii, planu ujęć",
+   "ok": true,
+   "detail": "['ETAP 3b — POPRAWA JEDNEJ DEFINICJI ZESPOŁU: muzyka CHAR_81 (', 'ETAP 3b — POPRAWA JEDNEJ DEFINICJI ZESPOŁU: muzyka CHAR_82 (', 'ETAP 3b — POPRAWA JEDNEJ DEFINICJI ZESPOŁU: sceny koncertowe', 'ETAP 3b — POPRAWA JEDNEJ DEFINICJI ZESPOŁU: studia nagraniow', 'ETAP 3b — ZESPÓŁ W VISUAL BIBLE.', 'ETAP 6b — PROMPTY UJĘĆ ZESPOŁU.']"
+  },
+  {
+   "name": "naprawa: interpretacja, koncepcje, historia, plan ujęć, analiza muzyki i tekst bez zmian (P1/P2 nie powtarzane)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naprawa: klipy i ujęcia fabularne identyczne (te same ID, zakresy, prompty)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naprawa: postacie fabularne bez zmian",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naprawa: nowy skład (wokal, gitara, bas, perkusja) i poprawne definicje",
+   "ok": true,
+   "detail": "{'at': '2026-12-08T16:00:27+00:00', 'mode': 'full', 'check_before': ['CHAR_81: prompt referencyjny wokalisty nie pokazuje śpiewu / mikrofonu', 'CHAR_81: wygląd muzyka powtarza postać fabularną CHAR_01 — muzyk nie jest postacią z historii', 'CHAR_82: muzyk jest widoczny na scenie i w studiu, a opis mówi, że jest niewidoczny / tylko głos', 'CHAR_82: prompt referencyjny nie opisuje osoby (portret muzyka)', 'band: brak definicji instrumentów zespołu', 'band: skład nie pasuje do muzyki — brakuje: bassist, drummer', 'LOC_81: scena koncertowa musi być rzeczywistą przestrzenią występu (scena, nagłośni"
+  },
+  {
+   "name": "naprawa: liczba klipów zespołu bez zmian (budżet nie zwiększony)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naprawa: wszystkie etapy reżysera aktualne (bez 'wymaga aktualizacji')",
+   "ok": true,
+   "detail": "{'interpretation': 'done', 'concepts': 'done', 'bible': 'done', 'story': 'done', 'montage': 'done', 'shot_plan': 'done', 'prompts': 'done', 'consistency': 'done'}"
+  },
+  {
+   "name": "naprawa: scenariusz bez błędów (zespół + prompty)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "naprawa: wcześniejsze wersje zachowane, nowa wersja wyeksportowana",
+   "ok": true,
+   "detail": "['v001', 'v002']"
+  },
+  {
+   "name": "naprawa: scenariusz wymaga ponownej akceptacji (nic nie zaakceptowano za użytkownika)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naprawa: scenariusz można teraz zaakceptować (kontrola OK)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "tryb 'tylko błędne': poprawny zespół → brak zmian",
+   "ok": true,
+   "detail": "{'changed': False, 'mode': 'only_invalid', 'check_before': [], 'check_after': []}"
+  },
+  {
+   "name": "100 %: wszystkie ujęcia to występ (koncert + studio)",
+   "ok": true,
+   "detail": "{'performance_concert', 'performance_studio'}"
+  },
+  {
+   "name": "100 %: Visual Bible zespołu poprawna",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "100 %: prompty bez błędów",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "100 %: ujęcia całego zespołu i poszczególnych muzyków",
+   "ok": true,
+   "detail": "{'full_band': 8, 'roles': {'guitarist': 7, 'bassist': 6, 'drummer': 6, 'vocalist': 1}, 'instrument_closeups': 12, 'angles': ['eye level from the front edge of the stage', 'eye level in the live room', 'from the audience in front of the stage', 'from the back of the stage over the shoulders of the band', 'high angle from above the drum kit', 'high angle from the lighting truss', 'low angle from the floor between the cables', 'low angle from the stage floor', 'side view along the acoustic panels', 'side view from the stage wings', 'three-quarter view from the corner of the room', 'three-quarter "
+  },
+  {
+   "name": "100 %: analiza powtarzalności dostępna (budżet bez zmian)",
+   "ok": true,
+   "detail": "{'unique_clips': 30, 'montage_shots': 71, 'avg_uses': 2.37, 'max_uses': 3, 'max_clip': 'CLIP_012', 'recommended_clips': 30}"
+  },
+  {
+   "name": "projekty użytkownika nietknięte (testy tylko na kopiach w temp/1_0_5)",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

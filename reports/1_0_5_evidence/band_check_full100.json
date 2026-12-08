@@ -1,0 +1,261 @@
+{
+ "checks": [
+  {
+   "name": "100 %: ustawienie zapisane",
+   "pass": true
+  },
+  {
+   "name": "100 %: Visual Bible zespołu bez błędów",
+   "pass": true,
+   "problems": {}
+  },
+  {
+   "name": "100 %: prompty bez sprzeczności",
+   "pass": true,
+   "errors": {}
+  },
+  {
+   "name": "100 %: walidacja reżysera bez błędów",
+   "pass": true,
+   "errors": []
+  },
+  {
+   "name": "100 %: tylko ujęcia zespołu w montażu",
+   "pass": true,
+   "share": 1.0
+  },
+  {
+   "name": "100 %: budżet klipów nie zwiększony",
+   "pass": true,
+   "max_clips": 5,
+   "clips": {
+    "narrative": 0,
+    "performance_concert": 2,
+    "performance_studio": 3
+   }
+  },
+  {
+   "name": "100 %: zestaw ujęć obejmuje cały zespół, wokal, instrumentalistów i zbliżenia",
+   "pass": true,
+   "framings": [
+    "full_band",
+    "vocalist_profile",
+    "single_musician",
+    "full_band",
+    "single_musician"
+   ]
+  },
+  {
+   "name": "100 %: różne kąty kamery",
+   "pass": true,
+   "angles": [
+    "eye level in the live room",
+    "low angle from the floor between the cables",
+    "side view along the acoustic panels",
+    "eye level from the front edge of the stage",
+    "low angle from the stage floor"
+   ]
+  },
+  {
+   "name": "100 %: analiza powtarzalności policzona",
+   "pass": true,
+   "max_uses": 8
+  },
+  {
+   "name": "100 %: nic nie zaakceptowano",
+   "pass": true
+  }
+ ],
+ "full100": {
+  "settings_changed": true,
+  "seconds": 35.3,
+  "band": {
+   "musicians": [
+    {
+     "id": "CHAR_81",
+     "role": "vocalist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_82",
+     "role": "guitarist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_83",
+     "role": "bassist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_84",
+     "role": "drummer",
+     "visible": true,
+     "performer": true
+    }
+   ],
+   "instruments": [
+    {
+     "id": "INSTR_81",
+     "member": "CHAR_81",
+     "role": "vocalist"
+    },
+    {
+     "id": "INSTR_82",
+     "member": "CHAR_82",
+     "role": "guitarist"
+    },
+    {
+     "id": "INSTR_83",
+     "member": "CHAR_83",
+     "role": "bassist"
+    },
+    {
+     "id": "INSTR_84",
+     "member": "CHAR_84",
+     "role": "drummer"
+    }
+   ],
+   "story_characters": [
+    "CHAR_01"
+   ],
+   "story_locations": [
+    "LOC_01"
+   ],
+   "concert_stage": "LOC_81",
+   "studio": "LOC_82",
+   "problems": {},
+   "n_problems": 0,
+   "profile": null
+  },
+  "prompts": {
+   "prompts": 5,
+   "by_kind": {
+    "narrative": 0,
+    "performance_concert": 2,
+    "performance_studio": 3
+   }
+  },
+  "prompt_errors": {},
+  "framings": {
+   "performance_studio": [
+    {
+     "id": "CLIP_006",
+     "uses": 7,
+     "framing": "full_band",
+     "member": "CHAR_81,CHAR_82,CHAR_83,CHAR_84",
+     "angle": "eye level in the live room",
+     "move": "orbit"
+    },
+    {
+     "id": "CLIP_009",
+     "uses": 7,
+     "framing": "vocalist_profile",
+     "member": "CHAR_81",
+     "angle": "low angle from the floor between the cables",
+     "move": "orbit"
+    },
+    {
+     "id": "CLIP_010",
+     "uses": 6,
+     "framing": "single_musician",
+     "member": "CHAR_82",
+     "angle": "side view along the acoustic panels",
+     "move": "orbit"
+    }
+   ],
+   "performance_concert": [
+    {
+     "id": "CLIP_008",
+     "uses": 6,
+     "framing": "full_band",
+     "member": "CHAR_81,CHAR_82,CHAR_83,CHAR_84",
+     "angle": "eye level from the front edge of the stage",
+     "move": "orbit"
+    },
+    {
+     "id": "CLIP_011",
+     "uses": 8,
+     "framing": "single_musician",
+     "member": "CHAR_83",
+     "angle": "low angle from the stage floor",
+     "move": "orbit"
+    }
+   ]
+  },
+  "repetition": {
+   "by_kind": {
+    "narrative": {
+     "unique_clips": 0,
+     "montage_shots": 0,
+     "avg_uses": 0.0,
+     "max_uses": 0,
+     "max_clip": null,
+     "recommended_clips": 0
+    },
+    "performance_concert": {
+     "unique_clips": 2,
+     "montage_shots": 14,
+     "avg_uses": 7.0,
+     "max_uses": 8,
+     "max_clip": "CLIP_011",
+     "recommended_clips": 5
+    },
+    "performance_studio": {
+     "unique_clips": 3,
+     "montage_shots": 20,
+     "avg_uses": 6.67,
+     "max_uses": 7,
+     "max_clip": "CLIP_009",
+     "recommended_clips": 7
+    },
+    "all": {
+     "unique_clips": 5,
+     "montage_shots": 34,
+     "avg_uses": 6.8,
+     "max_uses": 8,
+     "max_clip": "CLIP_011",
+     "recommended_clips": 12
+    }
+   },
+   "max_clips": 5,
+   "recommended_budget": 12,
+   "low_variety": true,
+   "warnings_pl": [
+    "Klip CLIP_011 (Koncert) zostanie użyty 8× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_006 (Studio) zostanie użyty 7× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_009 (Studio) zostanie użyty 7× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_008 (Koncert) zostanie użyty 6× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_010 (Studio) zostanie użyty 6× — mała różnorodność materiału (te same kadry wracają w montażu)."
+   ],
+   "recommendation_pl": "Rekomendowany budżet: 12 klipów AI (obecnie 5), aby żaden klip nie był użyty więcej niż 3×. Budżet nie jest zwiększany automatycznie — zmień „Maks. klipów AI” albo zmniejsz udział zespołu.",
+   "repeat_ok": 3,
+   "repeat_warn": 5
+  },
+  "auto_band_repair": null,
+  "band_report": {
+   "planned_band_share": 1.0,
+   "unique_clips": {
+    "narrative": 0,
+    "performance_concert": 2,
+    "performance_studio": 3
+   },
+   "montage_shots": {
+    "narrative": 0,
+    "performance_concert": 14,
+    "performance_studio": 20
+   },
+   "max_clips": 5,
+   "clip_limit_ok": true,
+   "conflict_pl": null
+  }
+ },
+ "step": "full100",
+ "at": "2026-12-08 17:02:53",
+ "summary": {
+  "passed": 10,
+  "total": 10
+ }
+}

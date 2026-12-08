@@ -315,8 +315,9 @@ def _band_story(band):
     where = {"concert": "scena koncertowa", "studio": "studio / sala prób", "mixed": "scena koncertowa i studio"}.get(band.get("venue"), "scena")
     return ("\n\nTELEDYSK ŁĄCZY FABUŁĘ Z WYSTĘPEM ZESPOŁU. Muzycy (stałe ID, ten sam wygląd w każdym ujęciu): " + who
             + f". Miejsce występu: {where}. Ile czasu ekranowego dostaje zespół, a gdzie dokładnie zaczynają się ujęcia występu, "
-            "ustala program montażowy — Ty nie wpisujesz czasów ani ujęć zespołu do scen. Sceny opisują fabułę; muzycy mogą w nich "
-            "występować tylko, gdy wynika to z historii. Dla każdej sceny podaj performance_affinity: high = ujęcia zespołu dobrze "
+            "ustala program montażowy — Ty nie wpisujesz czasów ani ujęć zespołu do scen. Sceny opisują fabułę; muzycy NIE są "
+            "postaciami historii (narrator piosenki to nie wokalista) — nie wpisuj ich ID do scen ani sceny koncertowej / studia "
+            "jako miejsca akcji. Dla każdej sceny podaj performance_affinity: high = ujęcia zespołu dobrze "
             "pasują (np. refren, partia instrumentalna, kulminacja), low = scena wymaga ciągłości fabuły (np. kluczowy moment "
             "historii w zwrotce), medium = obojętnie; oraz performance_link_pl: jedno zdanie, jak występ łączy się z tą sceną "
             "(kontrast, komentarz, wspólny motyw, światło, rekwizyt).")
@@ -638,25 +639,78 @@ def consistency(llm, bible_data, prompts):
 def band(llm, ctx, user, concept, bible_data, lineup, budget, nonce=None):
     """Looks of the musicians (line-up fixed by the music analysis), the concert stage, the studio and the performance
     lighting — in the aesthetics of the whole video."""
-    rows = "\n".join(f"{m['id']} role={m['role']} ({m['role_pl']})" + (f", instrument: {m['instrument_en']}" if m.get("instrument_en") else "")
-                      + (", śpiewa" if m.get("sings") else "") + (f", głos: {m['gender']}" if m.get("gender") else "") for m in lineup)
-    style = {k: bible_data.get(k) for k in ("cinematography_en", "lens_and_texture_en", "color_palette", "continuity_rules_en")}
-    prompt = (f"ETAP 3b — ZESPÓŁ W VISUAL BIBLE.\n{_song(ctx, with_lines=False)}\n\nKoncepcja:\n{_concept_text(concept)}\n\n"
-              f"Styl teledysku (zachowaj spójność):\n{json.dumps(style, ensure_ascii=False)[:2500]}\n\n{_directions(user)}\n\n"
+    rows = _lineup_rows(lineup)
+    prompt = (f"ETAP 3b — ZESPÓŁ W VISUAL BIBLE.\n{_song(ctx, with_lines=False)}\n\n{_band_style(concept, bible_data)}\n\n"
+              f"{_directions(user)}\n\n"
               f"Skład wykonawców wynika z analizy muzyki i jest STAŁY (nie dodawaj ani nie usuwaj muzyków, nie zmieniaj ról ani "
               f"instrumentów):\n{rows}\n\nDla każdego muzyka (to samo id i role): charakterystyczna twarz, sylwetka, włosy, ubiór, "
               "cechy szczególne, angielski prompt referencyjny (portret z instrumentem) i co najmniej 3 krótkie niezmienne cechy "
               "(invariant_traits_en) — muzycy muszą się wyraźnie od siebie różnić i wyglądać tak samo na koncercie i w studiu. "
               "concert_stage: scena koncertowa; studio: studio nagraniowe lub sala prób — obie jako lokalizacje bez ludzi, z "
               "angielskim promptem. performance_lighting_en i performance_style_en: oświetlenie i styl występu po angielsku; "
-              "band_link_pl: jak występ łączy się z historią koncepcji." + _framing(ctx))
+              "band_link_pl: jak występ łączy się z historią koncepcji.\n\n" + BAND_RULES + _framing(ctx))
     return llm.json("3b_band", _msg(prompt + _variant(nonce)), S.BAND, temperature=0.6, num_predict=3500, label="zespół",
                     use_cache=nonce is None)
+
+
+# 1.0.5: the band is defined independently of the story
+BAND_RULES = (
+    "ZASADY ZESPOŁU (obowiązkowe):\n"
+    "- Muzycy to prawdziwi wykonawcy utworu, NIE postacie fabularne. Nie utożsamiaj narratora piosenki ani żadnej postaci "
+    "historii z wokalistą ani z innym muzykiem — muzycy mają własny, inny wygląd.\n"
+    "- Każdy muzyk jest WIDOCZNY na scenie i w studiu (nigdy 'niewidoczny', 'tylko głos', 'poza kadrem').\n"
+    "- Każdy muzyk ma swój instrument w prompcie referencyjnym: gitarzysta gitarę, basista gitarę basową, perkusista perkusję, "
+    "klawiszowiec klawisze; wokalista śpiewa przy mikrofonie.\n"
+    "- concert_stage to rzeczywista scena koncertowa (estrada, wzmacniacze, kolumny, oświetlenie sceniczne, podest perkusji) — "
+    "NIE miejsce z fabuły, nie krajobraz, bez ludzi.\n"
+    "- studio to rzeczywiste studio nagraniowe / sala prób (mikrofony, panele akustyczne, konsola, słuchawki) — NIE miejsce z "
+    "fabuły, nie widok abstrakcyjny, bez ludzi i bez dłoni.\n"
+    "- Opisy concert_stage i studio (reference_prompt_en, key_elements_en, lighting_en) opisują PUSTE miejsce: nie wymieniaj "
+    "w nich muzyków, wykonawców, publiczności ani ich skóry i ubrań — muzycy mają własne referencje.\n"
+    "- Estetyka (paleta, światło, faktura obrazu) może nawiązywać do teledysku, ale nie przenoś do zespołu osób ani miejsc historii.")
+
+
+def _lineup_rows(lineup):
+    return "\n".join(f"{m['id']} role={m['role']} ({m['role_pl']})" + (f", instrument: {m['instrument_en']}" if m.get("instrument_en") else "")
+                     + (", śpiewa" if m.get("sings") else "") + (f", głos: {m['gender']}" if m.get("gender") else "") for m in lineup)
+
+
+def _band_style(concept, bible_data):
+    """Only the look of the video (no story characters or places — the band must not borrow them)."""
+    c = concept or {}
+    style = {k: bible_data.get(k) for k in ("cinematography_en", "lens_and_texture_en", "color_palette", "continuity_rules_en")}
+    return (f"Teledysk: {c.get('title_pl')} — estetyka {c.get('aesthetic')} ({c.get('aesthetic_pl')}), epoka {c.get('era_pl')}.\n"
+            f"Styl obrazu teledysku (zachowaj spójność):\n{json.dumps(style, ensure_ascii=False)[:2500]}")
+
+
+def band_item(llm, ctx, concept, bible_data, item, kind, errors, nonce=None):
+    """1.0.5: regenerate ONE band definition (a musician, the concert stage or the studio) that failed the check; everything
+    else stays. Returns the raw model answer (member / venue dict) or None."""
+    from src.director import bandcheck as BC
+    s = BC.sections(bible_data)
+    avoid = {"story_characters": [{k: c.get(k) for k in ("id", "reference_prompt_en")} for c in s["story_characters"]],
+             "story_locations": [{k: l.get(k) for k in ("id", "reference_prompt_en")} for l in s["story_locations"]],
+             "other_musicians": [{k: m.get(k) for k in ("id", "band_role", "reference_prompt_en")} for m in s["musicians"]
+                                 if m.get("id") != item.get("id")]}
+    what = {"member": f"muzyka {item.get('id')} (rola {item.get('band_role')}, instrument {item.get('instrument_en')})",
+            "concert": "sceny koncertowej (concert_stage)", "studio": "studia nagraniowego (studio)"}[kind]
+    prompt = (f"ETAP 3b — POPRAWA JEDNEJ DEFINICJI ZESPOŁU: {what}.\n{_band_style(concept, bible_data)}\n\n"
+              f"Obecna wersja (błędna):\n{json.dumps(item, ensure_ascii=False)[:2500]}\n\nBłędy do usunięcia:\n- "
+              + "\n- ".join(errors) + "\n\nNIE kopiuj wyglądu ani miejsc z poniższych elementów:\n"
+              + json.dumps(avoid, ensure_ascii=False)[:3500] + "\n\n" + BAND_RULES
+              + "\nZwróć tylko ten jeden element; prompty i cechy po angielsku." + _framing(ctx) + _variant(nonce))
+    schema = S.BAND_MEMBER if kind == "member" else S.VENUE
+    try:
+        return llm.json("3b_band_fix", _msg(prompt), schema, temperature=0.6, num_predict=1200,
+                        label=f"zespół {item.get('id')}", use_cache=nonce is None)
+    except LLMError:
+        return None
 
 
 def performance_prompts(llm, ctx, concept, bible_data, clips):
     """Prompts of the performance clips. The deterministic template (framing, musicians with their invariant traits,
     venue) is the base; the model may rewrite it in the video's style. An invalid answer keeps the template."""
+    from src.director import bandcheck as BC
     from src.director import performance as PERF
     out, errors_all, warn_all, sources, retries = {}, {}, {}, {}, 0
     for i in range(0, len(clips), 4):
@@ -674,10 +728,12 @@ def performance_prompts(llm, ctx, concept, bible_data, clips):
         prompt = (f"ETAP 6b — PROMPTY UJĘĆ ZESPOŁU.\nKoncepcja: {concept.get('title_pl')}, estetyka {concept.get('aesthetic')} "
                   f"({concept.get('aesthetic_pl')}).\nVisual Bible zespołu:\n"
                   f"{_bible_detail(bible_data, {x for c in chunk for x in c.get('member_ids') or []}, (PERF.venue_location(bible_data, chunk[0]['shot_kind']) or {}).get('id'), set())}\n"
-                  f"Oświetlenie występu: {((bible_data.get('band') or {}).get('performance_lighting_en')) or '—'}\n\n"
+                  f"Oświetlenie występu: {((bible_data.get('band') or {}).get('performance_lighting_en')) or '—'}\n"
+                  + _instruments_brief(bible_data, {x for c in chunk for x in c.get('member_ids') or []}) + "\n\n"
                   "Popraw szablony tak, by pasowały do estetyki teledysku i muzyki w tym miejscu, ale NIE zmieniaj planu (shot_type), "
                   "ruchu kamery (camera_movement), muzyków (character_ids) ani miejsca (location_id). Każdy muzyk w kadrze musi mieć "
-                  "dosłownie swoje niezmienne cechy. Nie opisuj dokładnego ruchu ust zsynchronizowanego ze słowami. "
+                  "dosłownie swoje niezmienne cechy i swój instrument; muzyk jest zawsze widoczny; nie dodawaj postaci z fabuły "
+                  "ani miejsc z fabuły. Nie opisuj dokładnego ruchu ust zsynchronizowanego ze słowami. "
                   f"{PROMPT_RULES}{_framing(ctx)}\n\n" + "\n".join(rows) + f"\nZwróć klipy: {', '.join(base)}.")
         try:
             data = llm.json("6b_band_prompts", _msg(prompt), S.CLIP_PROMPTS, temperature=0.5, num_predict=900 * len(chunk),
@@ -693,6 +749,7 @@ def performance_prompts(llm, ctx, concept, bible_data, clips):
                                                     "camera_position_en", "character_motion_en", "lighting_en", "color_en",
                                                     "action_start_en", "action_end_en") if g.get(k)}, "source": "llm"}
                 e, w = V.clip_prompt(g, None, bible_data)
+                e += BC.check_prompt(g, bible_data, c["shot_kind"])  # 1.0.5: references and contradictions of the band
                 if not e:
                     out[c["id"]], sources[c["id"]] = g, "llm"
                     if w:
@@ -700,9 +757,15 @@ def performance_prompts(llm, ctx, concept, bible_data, clips):
                     continue
                 retries += 1
             e, w = V.clip_prompt(t, None, bible_data)
+            e += BC.check_prompt(t, bible_data, c["shot_kind"])
             out[c["id"]], sources[c["id"]] = t, "template"
             if e:
                 errors_all[c["id"]] = e
             if w:
                 warn_all[c["id"]] = w
     return {"clips": out, "validation": {"errors": errors_all, "warnings": warn_all, "retries": retries}, "sources": sources}
+
+
+def _instruments_brief(bible_data, member_ids):
+    ins = [i for i in ((bible_data or {}).get("band") or {}).get("instruments") or [] if i.get("member_id") in member_ids]
+    return ("Instrumenty: " + "; ".join(f"{i['member_id']}: {i.get('description_en')}" for i in ins)) if ins else ""

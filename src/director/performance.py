@@ -97,6 +97,10 @@ def venue_targets(st) -> dict:
 ELECTRONIC = re.compile(r"\b(edm|electronic|electro|house|techno|trance|dubstep|drum and bass|dnb|synthwave|synth-?pop|"
                         r"idm|ambient|downtempo|trap|hip[- ]?hop|lo-?fi|chillwave|electronica|club)\b", re.I)
 SOLO_GENRE = re.compile(r"\b(singer[- ]songwriter|folk|acoustic|ballad|chanson|piano ballad)\b", re.I)
+# 1.0.5: a rock / metal band plays guitar, bass and drums even when the analysis does not list the instruments
+ROCK = re.compile(r"\b(rock|metal|punk|grunge|hardcore|thrash|metalcore|deathcore|djent|doom|sludge|stoner|emo|shoegaze|"
+                  r"garage|nu[- ]metal|post[- ]hardcore|hard rock|alternative)\b", re.I)
+ROCK_CORE = ("guitarist", "bassist", "drummer")
 INSTR = [  # (role, regex on the instrumentation text, instrument description)
     ("guitarist", r"\b(electric guitars?|guitars?|riffs?)\b", "electric guitar"),
     ("bassist", r"\b(bass guitar|electric bass|double bass|upright bass|bass(?!\s*drum)(?![- ]?(?:line)?\s*synth))\b", "bass guitar"),
@@ -155,7 +159,16 @@ def music_profile(analysis: dict | None, ctx: dict | None = None, extra_text: st
     return {"genre_text": genre.strip(), "instrumentation_text": instr.strip(), "vocals_text": vocals.strip(),
             "has_vocals": bool(has_vocals), "vocal_gender": gender, "instruments": found, "electronic": electronic,
             "solo_genre": bool(SOLO_GENRE.search(genre + " " + extra)),
+            "rock": bool(ROCK.search(genre + " " + extra)) and not electronic,
             "solos": solo_parts(a, ctx)}
+
+
+def complete_profile(prof: dict) -> dict:
+    """A stored profile of an earlier version (without the ``rock`` flag) read with the rules of this version."""
+    p = dict(prof or {})
+    if "rock" not in p:
+        p["rock"] = bool(ROCK.search(p.get("genre_text") or "")) and not p.get("electronic")
+    return p
 
 
 def solo_parts(analysis, ctx=None):
@@ -192,6 +205,8 @@ def lineup(profile: dict) -> list[dict]:
     else:
         if voc:
             out.append("vocalist")
+        if profile.get("rock"):  # 1.0.5: guitar, bass and drums first (the usual line-up of the genre), then the rest
+            roles = list(ROCK_CORE) + [r for r in roles if r not in ROCK_CORE]
         out += roles
         if not out:
             out = ["vocalist", "keyboardist"] if voc else ["keyboardist"]
@@ -233,7 +248,8 @@ _LOOKS = [  # distinct, generator-friendly looks; LLM output replaces them when 
 def fallback_member(m: dict, i: int, style_en: str = "") -> dict:
     hair, face, build, wear, traits = _LOOKS[i % len(_LOOKS)]
     who = {"female": "woman", "male": "man"}.get(m.get("gender") or "", "musician")
-    instr = f" playing the {m['instrument_en']}" if m.get("instrument_en") else ""
+    instr = (f" playing the {m['instrument_en']}" if m.get("instrument_en") else "") \
+        + (" and singing at a black microphone" if m.get("sings") else "")
     return {"id": m["id"], "name_pl": m["role_pl"], "age_range": "25-35", "face_en": face, "build_en": build, "hair_en": hair,
             "wardrobe_en": wear, "distinctive_features_en": traits[2], "personality_pl": "skupiony, pewny na scenie",
             "story_role_pl": f"muzyk zespołu — {m['role_pl'].lower()}", "performer": True, "band_role": m["role"],
@@ -266,10 +282,24 @@ def merge_band(bible_data: dict, members: list[dict], venues: list[dict], meta: 
     """Musicians as characters (``performer``), venues as locations, band metadata in ``bible['band']``.
     Story characters / locations are untouched; earlier band items are replaced."""
     import copy
+    from src.director import bandcheck as BC
     b = copy.deepcopy(bible_data or {})
     ids = {m["id"] for m in members} | {v["id"] for v in venues}
+    # 1.0.5: musicians are performers seen on the stage and in the studio — never story characters, never invisible
+    members = [{**m, "performer": True, "visible": True, "story_character": False} for m in members]
+    venues = [{**v, "purpose_en": "concert stage" if v.get("performance_venue") == "concert" else "recording studio"}
+              for v in venues]
     b["characters"] = [c for c in b.get("characters") or [] if not c.get("performer") and c.get("id") not in ids] + members
     b["locations"] = [l for l in b.get("locations") or [] if not l.get("performance_venue") and l.get("id") not in ids] + venues
+    meta = dict(meta or {})
+    meta["instruments"] = BC.instrument_items(members)
+    meta.setdefault("vocalist_is_story_character", False)
+    s = BC.sections(b)
+    meta["sections"] = {"story_characters": [c["id"] for c in s["story_characters"]],
+                        "musicians": [c["id"] for c in s["musicians"]],
+                        "story_locations": [l["id"] for l in s["story_locations"]],
+                        "concert_stage": (s["concert_stage"] or {}).get("id"), "studio": (s["studio"] or {}).get("id"),
+                        "instruments": [i["id"] for i in meta["instruments"]]}
     b["band"] = meta
     return b
 
@@ -546,12 +576,12 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
             own |= set(idx)
     vocal_member = next((m for m in members if m.get("sings")), None)
     clips, by_id = [], {}
-    framing_state = {"i": 0, "prev": None}
+    cov_state = {"ptr": 0, "venues": set(), "angles": {}, "n_own": len(own), "n_venues": len(by_kind)}
     for i, w in enumerate(wins):
         if i not in own:
             continue
         t_a = w["anchor_frame"] / fps
-        fr, who = choose_framing(w, ctx, members, st, framing_state)
+        fr, who = plan_framing(w, ctx, members, st, cov_state)  # 1.0.5: coverage of the line-up, not a blind rotation
         cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
         sync = None
         if st.get("band_a2v"):
@@ -562,7 +592,7 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
         c = {"id": cid, "scene_id": w["shots"][0]["scene_id"], "duration_seconds": clip_s, "duration_frames": clip_f,
              "fps": fps, "used_by_shots": [], "uses": [], "shot_kind": w["kind"], "framing": fr, "member_ids": who,
              "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
-             "music": music_at(ctx, t_a, t_a + clip_s)}
+             "music": music_at(ctx, t_a, t_a + clip_s), "camera_angle": camera_angle(fr, w["kind"], cov_state)}
         clips.append(c)
         by_id[cid] = c
         for s in w["shots"]:
@@ -584,11 +614,126 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
             a = 0 if d >= clip_f else min(clip_f - d, (len(c["used_by_shots"]) * round(fps * 0.7)) % max(1, clip_f - d + 1))
             _use(c, s, a, a + min(d, clip_f), fps, reuse=True, synced=False)
             prev_cid = c["id"]
+    # 1.0.5: a clip that serves many shots gets a moving camera (arc around the musicians), so its uses show different
+    # angles of the performance — not only different crops of one still picture
+    for c in clips:
+        if len(c["used_by_shots"]) >= MOVING_FROM_USES and c["framing"] in ARC_FRAMINGS and not c.get("audio_sync"):
+            c["camera_move"] = "orbit"
     reused = sum(s["end_frame"] - s["start_frame"] for s in shots if s.get("shot_kind") != "narrative" and s.get("reuses_material"))
     info = {"takes": len(wins), "clips": len(clips), "reused_seconds": round(reused / fps, 3),
             "clips_by_kind": {k: sum(1 for c in clips if c["shot_kind"] == k) for k in KINDS if k != "narrative"},
-            "framings": {c["id"]: c["framing"] for c in clips}}
+            "framings": {c["id"]: c["framing"] for c in clips},
+            "coverage": coverage_summary(clips, members)}
     return clips, info, conflicts
+
+
+MOVING_FROM_USES = 3
+ARC_FRAMINGS = {"full_band", "single_musician", "drums", "vocalist_profile", "vocalist_mic", "backlit_silhouette"}
+
+
+def coverage_plan(members, venue=None):
+    """1.0.5: framing targets in order of priority for the actual line-up: the whole band, the vocalist, each
+    instrumentalist (the drummer at the kit), instrument close-ups, then other camera positions (stage, audience /
+    control room, backlight, hands, gear). Roles that are not in the band never get a framing."""
+    singer = next((m for m in members if m.get("sings")), None)
+    instr = [m for m in members if m.get("instrument_en") and not m.get("sings")]
+    every = [m["id"] for m in members]
+    plan = []
+    if len(members) >= 2:
+        plan.append(("full_band", every))
+    if singer:
+        plan.append(("vocalist_mic", [singer["id"]]))
+    for m in instr:
+        plan.append(("drums" if m.get("band_role") == "drummer" else "single_musician", [m["id"]]))
+    for m in instr:
+        plan.append(("instrument_closeup", [m["id"]]))
+    if len(members) >= 2:
+        plan.append(("crowd_pov" if venue == "performance_concert" else "control_room" if venue == "performance_studio"
+                     else "stage_pov", every))
+        plan.append(("stage_pov", every))
+        plan.append(("backlit_silhouette", every))
+    elif members:
+        plan.append(("single_musician", every))
+    for m in instr:
+        plan.append(("hands", [m["id"]]))
+    plan.append(("gear_detail", []))
+    return plan
+
+
+def plan_framing(win, ctx, members, st, state):
+    """Framing of one own take: the first band take shows the whole band, the next ones walk the coverage plan (shared
+    between venues, so the band budget covers as many musicians and angles as possible). The other venue opens with the
+    whole band too only when the budget has at least two own takes per venue — with one take per venue the second one
+    shows a musician instead of a second full-band picture. A solo named by the analysis features its instrument."""
+    if not members:
+        return "gear_detail", []
+    t0 = win["shots"][0]["start"]
+    t1 = win["shots"][-1]["end"]
+    mus = music_at(ctx, t0, t1)
+    solo = next((x for x in (ctx.get("_band_solos") or []) if x["start"] <= t0 < x["end"] and x.get("instrument")), None)
+    if solo:
+        feat = next((m for m in members if m.get("instrument_en") and solo["instrument"][:4] in (m.get("instrument_en") or "")), None)
+        if feat:
+            return "instrument_closeup", [feat["id"]]
+    plan = coverage_plan(members, win["kind"])
+    roomy = state.get("n_own", 99) >= 2 * max(1, state.get("n_venues", 1))
+    if win["kind"] not in state["venues"] and plan[0][0] == "full_band" and (not state["venues"] or roomy):
+        state["venues"].add(win["kind"])
+        return "full_band", plan[0][1]
+    state["venues"].add(win["kind"])
+    rest = [p for p in plan if p[0] != "full_band"] or plan
+    for _ in range(len(rest)):
+        fr, who = rest[state["ptr"] % len(rest)]
+        state["ptr"] += 1
+        if fr == "vocalist_mic" and not mus["vocals"] and len(rest) > 1:
+            continue  # no singing here: the vocalist waits for a sung part
+        break
+    if fr == "vocalist_mic" and not st.get("band_lipsync_confirmed"):
+        fr = "vocalist_profile"  # lip-sync not confirmed: no long frontal close-up of the singing vocalist
+    return fr, list(who)
+
+
+ANGLES = {  # camera positions per venue (a take never repeats the angle of the previous take with the same framing)
+    "performance_concert": ["eye level from the front edge of the stage", "low angle from the stage floor",
+                            "side view from the stage wings", "high angle from the lighting truss",
+                            "three-quarter view from the side of the stage"],
+    "performance_studio": ["eye level in the live room", "low angle from the floor between the cables",
+                           "side view along the acoustic panels", "high angle from above the drum kit",
+                           "three-quarter view from the corner of the room"],
+}
+FIXED_ANGLE = {"stage_pov": "from the back of the stage over the shoulders of the band",
+               "crowd_pov": "from the audience in front of the stage", "control_room": "through the control room window"}
+
+
+def camera_angle(framing, kind, state):
+    if framing in FIXED_ANGLE:
+        return FIXED_ANGLE[framing]
+    opts = ANGLES.get(kind) or ANGLES["performance_concert"]
+    used = state["angles"].setdefault(kind, {"i": 0, "by_framing": {}})
+    for _ in range(len(opts)):
+        a = opts[used["i"] % len(opts)]
+        used["i"] += 1
+        if used["by_framing"].get(framing) != a:
+            break
+    used["by_framing"][framing] = a
+    return a
+
+
+def coverage_summary(clips, members):
+    """What the band clips cover: whole band, each musician (by role), instrument close-ups, camera angles."""
+    role = {m["id"]: m.get("band_role") for m in members}
+    out = {"full_band": 0, "roles": {}, "instrument_closeups": 0, "angles": sorted({c.get("camera_angle") for c in clips
+                                                                                    if c.get("camera_angle")})}
+    for c in clips:
+        if c["framing"] in ("full_band", "stage_pov", "crowd_pov", "control_room", "backlit_silhouette"):
+            out["full_band"] += 1
+        elif c["framing"] in ("instrument_closeup", "hands"):
+            out["instrument_closeups"] += 1
+        for mid in c.get("member_ids") or []:
+            if c["framing"] not in ("full_band", "stage_pov", "crowd_pov", "control_room", "backlit_silhouette"):
+                r = role.get(mid) or mid
+                out["roles"][r] = out["roles"].get(r, 0) + 1
+    return out
 
 
 def _use(c, s, a, b, fps, reuse, synced):
@@ -611,13 +756,15 @@ FRAMINGS = ["full_band", "single_musician", "instrument_closeup", "hands", "back
 FRAMING_PL = {"full_band": "cały zespół", "single_musician": "pojedynczy muzyk", "instrument_closeup": "instrument",
               "hands": "dłonie muzyka", "backlit_silhouette": "sylwetka pod światło", "drums": "perkusja",
               "vocalist_mic": "wokalista przy mikrofonie", "vocalist_profile": "wokalista z profilu / pod światło",
-              "stage_pov": "kamera z perspektywy sceny", "gear_detail": "detale sprzętu"}
+              "stage_pov": "kamera z perspektywy sceny", "gear_detail": "detale sprzętu",
+              "crowd_pov": "kamera z widowni", "control_room": "przez szybę reżyserki"}
 FRAMING_SHOT = {"full_band": "wide", "single_musician": "medium", "instrument_closeup": "close_up", "hands": "insert",
                 "backlit_silhouette": "medium_wide", "drums": "medium", "vocalist_mic": "medium_close",
-                "vocalist_profile": "medium_close", "stage_pov": "wide", "gear_detail": "insert"}
+                "vocalist_profile": "medium_close", "stage_pov": "wide", "gear_detail": "insert",
+                "crowd_pov": "wide", "control_room": "medium_wide"}
 FRAMING_CAM = {"full_band": "dolly_in", "single_musician": "orbit", "instrument_closeup": "static", "hands": "static",
                "backlit_silhouette": "static", "drums": "handheld", "vocalist_mic": "dolly_in", "vocalist_profile": "static",
-               "stage_pov": "dolly_out", "gear_detail": "static"}
+               "stage_pov": "dolly_out", "gear_detail": "static", "crowd_pov": "static", "control_room": "static"}
 
 
 def choose_framing(win, ctx, members, st, state):
@@ -674,9 +821,19 @@ def _traits(c):
     return ", ".join((c.get("invariant_traits_en") or [])[:3])
 
 
-def member_text(m):
-    instr = f" playing the {m['instrument_en']}" if m.get("instrument_en") else (" singing" if m.get("sings") else "")
+def member_text(m, instruments=None):
+    ins = next((i for i in instruments or [] if i.get("member_id") == m.get("id")), None)
+    if m.get("instrument_en"):
+        detail = ((ins or {}).get("invariant_traits_en") or [None])[0] if ins and m.get("band_role") != "vocalist" else None
+        instr = f" playing the {m['instrument_en']}" + (f" ({detail})" if detail and detail not in m["instrument_en"] else "")
+    else:
+        instr = " singing at the microphone" if m.get("sings") else ""
     return f"the {ROLE_EN.get(m.get('band_role'), 'musician')} ({_traits(m)}){instr}"
+
+
+def _instrument_of(m, instruments):
+    ins = next((i for i in instruments or [] if i.get("member_id") == m.get("id")), None)
+    return (ins or {}).get("description_en") or m.get("instrument_en") or "instrument"
 
 
 def template_prompt(clip, bible_data, style_en=""):
@@ -685,23 +842,31 @@ def template_prompt(clip, bible_data, style_en=""):
     who = [members[i] for i in clip.get("member_ids") or [] if i in members]
     loc = venue_location(bible_data, clip["shot_kind"]) or {}
     meta = (bible_data or {}).get("band") or {}
+    instruments = meta.get("instruments") or []
     light = meta.get("performance_lighting_en") or loc.get("lighting_en") or "stage light"
     place = ("on the concert stage" if clip["shot_kind"] == "performance_concert" else "in the recording studio")
     fr = clip["framing"]
-    names = "; ".join(member_text(m) for m in who)
+    names = "; ".join(member_text(m, instruments) for m in who)
     look = (bible_data or {}).get("lens_and_texture_en") or ""
+    gear = _instrument_of(who[0], instruments) if who else "instrument"
     img = {
         "full_band": f"Wide shot of the whole band {place}: {names}.",
         "single_musician": f"Medium shot of {names} {place}.",
-        "instrument_closeup": f"Close-up of the instrument of {names} {place}, strings and hands in sharp focus.",
-        "hands": f"Insert shot of the hands of {names} on the instrument {place}.",
+        "instrument_closeup": f"Close-up of the {gear} played by {names} {place}, the instrument and hands in sharp focus.",
+        "hands": f"Insert shot of the hands of {names} on the {gear} {place}.",
         "backlit_silhouette": f"Backlit silhouettes of the band {place}, strong light behind them: {names}.",
         "drums": f"Medium shot of {names} behind the drum kit {place}, cymbals catching the light.",
         "vocalist_mic": f"Medium close-up of {names} at the microphone {place}.",
         "vocalist_profile": f"Side profile medium close-up of {names} at the microphone {place}, face partly in shadow.",
         "stage_pov": f"Wide view from the back of the stage over the shoulders of the band towards the lights: {names}.",
+        "crowd_pov": f"Wide view from the audience toward the stage, silhouettes of raised hands in the foreground: {names}.",
+        "control_room": f"View through the control room window into the live room of the recording studio, mixing console "
+                        f"faders in the foreground: {names}.",
         "gear_detail": f"Insert shot of music gear {place}: amplifier knobs, cables and pedals in shallow focus.",
     }[fr]
+    angle = clip.get("camera_angle")
+    if angle and fr not in FIXED_ANGLE:
+        img += f" Camera position: {angle}."
     img += f" {light}. {(loc.get('reference_prompt_en') or '')[:160]} {look}".rstrip()
     motion = {
         "full_band": "The band plays energetically, heads nodding to the beat, while the camera slowly dollies in toward the stage.",
@@ -713,16 +878,33 @@ def template_prompt(clip, bible_data, style_en=""):
         "vocalist_mic": "The vocalist sings into the microphone with expressive gestures while the camera slowly dollies in.",
         "vocalist_profile": "The vocalist sings with eyes half closed, the head moving gently with the melody; the camera stays static.",
         "stage_pov": "The band plays toward the lights while the camera pulls back slowly across the stage.",
+        "crowd_pov": "The band plays hard toward the audience, raised hands sway in the foreground and the lights pulse; "
+                     "the camera stays static.",
+        "control_room": "The musicians play in the live room behind the glass, the meters on the console flicker with the "
+                        "music; the camera stays static.",
         "gear_detail": "Indicator lights flicker and cables vibrate gently with the bass; the camera stays static.",
     }[fr]
+    cam = FRAMING_CAM.get(fr, "static")
+    if clip.get("camera_move") == "orbit":  # 1.0.5: a clip used in many shots — every part shows another side
+        motion = {"full_band": "The band plays energetically, heads nodding to the beat, while the camera arcs slowly around "
+                               "the stage, revealing each musician from a new side.",
+                  "drums": "The drummer drives the rhythm on the snare and cymbals while the camera arcs slowly around the "
+                           "drum kit.",
+                  "backlit_silhouette": "The silhouettes move to the music in the pulsing backlight while the camera arcs "
+                                        "slowly around the band through the haze."}.get(
+            fr, "The musician plays with focused intensity, swaying to the rhythm, while the camera arcs slowly around them.")
+        cam = "orbit"
     pres = [{"character_id": m["id"], "presence": "silhouette" if fr == "backlit_silhouette" else "physical",
-             "face_visible": fr not in ("backlit_silhouette", "hands", "instrument_closeup", "stage_pov")} for m in who]
-    return {"clip_id": clip["id"], "description_pl": f"{KIND_PL[clip['shot_kind']]}: {FRAMING_PL.get(fr, fr)}",
+             "face_visible": fr not in ("backlit_silhouette", "hands", "instrument_closeup", "stage_pov", "crowd_pov",
+                                        "control_room")} for m in who]
+    return {"clip_id": clip["id"], "description_pl": f"{KIND_PL[clip['shot_kind']]}: {FRAMING_PL.get(fr, fr)}"
+                                                     + (" (kamera okrąża)" if cam == "orbit" else ""),
             "image_prompt_en": re.sub(r"\s+", " ", img).strip(), "video_prompt_en": motion,
             "negative_prompt_en": "extra fingers, deformed hands, deformed instrument, extra limbs, text, watermark, flicker, blurry face",
             "character_ids": [m["id"] for m in who], "location_id": loc.get("id"), "prop_ids": [],
-            "shot_type": FRAMING_SHOT.get(fr, "medium"), "camera_position_en": "eye level at the stage edge",
-            "camera_movement": FRAMING_CAM.get(fr, "static"),
+            "shot_type": FRAMING_SHOT.get(fr, "medium"),
+            "camera_position_en": FIXED_ANGLE.get(fr) or angle or "eye level at the stage edge",
+            "camera_movement": cam,
             "character_motion_en": "playing music in rhythm" if who else "",
             "lighting_en": light, "color_en": "consistent with the video palette",
             "action_start_en": "The music is already playing.", "action_end_en": "The music continues.",

@@ -57,16 +57,12 @@ class Orchestrator:
     def pause(self):
         self._paused = True
         self._send("pause")
-        if self.state.data.get("running"):
-            self.state.data["running"]["paused"] = True
-            self.state.save()
+        self.state.update(lambda d: d["running"].update(paused=True) if d.get("running") else None)
 
     def resume(self):
         self._paused = False
         self._send("resume")
-        if self.state.data.get("running"):
-            self.state.data["running"]["paused"] = False
-            self.state.save()
+        self.state.update(lambda d: d["running"].update(paused=False) if d.get("running") else None)
 
     def _send(self, cmd):
         if self.control_file is not None and self.proc is not None and self.proc.poll() is None:
@@ -86,14 +82,16 @@ class Orchestrator:
     def set_inputs(self, **inputs):
         aspect = inputs.pop("aspect", None)
         band = {k: inputs.pop(k) for k in self.BAND_KEYS if k in inputs}
-        self.state.data["inputs"].update({k: v for k, v in inputs.items() if v is not None})
-        for k in ("gen_resolution", "export_resolution"):  # None = follow the quality profile
-            if k in inputs:
-                self.state.data["inputs"][k] = inputs[k]
-        if "budget_overrides" in inputs:  # replaced as a whole (an empty dict clears the test excerpt)
-            self.state.data["inputs"]["budget_overrides"] = inputs["budget_overrides"] or {}
-        self.state.data["audio"] = str(self.audio)
-        self.state.save()
+
+        def put(d):  # 1.0.5: one atomic update (safe against a concurrent reload / task-thread save)
+            d["inputs"].update({k: v for k, v in inputs.items() if v is not None})
+            for k in ("gen_resolution", "export_resolution"):  # None = follow the quality profile
+                if k in inputs:
+                    d["inputs"][k] = inputs[k]
+            if "budget_overrides" in inputs:  # replaced as a whole (an empty dict clears the test excerpt)
+                d["inputs"]["budget_overrides"] = inputs["budget_overrides"] or {}
+            d["audio"] = str(self.audio)
+        self.state.update(put)
         if aspect is not None:
             self.set_format(aspect)
         if band:
@@ -109,8 +107,7 @@ class Orchestrator:
         other orientation become stale) — nothing is deleted and the music analysis (P1/P2) is never repeated."""
         a = FMT.norm_aspect(aspect)
         old = self.state.aspect()
-        self.state.data["inputs"]["aspect"] = a
-        self.state.save()
+        self.state.update(lambda d: d["inputs"].update(aspect=a))
         d = self.get_director()
         changed = (d.settings.get("budget") or {}).get("aspect") != a
         if changed:
@@ -120,9 +117,8 @@ class Orchestrator:
             g = self.state.data["gates"].get("scenario")
             if g and g.get("accepted"):
                 self.state.unaccept("scenario")
-            self.state.data.setdefault("x_format_history", []).append({"at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                                                        "from": old, "to": a})
-            self.state.save()
+            self.state.update(lambda d: d.setdefault("x_format_history", []).append(
+                {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "from": old, "to": a}))
             self.emit("scenario", "format", label_pl=f"Format zmieniony na {FMT.ASPECTS[a]} — scenariusz, storyboard i ujęcia "
                                                      "wymagają aktualizacji (poprzednie wersje zachowane, bez ponownej analizy muzyki).")
         return {"aspect": a, "changed": bool(changed), "previous": old}
@@ -150,11 +146,9 @@ class Orchestrator:
         new acceptance: only the montage and later Director stages are recomputed (Visual Bible and story stay
         unless the band is switched on or off), generated images and clips are kept and reused when they fit."""
         from src.director import performance as PERF
-        inp = self.state.data["inputs"]
         old = self.band_settings()
         new = PERF.settings_of({**old, **{k: kw[k] for k in self.BAND_KEYS if kw.get(k) is not None}})
-        inp.update({k: new[k] for k in self.BAND_KEYS})
-        self.state.save()
+        self.state.update(lambda d: d["inputs"].update({k: new[k] for k in self.BAND_KEYS}))
         if (self.pdir / "director" / "work" / "state.json").exists():  # keep the advanced Director tab in step
             d = self.get_director()
             if any(d.settings["budget"].get(k) != new[k] for k in self.BAND_KEYS):
@@ -235,7 +229,69 @@ class Orchestrator:
                 "clip_limit_ok": max_clips is None or n_clips <= int(max_clips),
                 "band_by_third": [round(b / a, 3) if a else 0.0 for a, b in zip(all_by_third, band_by_third)],
                 "deviation_points": round(100 * dev, 1), "within_tolerance": abs(dev) <= self.BAND_TOLERANCE,
-                "conflict_pl": conflict}
+                "conflict_pl": conflict, "repetition": self.clip_repetition(ep)}
+
+    def clip_repetition(self, ep=None) -> dict:
+        """1.0.5: predicted repetition of the material of the director plan (unique clips, montage shots, average and
+        maximum uses of one clip, recommended budget). Informative only — the budget is never raised automatically."""
+        from src.director import bandcheck as BC
+        if ep is None:
+            d = self.state.director_dir()
+            ep = _read_json(d / "editing_plan.json") if d else None
+        if not ep:
+            return {}
+        max_clips = ((ep.get("config") or {}).get("budget") or {}).get("max_clips")
+        return BC.repetition(ep.get("shots") or [], ep.get("clips") or [], max_clips)
+
+    def band_definitions(self) -> dict:
+        """1.0.5: the six independent sections of the Visual Bible and the band check of the current scenario."""
+        from src.director import bandcheck as BC
+        try:
+            d = self.get_director()
+            r = d.out("bible") or {}
+        except Exception:  # noqa: BLE001
+            return {}
+        bible = r.get("data") or {}
+        if not bible:
+            return {}
+        return {"sections": BC.sections(bible), "problems": BC.check_definitions(bible),
+                "band_on": self.band_settings()["band_share"] > 0, "repairs": (r.get("band_repairs") or [])[-3:]}
+
+    def repair_band(self, only_invalid=False) -> dict:
+        """1.0.5: regenerate only the band definitions (musicians, concert stage, studio, instruments) and what depends on
+        them (band takes of the montage, band prompts). Story, music analysis, accepted story material and earlier
+        scenario versions stay; the scenario then needs a new acceptance (the accepted export stays as a version)."""
+        d = self.get_director()
+        d.load_context()
+        if d.settings["budget"].get("band_share") != self.band_budget().get("band_share"):
+            d.update_settings({"budget": self.band_budget()})
+        if d.accepted:
+            d.accept_scenario(value=False)
+        if self.state.gate("scenario").get("accepted"):
+            self.state.unaccept("scenario")
+        t0 = time.perf_counter()
+        from src.director.engine import STAGES as DST
+        d.on_progress = lambda stg, frac, msg: self.emit("scenario", label_pl=f"Poprawa zespołu: {msg}",
+                                                          percent=10 + 80 * (DST.index(stg) + frac) / len(DST) if stg in DST else None)
+        try:
+            rep = d.repair_band(only_invalid=only_invalid)
+        except InterruptedError as e:
+            raise Cancelled(str(e)) from e
+        self._check()
+        if rep.get("changed", True):
+            d.export(note="1.0.5: poprawa definicji zespołu")
+            rep["band_images_refreshed"] = self._refresh_band_images(d)
+        try:
+            d.stop_llm()
+        except Exception:  # noqa: BLE001
+            pass
+        summary = {k: rep.get(k) for k in ("at", "mode", "check_before", "check_after", "lineup_before", "lineup_after",
+                                            "band_clips", "previous_band_clips", "story_clips_unchanged", "changed",
+                                            "band_images_refreshed")}
+        self.state.update(lambda s: s.setdefault("x_band_repairs", []).append(summary))
+        self.state.add_timing("P3_band", time.perf_counter() - t0)
+        self.emit("scenario", label_pl="Zespół poprawiony — sprawdź i zaakceptuj scenariusz", percent=100)
+        return rep
 
     def edit_kind_shares(self, plan=None) -> dict:
         """Real screen-time share of the three kinds in the P6 editing plan (what the finished video shows)."""
@@ -310,21 +366,19 @@ class Orchestrator:
             except Exception:  # noqa: BLE001
                 measured_duration = None
         rec = ACE.reconcile(meta, measured_duration)
-        inp = self.state.data["inputs"]
-        inp["acestep_json"] = str(json_path)
-        inp["acestep_reconcile"] = rec
-        inp["lyrics_text"] = meta["lyrics_plain"] or ""
-        if meta.get("vocal_language"):
-            inp["language"] = meta["vocal_language"]
-        self.state.save()
+        def put(d):
+            inp = d["inputs"]
+            inp["acestep_json"] = str(json_path)
+            inp["acestep_reconcile"] = rec
+            inp["lyrics_text"] = meta["lyrics_plain"] or ""
+            if meta.get("vocal_language"):
+                inp["language"] = meta["vocal_language"]
+        self.state.update(put)
         self.director = None
         return {"meta": meta, "reconcile": rec}
 
     def detach_acestep(self):
-        inp = self.state.data["inputs"]
-        for k in ("acestep_json", "acestep_reconcile"):
-            inp.pop(k, None)
-        self.state.save()
+        self.state.update(lambda d: [d["inputs"].pop(k, None) for k in ("acestep_json", "acestep_reconcile")])
 
     # ------------------------------------------------------------------ STAGE 1: P1 + P2 + P3
     def run_scenario(self, regenerate=False, concept=None, extra_hints=None):
@@ -339,7 +393,7 @@ class Orchestrator:
             self._p2(text, ace)
             self._check()
             self._p3(text, ace, regenerate=regenerate, concept=concept, extra_hints=extra_hints)
-            st.data["current_stage"] = "scenario"
+            st.update(lambda d: d.update(current_stage="scenario"))
             self.emit("scenario", "done", label_pl="Scenariusz gotowy do akceptacji")
         except Cancelled:
             self.emit("scenario", "cancelled", label_pl="Anulowano — ukończone kroki zostały zachowane")
@@ -499,6 +553,7 @@ class Orchestrator:
             raise Cancelled(str(e)) from e
         self._check()
         self._repair_prompts(d)
+        self._repair_band_definitions(d)
         d.export(note="P7.1 tryb prosty")
         try:
             d.stop_llm()  # free VRAM for P4/P5
@@ -530,10 +585,66 @@ class Orchestrator:
         if bad and d.first_pending():
             d.run()  # stages after prompts (consistency) are brought up to date
         if bad:
-            self.state.data.setdefault("x_prompt_repairs", []).append({"at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                                                       "clips": bad, "fixed": fixed})
-            self.state.save()
+            self.state.update(lambda d: d.setdefault("x_prompt_repairs", []).append(
+                {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "clips": bad, "fixed": fixed}))
         return fixed
+
+    def _refresh_band_images(self, d) -> list:
+        """1.0.5: after „Popraw zespół” the accepted reference images of the band (musicians, concert stage, studio) whose
+        definition changed no longer show the band of the scenario: they go back to the storyboard queue as stale (all
+        versions stay in the history, a locked image stays as it is). Story images are never touched. Nothing is
+        generated here."""
+        from src.director import bandcheck as BC
+        if self.worker_running("storyboard"):
+            return []
+        bible = (d.out("bible") or {}).get("data") or {}
+        sec = BC.sections(bible)
+        ids = {m.get("id") for m in sec["musicians"]} | {(sec[k] or {}).get("id") for k in ("concert_stage", "studio")}
+        ids.discard(None)
+        if not ids:
+            return []
+        import contextlib
+        import io
+        from src.imagegen.runner import Runner
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):  # the runner reports on stdout (absent under pythonw)
+                r = Runner(self.pdir, mode=self.storyboard_mode())
+                r.load_queue()
+        except FileNotFoundError:
+            return []
+        out = []
+        with r.store.transaction():
+            for k in r.q["jobs"]:
+                parts = k.split(":")
+                if len(parts) < 2 or parts[0] not in ("char", "loc") or parts[1] not in ids:
+                    continue
+                s = r.store.slot(k)
+                if not s or s.get("locked") or not s.get("accepted") or not s.get("scenario_changed"):
+                    continue
+                s["accepted"] = False
+                s["status"] = "stale"
+                s["stale_reason_pl"] = "poprawiona definicja zespołu (1.0.5) — referencja nie pasuje do nowego opisu"
+                s["band_repair"] = s.pop("scenario_changed")
+                out.append(k)
+        return sorted(out)
+
+    def _repair_band_definitions(self, d):
+        """1.0.5: a band definition that fails the check (e.g. an invisible musician, a story place as the concert stage)
+        is regenerated alone, with the band prompts that depend on it — the analysis and the story are not repeated."""
+        from src.director import bandcheck as BC
+        from src.director import performance as PERF
+        try:
+            if not PERF.enabled(d.settings["budget"]) or not BC.check_definitions((d.out("bible") or {}).get("data") or {}):
+                return None
+            self.emit("scenario", label_pl="Scenariusz: poprawa błędnych definicji zespołu…")
+            rep = d.repair_band(only_invalid=True)
+        except (InterruptedError, Cancelled):
+            raise
+        except Exception as e:  # noqa: BLE001 — the scenario check reports what is still wrong
+            rep = {"error": str(e)[:300]}
+        self.state.update(lambda s: s.setdefault("x_band_repairs", []).append(
+            {k: rep.get(k) for k in ("at", "mode", "check_before", "check_after", "error")}))
+        return rep
 
     def scenario_check(self) -> dict:
         """1.0.2: is the current scenario complete and valid (accept is allowed only then)?
@@ -771,8 +882,8 @@ class Orchestrator:
         cur = self.state.data.get("x_storyboard_auto") or {}
         if bool(cur.get("active")) == bool(active):
             return
-        self.state.data["x_storyboard_auto"] = {"active": bool(active), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
-        self.state.save()
+        self.state.update(lambda d: d.update(x_storyboard_auto={"active": bool(active),
+                                                                "at": time.strftime("%Y-%m-%d %H:%M:%S")}))
 
     def storyboard_next(self) -> list:
         """Images the automatic session may generate now ([] when nothing is runnable, a worker runs or the session is
@@ -921,8 +1032,7 @@ class Orchestrator:
                 plan["subtitles"]["enabled"] = bool(edit_settings.get("subtitles", True))
                 plan["subtitles"]["show_lyrics"] = bool(edit_settings.get("show_lyrics"))
                 STORE.EditingStore(self.pdir).save(plan)
-            st.data["x_edit"] = {"plan_key": plan_key, "shots_fp": fp_shots, "settings": edit_settings}
-            st.save()
+            st.update(lambda d: d.update(x_edit={"plan_key": plan_key, "shots_fp": fp_shots, "settings": edit_settings}))
             st.add_timing("P6", time.perf_counter() - t0)
             t1 = time.perf_counter()
             ext = settings.get("container", "mp4")

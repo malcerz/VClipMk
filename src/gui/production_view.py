@@ -35,6 +35,7 @@ ITEM_PL = {"accepted": "zaakceptowany", "review": "do akceptacji", "rejected": "
 AUDIO_FILTER = "Audio (*.mp3 *.wav *.flac *.m4a *.ogg)"
 # 1.0.3: shot kinds (narrative story / band on stage / band in the studio or rehearsal room)
 KIND_PL = {"narrative": "Fabuła", "performance_concert": "Koncert", "performance_studio": "Studio"}
+from src.director.performance import ROLE_PL as PERF_ROLE_PL  # noqa: E402 — 1.0.5 musician roles in the scenario view
 KIND_FILTER = [("all", "Wszystkie rodzaje"), ("narrative", "Fabuła"), ("performance", "Zespół (koncert + studio)"),
                ("performance_concert", "Koncert"), ("performance_studio", "Studio / sala prób")]
 MAIN_BTN = ("QPushButton {font-weight:700;background:#2e7d4f;} "
@@ -731,6 +732,12 @@ class ProductionView(QWidget):
         self.btn_regen.clicked.connect(lambda: self.run_scenario(regenerate=True))
         self.btn_edit_scn = QPushButton("Edytuj scenariusz")
         self.btn_edit_scn.clicked.connect(self.edit_scenario)
+        # 1.0.5: only the band definitions (musicians, stage, studio, instruments) + the band prompts — story kept
+        self.btn_band = QPushButton("Popraw zespół")
+        self.btn_band.setToolTip("Ponownie generuje tylko definicje zespołu: muzyków, scenę koncertową, studio, instrumenty "
+                                 "i prompty ujęć zespołu. Fabuła, analiza muzyki, zaakceptowane materiały fabularne i "
+                                 "poprzednie wersje scenariusza zostają.")
+        self.btn_band.clicked.connect(self.repair_band)
         self.btn_accept_scn = QPushButton("Akceptuj i generuj storyboard")
         self.btn_accept_scn.setStyleSheet(MAIN_BTN)
         self.btn_accept_scn.clicked.connect(self.accept_scenario)
@@ -739,7 +746,7 @@ class ProductionView(QWidget):
         l = QVBoxLayout(w)
         l.setContentsMargins(0, 0, 0, 0)
         l.addWidget(split, 1)
-        l.addWidget(action_bar(self.scn_check, [self.btn_regen, self.btn_edit_scn, self.btn_accept_scn]))
+        l.addWidget(action_bar(self.scn_check, [self.btn_regen, self.btn_edit_scn, self.btn_band, self.btn_accept_scn]))
         self._profile_changed()
         return w
 
@@ -1249,7 +1256,8 @@ class ProductionView(QWidget):
         self._dispatch(t["kind"], t.get("params") or {})
 
     def _dispatch(self, kind, params):
-        fn = {"scenario": self.run_scenario, "storyboard": self.run_storyboard, "shots": self.run_shots,
+        fn = {"scenario": self.run_scenario, "band_repair": lambda **kw: self.repair_band(confirm=False, **kw),
+              "storyboard": self.run_storyboard, "shots": self.run_shots,
               "edit": self.run_edit, "auto": lambda **_: self.run_all_auto(),
               "regen_images": lambda **_: self._drain_regen(), "regen_clips": lambda **_: self._drain_regen()}.get(kind)
         if fn:
@@ -1340,10 +1348,8 @@ class ProductionView(QWidget):
         pdir, audio = PRJ.new_project(audio, name_suffix=suffix)
         self.open_project(pdir, audio, stage="scenario")
         if keep_inputs:
-            for k, v in saved.items():
-                if v and not self.orch.state.data["inputs"].get(k):
-                    self.orch.state.data["inputs"][k] = v
-            self.orch.state.save()
+            self.orch.state.update(lambda d: d["inputs"].update(
+                {k: v for k, v in saved.items() if v and not d["inputs"].get(k)}))
         if self.orch.state.director_dir() is None and fmt.get("aspect"):  # brand-new project: the chosen format
             self.orch.set_inputs(**fmt)
         self.open_project(pdir, audio, stage="scenario")
@@ -1508,9 +1514,8 @@ class ProductionView(QWidget):
 
     def _mark_res_user(self, which):
         if self.orch:
-            inp = self.orch.state.data.setdefault("inputs", {})
-            inp["resolution_user_set"] = sorted(set(inp.get("resolution_user_set") or []) | {which})
-            self.orch.state.save()
+            self.orch.state.update(lambda d: d["inputs"].update(
+                resolution_user_set=sorted(set(d["inputs"].get("resolution_user_set") or []) | {which})))
         else:
             self._res_user_noproj = getattr(self, "_res_user_noproj", set()) | {which}
 
@@ -1748,8 +1753,8 @@ class ProductionView(QWidget):
         self.cancel_btn.setEnabled(on)
         self.pause_btn.setEnabled(on and self.task_stage in ("storyboard", "shots"))
         self.pause_btn.setText("Pauza")
-        for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_accept_scn, self.btn_accept_sb,
-                  self.btn_accept_sh, self.btn_export, self.auto_btn):
+        for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_band, self.btn_accept_scn,
+                  self.btn_accept_sb, self.btn_accept_sh, self.btn_export, self.auto_btn):
             b.setEnabled(not on)
         if hasattr(self, "scn_check"):
             self.btn_accept_scn.setEnabled(False)  # enabled only by the scenario check (after the task object is gone)
@@ -1792,6 +1797,31 @@ class ProductionView(QWidget):
         self.show_stage("scenario")
         self._start("scenario", "scenario", lambda: self.orch.run_scenario(regenerate=regenerate, concept=concept, extra_hints=extra_hints),
                     {"regenerate": regenerate, "concept": concept, "extra_hints": extra_hints}, "Generowanie scenariusza (analiza, tekst, reżyser)…")
+
+    def repair_band(self, confirm=True, only_invalid=False):
+        """1.0.5: regenerate only the band definitions and their dependent prompts (no new production)."""
+        if not self.orch:
+            return
+        if self.orch.band_settings()["band_share"] <= 0:
+            QMessageBox.information(self, "Zespół", "Udział ujęć zespołu wynosi 0 % — nie ma zespołu do poprawy.")
+            return
+        if confirm:
+            info = self.orch.band_definitions() or {}
+            probs = info.get("problems") or {}
+            txt = ("Zostaną ponownie wygenerowane tylko definicje zespołu: muzycy, scena koncertowa, studio, instrumenty "
+                   "oraz prompty ujęć zespołu.\n\nZostają bez zmian: fabuła i sceny, analiza muzyki, zaakceptowane "
+                   "materiały fabularne i wcześniejsze wersje scenariusza. Scenariusz będzie wymagał ponownej akceptacji; "
+                   "referencje zespołu (muzycy, scena, studio), które nie pasują do nowych definicji, wrócą do kolejki "
+                   "storyboardu — także zaakceptowane; poprzednie wersje zostają w historii, nic nie jest usuwane.")
+            if probs:
+                txt += "\n\nWykryte błędy zespołu:\n• " + "\n• ".join(
+                    f"{k}: {e}" for k, es in list(probs.items())[:6] for e in es[:2])
+            if QMessageBox.question(self, "Popraw zespół", txt) != QMessageBox.Yes:
+                return
+        self._save_inputs()
+        self.show_stage("scenario")
+        self._start("scenario", "band_repair", lambda: self.orch.repair_band(only_invalid=only_invalid),
+                    {"only_invalid": only_invalid}, "Poprawa definicji zespołu (bez fabuły i analizy muzyki)…")
 
     def edit_scenario(self):
         dlg = QDialog(self)
@@ -1889,12 +1919,12 @@ class ProductionView(QWidget):
                 "show_lyrics": False, "transitions": False, "production": prod}
 
     def _save_edit_settings(self):
-        self.orch.state.data["x_edit_ui"] = {"intensity": self.ed_intensity.value(), "resolution": self.ed_res.currentData(),
-                                             "fps": self.ed_fps.currentData(), "ai_up": self.ed_ai_up.isChecked(),
-                                             "ai_interp": self.ed_ai_interp.isChecked(), "subs": self.ed_subs.isChecked(),
-                                             "codec": self.ed_codec.currentData(), "container": self.ed_container.currentText(),
-                                             "quality": self.ed_quality.currentData()}
-        self.orch.state.save()
+        ui = {"intensity": self.ed_intensity.value(), "resolution": self.ed_res.currentData(),
+              "fps": self.ed_fps.currentData(), "ai_up": self.ed_ai_up.isChecked(),
+              "ai_interp": self.ed_ai_interp.isChecked(), "subs": self.ed_subs.isChecked(),
+              "codec": self.ed_codec.currentData(), "container": self.ed_container.currentText(),
+              "quality": self.ed_quality.currentData()}
+        self.orch.state.update(lambda d: d.update(x_edit_ui=ui))
 
     def _load_edit_settings(self):
         u = self.orch.state.data.get("x_edit_ui") if self.orch else None
@@ -2031,14 +2061,13 @@ class ProductionView(QWidget):
         story_chars = [c for c in sv["characters"] if not c.get("performer")]
         band = [c for c in sv["characters"] if c.get("performer")]
         if story_chars:
-            h.append("<h4>Postacie</h4><ul>" + "".join(f"<li><b>{c.get('name_pl')}</b> ({c.get('age_range', '')})</li>"
-                                                       for c in story_chars) + "</ul>")
+            h.append("<h4>Postacie fabularne</h4><ul>" + "".join(
+                f"<li><b>{c.get('name_pl')}</b> ({c.get('age_range', '')})</li>" for c in story_chars) + "</ul>")
         bp = self.orch.band_plan()
         if band or bp:
             stt = bp.get("stats") or {}
             pl, tg = stt.get("planned") or {}, stt.get("target") or {}
-            h.append("<h4>Zespół</h4><ul>" + "".join(
-                f"<li><b>{c.get('name_pl')}</b> — {c.get('story_role_pl') or c.get('band_role') or ''}</li>" for c in band) + "</ul>")
+            h.append(self._band_sections_html(sv))
             br = self.orch.band_report()
             if br:  # 1.0.4: set vs planned, seconds, unique AI clips vs montage shots, spread, clip limit
                 h.append("<table cellspacing=0 cellpadding=3 border=1><tr><th></th><th>Zadane</th><th>Zaplanowane</th>"
@@ -2068,8 +2097,12 @@ class ProductionView(QWidget):
                          f"zespół {bud.get('performance')} (ujęcia zespołu wykorzystują różne fragmenty tych samych klipów).</p>")
             if bp.get("lipsync_note_pl"):
                 h.append(f"<p style='color:#9fb3c8'>{bp['lipsync_note_pl']}</p>")
-        if sv["locations"]:
-            h.append("<h4>Miejsca</h4><ul>" + "".join(f"<li>{x.get('name_pl')}</li>" for x in sv["locations"]) + "</ul>")
+        rep_ = self.orch.clip_repetition()
+        if rep_:
+            h.append(self._repetition_html(rep_))
+        story_locs = [x for x in sv["locations"] if not x.get("performance_venue")]
+        if story_locs:
+            h.append("<h4>Lokalizacje fabularne</h4><ul>" + "".join(f"<li>{x.get('name_pl')}</li>" for x in story_locs) + "</ul>")
         h.append("<h4>Sceny</h4><ol>")
         for s in sv["scenes"]:
             h.append(f"<li><b>{s.get('title_pl')}</b> <span style='color:#9fb3c8'>({float(s.get('start') or 0):.1f}–"
@@ -2080,6 +2113,64 @@ class ProductionView(QWidget):
                  f"Szacowany czas produkcji (storyboard + ujęcia + montaż + eksport): <b>{fmt_s(est.get('total_seconds'))}</b> "
                  f"<span style='color:#9fb3c8'>({est.get('basis_pl')})</span></p>")
         self.scenario_view.setHtml("".join(h))
+
+    def _band_sections_html(self, sv):
+        """1.0.5: musicians, concert stage, studio and instruments — independent of the story — and the band check of
+        the current scenario (what „Popraw zespół” would fix)."""
+        info = self.orch.band_definitions() or {}
+        sec = info.get("sections") or {}
+        mus = sec.get("musicians") or [c for c in sv["characters"] if c.get("performer")]
+        ins = {i.get("member_id"): i for i in sec.get("instruments") or []}
+        h = ["<h4>Muzycy</h4><ul>"]
+        for c in mus:
+            i = ins.get(c.get("id"))
+            role = PERF_ROLE_PL.get(c.get("band_role"), c.get("band_role") or "")
+            h.append(f"<li><b>{c.get('name_pl')}</b>" + (f" — {role}" if role and role != c.get("name_pl") else "")
+                     + (f" · instrument: {i.get('name_pl')}" if i else "") + "</li>")
+        h.append("</ul>")
+        for key, title in (("concert_stage", "Scena koncertowa"), ("studio", "Studio nagraniowe")):
+            v = sec.get(key)
+            if v:
+                h.append(f"<p><b>{title}:</b> {v.get('name_pl') or v.get('id')} "
+                         f"<span style='color:#9fb3c8'>({(v.get('architecture_en') or '')[:90]})</span></p>")
+        if not ins and mus:
+            h.append("<p><b>Instrumenty:</b> <span style='color:#ffcf6b'>brak definicji</span></p>")
+        probs = info.get("problems") or {}
+        if probs:
+            h.append("<p style='color:#ff8a80'><b>Kontrola zespołu — błędy:</b><br>" + "<br>".join(
+                f"• {k}: {e}".replace("<", "&lt;") for k, es in probs.items() for e in es[:3])
+                + "<br>Kliknij <b>Popraw zespół</b> — fabuła, analiza muzyki i zaakceptowane materiały fabularne zostaną "
+                  "zachowane.</p>")
+        elif mus:
+            h.append("<p style='color:#5fd38d'>Kontrola zespołu: muzycy, instrumenty, scena i studio poprawne "
+                     "(niezależne od fabuły).</p>")
+        return "".join(h)
+
+    def _repetition_html(self, rep):
+        """1.0.5: predicted repetition of the material — never raises the budget by itself."""
+        rows = rep.get("by_kind") or {}
+        names = (("narrative", "Fabuła"), ("performance_concert", "Koncert"), ("performance_studio", "Studio"), ("all", "Razem"))
+        h = ["<h4>Powtarzalność materiału</h4><table cellspacing=0 cellpadding=3 border=1><tr><th></th><th>Unikalne klipy</th>"
+             "<th>Ujęcia montażowe</th><th>Śr. wykorzystań klipu</th><th>Maks. powtórzeń klipu</th><th>Rekomendowany budżet</th></tr>"]
+        for k, n in names:
+            r = rows.get(k) or {}
+            if k != "all" and not r.get("unique_clips"):
+                continue
+            warn = r.get("max_uses", 0) >= rep.get("repeat_warn", 5)
+            mx = f"{r.get('max_uses', 0)}" + (f" ({r['max_clip']})" if r.get("max_clip") else "")
+            if warn:
+                mx = f"<b style='color:#ffcf6b'>{mx}</b>"
+            h.append(f"<tr><td>{'<b>' + n + '</b>' if k == 'all' else n}</td><td>{r.get('unique_clips', 0)}</td>"
+                     f"<td>{r.get('montage_shots', 0)}</td><td>{r.get('avg_uses', 0):.1f}</td><td>{mx}</td>"
+                     f"<td>{r.get('recommended_clips', 0)}</td></tr>")
+        h.append("</table>")
+        for w in rep.get("warnings_pl") or []:
+            h.append(f"<p style='color:#ffcf6b'>⚠ {w}</p>")
+        if rep.get("recommendation_pl"):
+            h.append(f"<p style='color:#ffcf6b'>{rep['recommendation_pl']}</p>")
+        elif not rep.get("low_variety"):
+            h.append("<p style='color:#9fb3c8'>Materiał wystarczająco zróżnicowany — żaden klip nie powtarza się często.</p>")
+        return "".join(h)
 
     def _paint_concepts(self, *_):
         for box, r in zip(getattr(self, "_concept_cards", []), getattr(self, "_concept_radios", [])):

@@ -1,0 +1,88 @@
+{
+ "checks": [
+  {
+   "name": "GUI: okno Qt na pulpicie (nie offscreen)",
+   "pass": true,
+   "platform": "windows"
+  },
+  {
+   "name": "GUI: przycisk „Popraw zespół” widoczny i aktywny",
+   "pass": true
+  },
+  {
+   "name": "GUI przed: sekcje Muzycy / Scena koncertowa / Studio",
+   "pass": true
+  },
+  {
+   "name": "GUI przed: błędy kontroli zespołu pokazane",
+   "pass": true
+  },
+  {
+   "name": "GUI przed: tabela powtarzalności materiału",
+   "pass": true
+  },
+  {
+   "name": "GUI: kliknięcie uruchamia poprawę zespołu (jedno zadanie)",
+   "pass": true,
+   "task": "band_repair"
+  },
+  {
+   "name": "GUI: poprawa zakończona w limicie czasu",
+   "pass": true,
+   "seconds": 53.4,
+   "activity": "Zespół poprawiony — sprawdź i zaakceptuj scenariusz"
+  },
+  {
+   "name": "GUI po: kontrola zespołu poprawna",
+   "pass": true
+  },
+  {
+   "name": "GUI po: tabela powtarzalności nadal widoczna",
+   "pass": true
+  },
+  {
+   "name": "GUI po: scenariusz wymaga akceptacji (nic nie zaakceptowano za użytkownika)",
+   "pass": true
+  },
+  {
+   "name": "GUI: żaden materiał nie został zaakceptowany przez test",
+   "pass": true,
+   "before": [
+    "char:CHAR_01:master",
+    "char:CHAR_81:master",
+    "char:CHAR_82:master",
+    "loc:LOC_01:master",
+    "loc:LOC_81:master",
+    "loc:LOC_82:master",
+    "prop:PROP_01:master"
+   ],
+   "after": [
+    "char:CHAR_01:master",
+    "loc:LOC_01:master",
+    "prop:PROP_01:master"
+   ]
+  },
+  {
+   "name": "GUI: brak błędu etapu scenariusza",
+   "pass": true,
+   "error": null
+  }
+ ],
+ "dialogs": [],
+ "qt_platform": "windows",
+ "gui_seconds": 53.4,
+ "gui_rows": [
+  "Studio nagraniowe: Studio nagraniowe (Acoustic treatment panels on walls, large mixing console, microphone stands.)",
+  "Fabuła",
+  "Koncert",
+  "Studio",
+  "Fabuła",
+  "Koncert"
+ ],
+ "step": "gui",
+ "at": "2026-12-08 17:02:04",
+ "summary": {
+  "passed": 12,
+  "total": 12
+ }
+}

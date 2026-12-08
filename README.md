@@ -172,6 +172,30 @@ Szczegóły i testy: `reports/RAPORT_1_0_3_BAND_PERFORMANCE_AUTO_REGEN.md`.
 
 Szczegóły i testy: `reports/RAPORT_1_0_4_STORYBOARD_QUEUE_FIX.md`.
 
+## Reżyser: zespół niezależny od fabuły (1.0.5)
+
+- **Visual Bible w sześciu sekcjach.** Postacie fabularne, muzycy, lokalizacje fabularne, scena koncertowa, studio nagraniowe i instrumenty są definiowane osobno. Domyślnie narrator piosenki nie jest wokalistą, a postacie fabularne nie są muzykami. Ci sami muzycy grają na koncercie i w studiu. Skład dobierany jest do gatunku: rock/metal ma zawsze gitarę, bas i perkusję, a wokalistę tylko wtedy, gdy utwór ma śpiew.
+- **Kontrola przed akceptacją** (`src/director/bandcheck.py`). Sprawdzane jest, czy każdy muzyk:
+  - jest widoczny i opisany jako osoba;
+  - ma instrument swojej roli (wokalista mikrofon lub śpiew);
+  - nie kopiuje wyglądu postaci fabularnej.
+
+  Sprawdzane jest też, czy scena i studio są rzeczywistymi, pustymi miejscami występu, a nie abstrakcją ani miejscem z fabuły. Prompty nie mogą zawierać sprzecznych instrukcji ani obcych referencji. Błędna definicja jest regenerowana pojedynczo, razem z zależnymi promptami. Analiza muzyki i P1/P2 nie są powtarzane.
+- **Powtarzalność materiału.** Etap „Scenariusz” pokazuje dla każdego rodzaju ujęć: liczbę unikalnych klipów, liczbę ujęć montażowych, średnią i maksymalną liczbę wykorzystań klipu oraz rekomendowany budżet. Klip użyty 5× lub więcej daje ostrzeżenie o małej różnorodności. Budżet nie jest zwiększany automatycznie.
+- **Różnorodność ujęć zespołu.** Budżet jest rozdzielany kolejno na:
+  - cały zespół;
+  - wokalistę;
+  - każdego instrumentalistę;
+  - zbliżenia instrumentów;
+  - ujęcia z publiczności lub reżyserki;
+  - widok ze sceny.
+
+  Zestaw dopasowuje się do faktycznego składu. Kąty kamery są różne. Klip używany wielokrotnie dostaje ruch kamery wokół wykonawcy zamiast samego innego przycięcia.
+- **„Popraw zespół”.** Ten przycisk w etapie „Scenariusz” istniejącego projektu ponownie generuje tylko definicje zespołu, sceny i studia oraz ujęcia i prompty zespołu. Zostają: scenariusz fabularny, analiza muzyki, zaakceptowane materiały fabularne i wcześniejsze wersje. Scenariusz wymaga potem ponownej akceptacji.
+- **Stan projektu.** `production.json` zapisywany jest pod blokadą, z trójdrożnym scaleniem. `reload()` nie gubi zapisów wątków roboczych, a zapis nie nadpisuje cudzych zmian. Zmiany stanu przechodzą przez `state.update()`.
+
+Szczegóły i testy: `reports/RAPORT_1_0_5_DIRECTOR_BAND_CONSISTENCY.md`.
+
 ## Architektura
 
 - Modele GPU (Beat This!, Music Flamingo) działają w osobnych procesach (`src/workers/model_jobs.py`); po zakończeniu NVML sprawdza, czy proces zwolnił VRAM. Anulowanie przerywa trwającą inferencję (plik anulowania, potem zabicie drzewa procesów).

@@ -1,0 +1,115 @@
+{
+ "checks": [
+  {
+   "name": "kopia projektu w temp/ (oryginał nietknięty)",
+   "pass": true
+  },
+  {
+   "name": "stan wejściowy: kontrola zespołu wykrywa błędy",
+   "pass": true,
+   "n": 11
+  }
+ ],
+ "before": {
+  "band": {
+   "musicians": [
+    {
+     "id": "CHAR_81",
+     "role": "vocalist",
+     "visible": null,
+     "performer": true
+    },
+    {
+     "id": "CHAR_82",
+     "role": "guitarist",
+     "visible": null,
+     "performer": true
+    }
+   ],
+   "instruments": [],
+   "story_characters": [
+    "CHAR_01"
+   ],
+   "story_locations": [
+    "LOC_01"
+   ],
+   "concert_stage": "LOC_81",
+   "studio": "LOC_82",
+   "problems": {
+    "CHAR_81": [
+     "prompt referencyjny wokalisty nie pokazuje śpiewu / mikrofonu",
+     "wygląd muzyka powtarza postać fabularną CHAR_01 — muzyk nie jest postacią z historii"
+    ],
+    "CHAR_82": [
+     "muzyk jest widoczny na scenie i w studiu, a opis mówi, że jest niewidoczny / tylko głos",
+     "prompt referencyjny nie opisuje osoby (portret muzyka)"
+    ],
+    "band": [
+     "brak definicji instrumentów zespołu",
+     "skład nie pasuje do muzyki — brakuje: bassist, drummer"
+    ],
+    "LOC_81": [
+     "scena koncertowa musi być rzeczywistą przestrzenią występu (scena, nagłośnienie, oświetlenie sceniczne) — rozpoznano tylko: nic",
+     "lokalizacja występu opisuje osobę / akcję (elderly) — ma to być puste miejsce"
+    ],
+    "LOC_82": [
+     "studio musi być rzeczywistym studiem nagraniowym / salą prób (mikrofony, panele akustyczne, konsola) — rozpoznano tylko: studio",
+     "lokalizacja występu opisuje osobę / akcję (hand) — ma to być puste miejsce",
+     "lokalizacja występu jest abstrakcyjna — ma to być realne miejsce"
+    ]
+   },
+   "n_problems": 11,
+   "profile": null
+  },
+  "prompts": {
+   "prompts": 5,
+   "by_kind": {
+    "narrative": 3,
+    "performance_concert": 1,
+    "performance_studio": 1
+   }
+  },
+  "prompt_errors": 2,
+  "framings": {
+   "performance_studio": [
+    {
+     "id": "CLIP_004",
+     "uses": 8,
+     "framing": "full_band",
+     "member": "CHAR_81,CHAR_82",
+     "angle": null,
+     "move": null
+    }
+   ],
+   "performance_concert": [
+    {
+     "id": "CLIP_005",
+     "uses": 10,
+     "framing": "single_musician",
+     "member": "CHAR_82",
+     "angle": null,
+     "move": null
+    }
+   ]
+  },
+  "accepted_slots": [
+   "char:CHAR_01:master",
+   "char:CHAR_81:master",
+   "char:CHAR_82:master",
+   "loc:LOC_01:master",
+   "loc:LOC_81:master",
+   "loc:LOC_82:master",
+   "prop:PROP_01:master"
+  ],
+  "versions": [
+   "v001",
+   "v002"
+  ]
+ },
+ "step": "copy",
+ "at": "2026-12-08 17:01:01",
+ "summary": {
+  "passed": 2,
+  "total": 2
+ }
+}

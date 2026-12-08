@@ -1,0 +1,386 @@
+{
+ "checks": [
+  {
+   "name": "zachowane: interpretation",
+   "pass": true
+  },
+  {
+   "name": "zachowane: concepts",
+   "pass": true
+  },
+  {
+   "name": "zachowane: story",
+   "pass": true
+  },
+  {
+   "name": "zachowane: analysis",
+   "pass": true
+  },
+  {
+   "name": "zachowane: lyrics",
+   "pass": true
+  },
+  {
+   "name": "zachowane: story_clips",
+   "pass": true
+  },
+  {
+   "name": "zachowane: story_prompts",
+   "pass": true
+  },
+  {
+   "name": "wcześniejsze wersje scenariusza zachowane",
+   "pass": true,
+   "before": [
+    "v001",
+    "v002"
+   ],
+   "after": [
+    "v001",
+    "v002",
+    "v003"
+   ]
+  },
+  {
+   "name": "zaakceptowane materiały fabularne nietknięte (pliki)",
+   "pass": true,
+   "slots": [
+    "char:CHAR_01:master",
+    "loc:LOC_01:master",
+    "prop:PROP_01:master"
+   ]
+  },
+  {
+   "name": "Visual Bible: 0 błędów zespołu po poprawie",
+   "pass": true,
+   "problems": {}
+  },
+  {
+   "name": "skład dopasowany do gatunku (metal z wokalem: wokal, gitara, bas, perkusja)",
+   "pass": true,
+   "roles": [
+    "bassist",
+    "drummer",
+    "guitarist",
+    "vocalist"
+   ]
+  },
+  {
+   "name": "każdy muzyk ma instrument",
+   "pass": true
+  },
+  {
+   "name": "muzycy rozłączni z postaciami fabularnymi",
+   "pass": true
+  },
+  {
+   "name": "scena koncertowa i studio oddzielone od lokalizacji fabularnych",
+   "pass": true
+  },
+  {
+   "name": "wokalista nie jest narratorem (flaga)",
+   "pass": true
+  },
+  {
+   "name": "prompty: 0 sprzeczności zespół/fabuła",
+   "pass": true,
+   "errors": {}
+  },
+  {
+   "name": "każdy klip ma prompt",
+   "pass": true,
+   "missing": []
+  },
+  {
+   "name": "walidacja reżysera bez błędów",
+   "pass": true,
+   "errors": []
+  },
+  {
+   "name": "fabularne klipy bez zmian (raport poprawy)",
+   "pass": true
+  },
+  {
+   "name": "ujęcia zespołu: różne kadry (nie tylko przycięcie)",
+   "pass": true,
+   "framings": [
+    "full_band",
+    "vocalist_profile"
+   ]
+  },
+  {
+   "name": "plan obrazów: fabularne referencje nadal zaakceptowane",
+   "pass": true,
+   "kept": [
+    "char:CHAR_01:master",
+    "loc:LOC_01:master",
+    "prop:PROP_01:master"
+   ]
+  },
+  {
+   "name": "plan obrazów: referencje koncertu i studia do wygenerowania",
+   "pass": true,
+   "refreshed": [
+    "char:CHAR_81:master",
+    "char:CHAR_82:master",
+    "loc:LOC_81:master",
+    "loc:LOC_82:master"
+   ]
+  },
+  {
+   "name": "stare referencje zespołu zachowane w historii (wersje)",
+   "pass": true
+  },
+  {
+   "name": "nic nie wygenerowano w kroku verify",
+   "pass": true
+  },
+  {
+   "name": "projekt użytkownika niezmieniony (odcisk przed = po)",
+   "pass": true
+  }
+ ],
+ "repair": {
+  "at": "2026-12-08T16:01:43+00:00",
+  "mode": "full",
+  "check_before": [
+   "CHAR_81: prompt referencyjny wokalisty nie pokazuje śpiewu / mikrofonu",
+   "CHAR_81: wygląd muzyka powtarza postać fabularną CHAR_01 — muzyk nie jest postacią z historii",
+   "CHAR_82: muzyk jest widoczny na scenie i w studiu, a opis mówi, że jest niewidoczny / tylko głos",
+   "CHAR_82: prompt referencyjny nie opisuje osoby (portret muzyka)",
+   "band: brak definicji instrumentów zespołu",
+   "band: skład nie pasuje do muzyki — brakuje: bassist, drummer",
+   "LOC_81: scena koncertowa musi być rzeczywistą przestrzenią występu (scena, nagłośnienie, oświetlenie sceniczne) — rozpoznano tylko: nic",
+   "LOC_81: lokalizacja występu opisuje osobę / akcję (elderly) — ma to być puste miejsce",
+   "LOC_82: studio musi być rzeczywistym studiem nagraniowym / salą prób (mikrofony, panele akustyczne, konsola) — rozpoznano tylko: studio",
+   "LOC_82: lokalizacja występu opisuje osobę / akcję (hand) — ma to być puste miejsce",
+   "LOC_82: lokalizacja występu jest abstrakcyjna — ma to być realne miejsce"
+  ],
+  "check_after": [],
+  "lineup_before": [
+   "vocalist",
+   "guitarist"
+  ],
+  "lineup_after": [
+   "vocalist",
+   "guitarist",
+   "bassist",
+   "drummer"
+  ],
+  "band_clips": [
+   "CLIP_006",
+   "CLIP_007"
+  ],
+  "previous_band_clips": [
+   "CLIP_004",
+   "CLIP_005"
+  ],
+  "story_clips_unchanged": true,
+  "changed": null,
+  "band_images_refreshed": [
+   "char:CHAR_81:master",
+   "char:CHAR_82:master",
+   "loc:LOC_81:master",
+   "loc:LOC_82:master"
+  ]
+ },
+ "repair_llm": {},
+ "after": {
+  "band": {
+   "musicians": [
+    {
+     "id": "CHAR_81",
+     "role": "vocalist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_82",
+     "role": "guitarist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_83",
+     "role": "bassist",
+     "visible": true,
+     "performer": true
+    },
+    {
+     "id": "CHAR_84",
+     "role": "drummer",
+     "visible": true,
+     "performer": true
+    }
+   ],
+   "instruments": [
+    {
+     "id": "INSTR_81",
+     "member": "CHAR_81",
+     "role": "vocalist"
+    },
+    {
+     "id": "INSTR_82",
+     "member": "CHAR_82",
+     "role": "guitarist"
+    },
+    {
+     "id": "INSTR_83",
+     "member": "CHAR_83",
+     "role": "bassist"
+    },
+    {
+     "id": "INSTR_84",
+     "member": "CHAR_84",
+     "role": "drummer"
+    }
+   ],
+   "story_characters": [
+    "CHAR_01"
+   ],
+   "story_locations": [
+    "LOC_01"
+   ],
+   "concert_stage": "LOC_81",
+   "studio": "LOC_82",
+   "problems": {},
+   "n_problems": 0,
+   "profile": null
+  },
+  "prompts": {
+   "prompts": 5,
+   "by_kind": {
+    "narrative": 3,
+    "performance_concert": 1,
+    "performance_studio": 1
+   }
+  },
+  "prompt_errors": {},
+  "framings": {
+   "performance_studio": [
+    {
+     "id": "CLIP_006",
+     "uses": 8,
+     "framing": "full_band",
+     "member": "CHAR_81,CHAR_82,CHAR_83,CHAR_84",
+     "angle": "eye level in the live room",
+     "move": "orbit"
+    }
+   ],
+   "performance_concert": [
+    {
+     "id": "CLIP_007",
+     "uses": 10,
+     "framing": "vocalist_profile",
+     "member": "CHAR_81",
+     "angle": "eye level from the front edge of the stage",
+     "move": "orbit"
+    }
+   ]
+  },
+  "repetition": {
+   "by_kind": {
+    "narrative": {
+     "unique_clips": 3,
+     "montage_shots": 16,
+     "avg_uses": 5.33,
+     "max_uses": 10,
+     "max_clip": "CLIP_001",
+     "recommended_clips": 6
+    },
+    "performance_concert": {
+     "unique_clips": 1,
+     "montage_shots": 10,
+     "avg_uses": 10.0,
+     "max_uses": 10,
+     "max_clip": "CLIP_007",
+     "recommended_clips": 4
+    },
+    "performance_studio": {
+     "unique_clips": 1,
+     "montage_shots": 8,
+     "avg_uses": 8.0,
+     "max_uses": 8,
+     "max_clip": "CLIP_006",
+     "recommended_clips": 3
+    },
+    "all": {
+     "unique_clips": 5,
+     "montage_shots": 34,
+     "avg_uses": 6.8,
+     "max_uses": 10,
+     "max_clip": "CLIP_007",
+     "recommended_clips": 13
+    }
+   },
+   "max_clips": 5,
+   "recommended_budget": 13,
+   "low_variety": true,
+   "warnings_pl": [
+    "Klip CLIP_001 (Fabuła) zostanie użyty 10× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_007 (Koncert) zostanie użyty 10× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_006 (Studio) zostanie użyty 8× — mała różnorodność materiału (te same kadry wracają w montażu).",
+    "Klip CLIP_002 (Fabuła) zostanie użyty 5× — mała różnorodność materiału (te same kadry wracają w montażu)."
+   ],
+   "recommendation_pl": "Rekomendowany budżet: 13 klipów AI (obecnie 5), aby żaden klip nie był użyty więcej niż 3×. Budżet nie jest zwiększany automatycznie — zmień „Maks. klipów AI” albo zmniejsz udział zespołu.",
+   "repeat_ok": 3,
+   "repeat_warn": 5
+  },
+  "band_report": {
+   "planned_band_share": 0.5,
+   "unique_clips": {
+    "narrative": 3,
+    "performance_concert": 1,
+    "performance_studio": 1
+   },
+   "montage_shots": {
+    "narrative": 16,
+    "performance_concert": 10,
+    "performance_studio": 8
+   },
+   "max_clips": 5,
+   "clip_limit_ok": true,
+   "conflict_pl": null
+  }
+ },
+ "image_plan": {
+  "jobs": 24,
+  "band_jobs": [
+   "char:CHAR_81:full_body",
+   "char:CHAR_81:master",
+   "char:CHAR_81:three_quarter",
+   "char:CHAR_82:full_body",
+   "char:CHAR_82:master",
+   "char:CHAR_82:three_quarter",
+   "char:CHAR_83:full_body",
+   "char:CHAR_83:master",
+   "char:CHAR_83:three_quarter",
+   "char:CHAR_84:full_body",
+   "char:CHAR_84:master",
+   "char:CHAR_84:three_quarter",
+   "loc:LOC_81:master",
+   "loc:LOC_82:master"
+  ],
+  "story_accepted": [
+   "char:CHAR_01:master",
+   "loc:LOC_01:master",
+   "prop:PROP_01:master"
+  ],
+  "band_stale": [
+   "char:CHAR_81:full_body",
+   "char:CHAR_81:master",
+   "char:CHAR_81:three_quarter",
+   "char:CHAR_82:full_body",
+   "char:CHAR_82:master",
+   "char:CHAR_82:three_quarter",
+   "loc:LOC_81:master",
+   "loc:LOC_82:master"
+  ]
+ },
+ "step": "verify",
+ "at": "2026-12-08 17:02:08",
+ "summary": {
+  "passed": 25,
+  "total": 25
+ }
+}

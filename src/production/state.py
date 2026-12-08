@@ -13,6 +13,7 @@ marked ``needs_update`` and per-item staleness tells exactly which images / clip
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
 import json
 import os
@@ -90,11 +91,109 @@ DEFAULT = {
 }
 
 
+_MISSING = object()
+
+
+def _txn(fn):
+    """Mutator of the state: under the per-file lock, on the current (reloaded) state; its save() merges."""
+    @functools.wraps(fn)
+    def wrapper(self, *a, **kw):
+        with self._lock:
+            self.reload()
+            return fn(self, *a, **kw)
+    return wrapper
+_STATE_LOCKS: dict[str, threading.RLock] = {}
+_STATE_LOCKS_GUARD = threading.Lock()
+
+
+def _state_lock(file: Path) -> threading.RLock:
+    """One re-entrant lock per production.json in this process (GUI thread, task threads, every ProductionState)."""
+    key = os.path.normcase(str(Path(file).absolute()))
+    with _STATE_LOCKS_GUARD:
+        return _STATE_LOCKS.setdefault(key, threading.RLock())
+
+
+def _snapshot(obj):
+    for _ in range(20):  # another thread may be inserting a key this very moment
+        try:
+            return copy.deepcopy(obj)
+        except RuntimeError:
+            time.sleep(0.005)
+    return copy.deepcopy(obj)
+
+
+def _id_list(x):
+    return isinstance(x, list) and all(isinstance(i, dict) and "id" in i for i in x)
+
+
+def merge3(base, ours, theirs):
+    """1.0.5: three-way merge of the production state. ``base`` = what this instance last read / wrote, ``ours`` = its
+    data now, ``theirs`` = the file now. A change made here is kept, a change saved meanwhile by another thread or
+    instance is kept too (dicts key by key, task lists by task id); when both changed the same value, ours wins."""
+    if ours == base:
+        return copy.deepcopy(theirs)
+    if theirs == base or theirs == ours:
+        return copy.deepcopy(ours)
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        b = base if isinstance(base, dict) else {}
+        out = {}
+        for k in list(theirs) + [k for k in ours if k not in theirs]:
+            o, t, bb = ours.get(k, _MISSING), theirs.get(k, _MISSING), b.get(k, _MISSING)
+            if o is _MISSING:
+                if bb is not _MISSING and t == bb:
+                    continue  # removed here, unchanged there
+                out[k] = copy.deepcopy(t)
+            elif t is _MISSING:
+                if bb is not _MISSING and o == bb:
+                    continue  # removed there, unchanged here
+                out[k] = copy.deepcopy(o)
+            else:
+                out[k] = merge3(None if bb is _MISSING else bb, o, t)
+        return out
+    if _id_list(ours) and _id_list(theirs) and (base is None or _id_list(base)):
+        bi = {x["id"]: x for x in base or []}
+        oi = {x["id"]: x for x in ours}
+        out = []
+        for t in theirs:
+            o = oi.get(t["id"], _MISSING)
+            if o is _MISSING:
+                if t["id"] in bi and t == bi[t["id"]]:
+                    continue  # removed here
+                out.append(copy.deepcopy(t))
+            else:
+                out.append(merge3(bi.get(t["id"]), o, t))
+        tid = {t["id"] for t in theirs}
+        out += [copy.deepcopy(o) for o in ours if o["id"] not in tid and o["id"] not in bi]
+        return out
+    return copy.deepcopy(ours)
+
+
+def _assign(dst: dict, src: dict):
+    """Replace the content of ``dst`` by ``src`` keeping the identity of ``dst`` and of its nested dicts (a reference such
+    as ``inp = state.data['inputs']`` held by a task thread stays the live object after a reload)."""
+    for k in [k for k in dst if k not in src]:
+        del dst[k]
+    for k, v in src.items():
+        if isinstance(dst.get(k), dict) and isinstance(v, dict):
+            _assign(dst[k], v)
+        else:
+            dst[k] = v
+
+
 class ProductionState:
+    """1.0.5: one safe update mechanism for the GUI thread and task threads. ``save()`` merges, under a per-file lock,
+    the changes made in this instance onto the current file (three-way — never overwriting what another thread or
+    instance saved meanwhile); ``reload()`` merges the file into ``data`` in place and keeps unsaved local changes;
+    ``update(fn)`` / ``transaction()`` is the read-modify-write used by every mutator."""
+
     def __init__(self, project_dir: str | Path):
         self.pdir = Path(project_dir)
         self.file = self.pdir / "production" / "production.json"
-        self.data = self._load()
+        self._lock = _state_lock(self.file)
+        with self._lock:
+            self._base = None
+            self.data = self._load()
+            self._base = _snapshot(self.data)
 
     def _load(self):
         d = _read(self.file)
@@ -105,23 +204,56 @@ class ProductionState:
                 if d is not None:
                     break
             else:
-                if getattr(self, "data", None) is not None:
-                    return self.data
+                if getattr(self, "_base", None) is not None:
+                    return _snapshot(self._base)  # unreadable: as last known (local changes are kept by the merge)
                 raise OSError(f"Nie można odczytać stanu produkcji: {self.file}")
+        return self._normalize(d)
+
+    @staticmethod
+    def _normalize(d):
         d = d or {}
         base = copy.deepcopy(DEFAULT)
-        base.update({k: v for k, v in d.items() if k in base or k.startswith("x_")})
+        base.update({k: v for k, v in d.items() if k in base or k.startswith("x_") or k == "updated_at"})
         base["inputs"] = {**DEFAULT["inputs"], **(d.get("inputs") or {})}
         base["gates"] = {**DEFAULT["gates"], **(d.get("gates") or {})}
         return base
 
     def reload(self):
-        self.data = self._load()
+        """Read the file; local changes not saved yet are kept (merged) and ``data`` keeps its identity."""
+        with self._lock:
+            disk = self._load()
+            _assign(self.data, merge3(self._base, _snapshot(self.data), disk))
+            self._base = _snapshot(disk)
         return self
 
     def save(self):
-        self.data["updated_at"] = now()
-        atomic_write(self.file, self.data)
+        """Merge this instance's changes onto the current file and write it atomically (under the per-file lock)."""
+        with self._lock:
+            ours = _snapshot(self.data)
+            ours["updated_at"] = now()
+            disk = _read(self.file) if self.file.exists() else None
+            merged = merge3(self._base, ours, self._normalize(disk)) if disk is not None else ours
+            merged["updated_at"] = ours["updated_at"]
+            atomic_write(self.file, merged)
+            _assign(self.data, merged)
+            self._base = _snapshot(merged)
+
+    def transaction(self):
+        """``with state.transaction() as d: d[...] = ...`` — current state in, saved on exit (re-entrant)."""
+        import contextlib
+
+        @contextlib.contextmanager
+        def _tx():
+            with self._lock:
+                self.reload()
+                yield self.data
+                self.save()
+        return _tx()
+
+    def update(self, fn):
+        """Atomic read-modify-write: ``fn(data)`` on the current state, then saved. Returns what ``fn`` returns."""
+        with self.transaction() as d:
+            return fn(d)
 
     # ------------------------------------------------------------------ fingerprints of stage outputs
     def director_dir(self):
@@ -369,6 +501,7 @@ class ProductionState:
         return {s: self.status(s) for s in STAGES}
 
     # ------------------------------------------------------------------ gates
+    @_txn
     def accept(self, stage, kind="manual", note=None):
         assert kind in ACCEPT_KINDS
         up = self.upstream(stage)
@@ -380,6 +513,7 @@ class ProductionState:
             self.data["current_stage"] = STAGES[i + 1]
         self.save()
 
+    @_txn
     def unaccept(self, stage):
         g = self.data["gates"].get(stage)
         if g:
@@ -387,15 +521,18 @@ class ProductionState:
             g["revoked_at"] = now()
         self.save()
 
+    @_txn
     def set_error(self, stage, message_pl, hint_pl=None):
         self.data["errors"][stage] = {"at": now(), "message_pl": message_pl, "hint_pl": hint_pl}
         self.save()
 
+    @_txn
     def clear_error(self, stage):
         if self.data["errors"].pop(stage, None) is not None:
             self.save()
 
     # ------------------------------------------------------------------ persistent task queue
+    @_txn
     def enqueue(self, stage, kind, params=None, dedupe=True):
         q = self.data["queue"]
         if dedupe:
@@ -406,8 +543,9 @@ class ProductionState:
              "status": "pending", "created_at": now()}
         q.append(t)
         self.save()
-        return t
+        return next((x for x in self.data["queue"] if x["id"] == t["id"]), t)
 
+    @_txn
     def task_update(self, tid, **fields):
         for t in self.data["queue"]:
             if t["id"] == tid:
@@ -426,6 +564,7 @@ class ProductionState:
         _ACTIVE_TASKS.add(tid)
         self.task_update(tid, status="running", **process_identity(), **fields)
 
+    @_txn
     def recover_after_crash(self) -> list[dict]:
         """P7.1 orphan recovery. A task / running record whose owner is gone (crash, kill, reboot, PID reused by
         another program, or a task thread of this process that no longer runs) becomes 'interrupted' (resumable:
@@ -452,6 +591,7 @@ class ProductionState:
             self.save()
         return found
 
+    @_txn
     def set_running(self, stage, pid=None, label_pl=None, paused=False, worker_pid=None):
         """Running record of the stage. Owner = this process (PID + creation time); ``worker_pid`` = the worker
         subprocess (P4/P5) with its creation time, so a restart can tell a live worker from a reused PID."""
@@ -468,6 +608,7 @@ class ProductionState:
             _ACTIVE_RUNS.discard(key)
         self.save()
 
+    @_txn
     def add_timing(self, key, seconds):
         self.data["timings"][key] = round(float(self.data["timings"].get(key, 0.0)) + float(seconds), 2)
         self.save()

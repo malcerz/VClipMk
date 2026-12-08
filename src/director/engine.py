@@ -355,25 +355,201 @@ class Director:
 
     def _band_bible(self, bible_data, nonce=None):
         """Line-up from the music; the LLM describes the musicians, stage and studio in the video's aesthetics.
-        Invalid LLM items fall back to deterministic descriptions (never an empty band)."""
+        Invalid LLM items fall back to deterministic descriptions (never an empty band). 1.0.5: the band is described
+        without the story's characters and places, then every definition is checked (role, instrument, visibility,
+        purpose of the venue, no copy of a story character / location) and only a faulty one is regenerated."""
+        story_only = _story_only(bible_data)
         prof = self.band_profile()
         lineup = PERF.lineup(prof)
-        style = " ".join(x for x in (bible_data.get("lens_and_texture_en"), bible_data.get("cinematography_en")) if x)[:300]
+        style = _band_style_text(story_only)
         members = [PERF.fallback_member(m, i, style) for i, m in enumerate(lineup)]
         venues = PERF.fallback_venues(style)
         meta = {"lineup": [{k: m[k] for k in ("id", "role", "role_pl", "instrument_en", "sings")} for m in lineup],
                 "music_profile": {k: prof[k] for k in ("genre_text", "instrumentation_text", "vocals_text", "has_vocals",
-                                                       "electronic", "solo_genre", "instruments", "solos")},
+                                                       "electronic", "solo_genre", "rock", "instruments", "solos")},
                 "performance_lighting_en": None, "performance_style_en": None, "source": "deterministic"}
         val = {"errors": [], "fallback_items": []}
         try:
-            got = ST.band(self.llm, self.ctx, self._user(), self.concept(), bible_data, lineup, self.settings["budget"], nonce=nonce)
+            got = ST.band(self.llm, self.ctx, self._user(), self.concept(), story_only, lineup, self.settings["budget"], nonce=nonce)
             members, venues, extra, val = PERF.merge_llm(members, venues, got)
             meta.update(extra)
             meta["source"] = "llm" if not val["fallback_items"] else "llm+deterministic"
         except Exception as e:  # noqa: BLE001 — the band never blocks the scenario
             val["errors"].append(f"opis zespołu przez model: {e}"[:300])
-        return PERF.merge_band(bible_data, members, venues, meta), val
+        data = PERF.merge_band(story_only, members, venues, meta)
+        data, fix = self._fix_band(data, lineup, style, nonce)
+        val.update(fix)
+        return data, val
+
+    def _fix_band(self, data, lineup, style, nonce=None, rounds=2):
+        """1.0.5: check the band definitions; regenerate ONLY the faulty ones (≤ ``rounds`` model attempts each), then
+        fall back to the deterministic description for what is still wrong. Story items are never touched."""
+        from src.director import bandcheck as BC
+        problems = BC.check_definitions(data)
+        log = {"check_before": BC.flat(problems), "regenerated": [], "fallback_after_check": []}
+        lineup_by_id = {m["id"]: (i, m) for i, m in enumerate(lineup)}
+        for rnd in range(rounds):
+            todo = {k: v for k, v in problems.items() if k != "band" and not k.startswith("INSTR_")}
+            if not todo:
+                break
+            for item_id, errs in todo.items():
+                item, kind = _band_item(data, item_id)
+                if item is None:
+                    continue
+                if self.cancelled():
+                    raise InterruptedError("Generowanie anulowane.")
+                self.on_progress("bible", 0.5, f"Poprawa definicji zespołu {item_id}")
+                got = ST.band_item(self.llm, self.ctx, self.concept(), data, item, kind, errs,
+                                   nonce=(f"{nonce or ''}fix{rnd}" if (nonce or rnd) else None))
+                if not got:
+                    continue
+                if kind == "member":
+                    new, _, _, v = PERF.merge_llm([item], [], {"members": [{**got, "role": item.get("band_role")}]})
+                    if not v["fallback_items"]:
+                        data = _replace_item(data, "characters", new[0])
+                else:
+                    key = "concert_stage" if kind == "concert" else "studio"
+                    _, new, _, v = PERF.merge_llm([], [item], {key: got})
+                    if not v["fallback_items"]:
+                        data = _replace_item(data, "locations", new[0])
+                log["regenerated"].append({"id": item_id, "round": rnd + 1, "errors": errs})
+            data = PERF.merge_band(_story_only(data), PERF.band_members(data), _venues(data), data.get("band") or {})
+            problems = BC.check_definitions(data)
+        todo = {k: v for k, v in problems.items() if k != "band" and not k.startswith("INSTR_")}
+        if todo:  # still wrong after the model: deterministic definitions (always valid)
+            members, venues = PERF.band_members(data), _venues(data)
+            fb_venues = {v["performance_venue"]: v for v in PERF.fallback_venues(style)}
+            for item_id in todo:
+                item, kind = _band_item(data, item_id)
+                if kind == "member" and item_id in lineup_by_id:
+                    i, m = lineup_by_id[item_id]
+                    members = [PERF.fallback_member(m, i, style) if x["id"] == item_id else x for x in members]
+                elif kind in ("concert", "studio"):
+                    venues = [{**fb_venues[kind], "id": x["id"]} if x["id"] == item_id else x for x in venues]
+                log["fallback_after_check"].append(item_id)
+            meta = dict(data.get("band") or {})
+            if log["fallback_after_check"]:
+                meta["source"] = "llm+deterministic"
+            data = PERF.merge_band(_story_only(data), members, venues, meta)
+            problems = BC.check_definitions(data)
+        log["check_after"] = BC.flat(problems)
+        return data, log
+
+    # ----------------------------------------------------------- 1.0.5 band repair of an existing scenario
+    def repair_band(self, only_invalid=False, nonce=None):
+        """Regenerate only the band part of the Visual Bible (musicians, concert stage, studio, instruments) and what
+        depends on it: the band takes of the montage (story shots, cuts and story clips stay exactly as they are) and the
+        band clip prompts (story prompts stay). Analysis (P1/P2), interpretation, concepts and story are not repeated.
+        ``only_invalid``: regenerate only the definitions that fail the check (nothing when all are valid)."""
+        from src.director import bandcheck as BC
+        self._guard_accepted()
+        if self.ctx is None:
+            self.load_context()
+        if not PERF.enabled(self.settings["budget"]):
+            raise ValueError("Udział zespołu wynosi 0 % — nie ma zespołu do poprawy.")
+        status = self.status()
+        missing = [s for s in ("bible", "story", "montage", "shot_plan", "prompts") if status[s]["status"] != "done"]
+        if missing:
+            raise ValueError("Najpierw wygeneruj cały scenariusz (niegotowe etapy: " + ", ".join(STAGES_PL[s] for s in missing) + ").")
+        t0 = time.perf_counter()
+        n0 = len(self.llm.calls)
+        r = self.out("bible")
+        old = r["data"]
+        before = BC.check_definitions(old)
+        lineup = PERF.lineup(self.band_profile())
+        old_roles = [m.get("band_role") for m in PERF.band_members(old)]
+        if only_invalid and not before:
+            return {"changed": False, "mode": "only_invalid", "check_before": [], "check_after": []}
+        full = (not only_invalid) or "band" in before or old_roles != [m["role"] for m in lineup]
+        self.on_progress("bible", 0.1, "Zespół: nowe definicje muzyków, sceny i studia" if full else "Zespół: poprawa błędnych definicji")
+        if full:
+            data, val = self._band_bible(_story_only(old), nonce=nonce or _nonce())
+        else:
+            data, fix = self._fix_band(old, lineup, _band_style_text(old), nonce=nonce or _nonce())
+            val = {**(r.get("band_validation") or {}), **fix}
+        rep = {"at": now(), "mode": "full" if full else "only_invalid", "check_before": BC.flat(before),
+               "check_after": BC.flat(BC.check_definitions(data)), "lineup_before": old_roles,
+               "lineup_after": [m.get("band_role") for m in PERF.band_members(data)],
+               "story_fingerprint": fingerprint(_story_only(old)) == fingerprint(_story_only(data))}
+        r["data"] = data
+        r["band_validation"] = val
+        r.setdefault("band_repairs", []).append(rep)
+        self._write("bible", r)
+        self._mark_output_changed("bible", r, keep_downstream=True)
+        # dependents: the band takes of the montage and the band prompts — nothing of the story
+        self.on_progress("montage", 0.0, "Zespół: ujęcia występu w montażu")
+        m_old = self.out("montage")
+        m = self._rebuild_band_takes(m_old, data)
+        self._write("montage", m)
+        self._mark_output_changed("montage", m, keep_downstream=True)
+        self.on_progress("prompts", 0.0, "Zespół: prompty ujęć występu")
+        pr = self.out("prompts") or {"clips": {}}
+        keep = set(self._locked("clips")) | set(self._approved("clips"))
+        kinds = {c["id"]: c.get("shot_kind") or "narrative" for c in m["clips"]}
+        old_perf = {c["id"] for c in m_old.get("clips") or [] if (c.get("shot_kind") or "narrative") != "narrative"}
+        new_perf = {cid for cid, k in kinds.items() if k != "narrative"}
+        pval = pr.setdefault("validation", {"errors": {}, "warnings": {}, "retries": 0})
+        for cid in list(pr["clips"]):  # prompts of band clips that no longer exist (earlier versions keep them)
+            if cid in old_perf and cid not in new_perf and cid not in keep:
+                pr["clips"].pop(cid)
+                pval.get("errors", {}).pop(cid, None)
+                pval.get("warnings", {}).pop(cid, None)
+        perf = [c for c in m["clips"] if kinds[c["id"]] != "narrative" and c["id"] not in keep]
+        rp = ST.performance_prompts(self.llm, self.ctx, self.concept(), data, perf)
+        for cid in [c["id"] for c in perf]:
+            pval.get("errors", {}).pop(cid, None)
+            pval.get("warnings", {}).pop(cid, None)
+        pr["clips"].update(rp["clips"])
+        pr["validation"].setdefault("errors", {}).update(rp["validation"]["errors"])
+        pr["validation"].setdefault("warnings", {}).update(rp["validation"]["warnings"])
+        pr["performance_prompt_sources"] = rp["sources"]
+        pr["signatures"] = PERF.signatures(m["clips"])
+        pr["basis"] = {k: (self.state["stages"].get(k) or {}).get("output_fp") for k in ("story", "bible")}
+        for cid in [c["id"] for c in perf]:
+            self.state["item_flags"].pop(cid, None)
+        self._write("prompts", pr)
+        self._mark_output_changed("prompts", pr, keep_downstream=True)
+        cons = self.out("consistency") or {}
+        cons["validation"] = self.validate_all()
+        cons["band_repair_at"] = now()
+        self._write("consistency", cons)
+        self._mark_output_changed("consistency", cons, keep_downstream=True)
+        rep.update({"band_clips": sorted(c["id"] for c in perf), "previous_band_clips": sorted(old_perf),
+                    "story_clips_unchanged": _story_part(m_old) == _story_part(m), "llm": self._calls_since(n0),
+                    "seconds": round(time.perf_counter() - t0, 1), "validation_errors": cons["validation"]["errors"]})
+        self.state["history"].append({"stage": "bible", "at": now(), "event": "band_repair", "mode": rep["mode"]})
+        self.save()
+        return rep
+
+    def _rebuild_band_takes(self, m, bible_d):
+        """Performance clips of the existing montage for the (new) band: same shots, same shot kinds and cuts, same
+        number of band clips; framings / musicians / angles follow the new line-up. Story clips keep their ids."""
+        m = copy.deepcopy(m)
+        b = self.settings["budget"]
+        st = PERF.settings_of(b)
+        fps, clip_s = int(m["fps"]), float(b["clip_seconds"])
+        narr = [c for c in m["clips"] if (c.get("shot_kind") or "narrative") == "narrative"]
+        perf_old = [c for c in m["clips"] if (c.get("shot_kind") or "narrative") != "narrative"]
+        pb = ((m.get("performance") or {}).get("budget") or {}).get("performance") or len(perf_old)
+        prof = self.band_profile()
+        self.ctx["_band_solos"] = prof.get("solos") or []
+        try:
+            pclips, pinfo, pconf = PERF.allocate_performance(m["shots"], pb, clip_s, fps, self.ctx, PERF.band_members(bible_d),
+                                                             st, id_of=lambda i: f"PERF_{i + 1:03d}")
+        finally:
+            self.ctx.pop("_band_solos", None)
+        clips = narr + pclips
+        prev = [dict(c) for c in m["clips"]]
+        mapping = PERF.stable_ids(clips, m["shots"], prev)
+        m["clips"] = clips
+        perf = m.setdefault("performance", {})
+        perf["allocation"] = pinfo
+        perf["reused_clip_ids"] = sorted(set(mapping.values()) & {c["id"] for c in prev})
+        perf["lineup"] = (bible_d.get("band") or {}).get("lineup")
+        m["conflicts"] = [c for c in m.get("conflicts") or [] if c.get("kind") not in ("no_clip_budget_for_band",)] + pconf
+        m["timeline_errors"] = P.validate_timeline(m["shots"], m["clips"], fps, *m["range_frames"])
+        m["band_repair"] = {"at": now(), "band_clips": len(pclips)}
+        return m
 
     def _stage_story(self, nonce=None):
         t0, n0 = time.perf_counter(), len(self.llm.calls)
@@ -617,6 +793,8 @@ class Director:
         scenes = {s["id"]: s for s in story_d.get("scenes") or []}
         e, w = V.bible(bible_d, self.settings["budget"], set(self._locked("characters")) | set(self._locked("locations")))
         out["errors"] += [f"bible: {x}" for x in e]
+        from src.director import bandcheck as BC  # 1.0.5: band defined independently of the story, checked per item
+        out["errors"] += [f"zespół: {x}" for x in BC.flat(BC.check_definitions(bible_d))]
         out["errors"] += [f"story: {x}" for x in V.story_structure(story_d.get("scenes") or [], self.ctx)]
         for s in scenes.values():
             out["errors"] += [f"story: {x}" for x in V.scene(s, self.ctx, bible_d)]
@@ -631,6 +809,7 @@ class Director:
                     continue
                 narrative = (c.get("shot_kind") or "narrative") == "narrative"
                 e, w = V.clip_prompt(p, scenes.get(c["scene_id"]) if narrative else None, bible_d)
+                e += BC.check_prompt({**p, "clip_id": p.get("clip_id") or c["id"]}, bible_d, c.get("shot_kind") or "narrative")
                 out["errors"] += [f"prompts: {x}" for x in e]
                 out["warnings"] += [f"prompts: {x}" for x in w]
             for s in m["shots"]:
@@ -929,6 +1108,49 @@ def _retime(s, fps, clip_f):
 
 def _nonce():
     return hashlib.sha1(str(time.time_ns()).encode()).hexdigest()[:6]
+
+
+# ----------------------------------------------------------- 1.0.5 band helpers
+def _story_only(bible_data):
+    """The Visual Bible without its band part (musicians, performance venues, band metadata)."""
+    b = dict(bible_data or {})
+    b["characters"] = [c for c in b.get("characters") or [] if not c.get("performer")]
+    b["locations"] = [l for l in b.get("locations") or [] if not l.get("performance_venue")]
+    b.pop("band", None)
+    return b
+
+
+def _band_style_text(bible_data):
+    return " ".join(x for x in ((bible_data or {}).get("lens_and_texture_en"), (bible_data or {}).get("cinematography_en"))
+                    if x)[:300]
+
+
+def _venues(bible_data):
+    return [l for l in (bible_data or {}).get("locations") or [] if l.get("performance_venue")]
+
+
+def _band_item(bible_data, item_id):
+    for c in PERF.band_members(bible_data):
+        if c.get("id") == item_id:
+            return c, "member"
+    for l in _venues(bible_data):
+        if l.get("id") == item_id:
+            return l, l.get("performance_venue")
+    return None, None
+
+
+def _replace_item(bible_data, group, item):
+    b = copy.deepcopy(bible_data)
+    b[group] = [item if x.get("id") == item["id"] else x for x in b.get(group) or []]
+    return b
+
+
+def _story_part(m):
+    """Story shots and clips of a montage (what a band repair must never change)."""
+    m = m or {}
+    narr = {c["id"] for c in m.get("clips") or [] if (c.get("shot_kind") or "narrative") == "narrative"}
+    return fingerprint([[s for s in m.get("shots") or [] if (s.get("shot_kind") or "narrative") == "narrative"],
+                        [c for c in m.get("clips") or [] if c["id"] in narr], m.get("scenes")])
 
 
 def timecode(frame, fps):

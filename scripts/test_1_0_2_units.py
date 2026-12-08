@@ -63,7 +63,13 @@ elif _bug_a is not None:
               len(ctx["segments"]) >= 4 and ctx["segments_source"] == "fallback",
               f"{len(ctx['segments'])} segm.; " + "; ".join(w for w in ctx["warnings"] if "zastępczy" in w))
         from src.production.orchestrator import Orchestrator
-        o = Orchestrator(BUG, audio, on_event=lambda e: None)
+        import shutil  # 1.0.5: never the user's project — an isolated copy in temp/ (JSON files only)
+        bug_copy = paths.ensure_inside(paths.TEMP / "1_0_2" / "bug_copy", "kopia testowa")
+        shutil.rmtree(bug_copy, ignore_errors=True)
+        shutil.copytree(BUG, bug_copy, ignore=shutil.ignore_patterns("videos", "images", "edit", "exports", "*.mp4",
+                                                                    "*.png", "*.wav", "llm_cache"))
+        paths.set_active_project(audio, bug_copy)
+        o = Orchestrator(bug_copy, audio, on_event=lambda e: None)
         check("reported project: quick analysis detected as incomplete",
               set(o.analysis_missing_engines()) >= {"SongFormer"}, str(o.analysis_missing_engines()))
         chk = o.scenario_check()

@@ -1,0 +1,54 @@
+{
+ "checks": [
+  {
+   "name": "wygenerowano koncert i studio",
+   "pass": true,
+   "done": [
+    "loc:LOC_81:master",
+    "loc:LOC_82:master"
+   ],
+   "failed": []
+  },
+  {
+   "name": "maksymalnie dwa obrazy",
+   "pass": true,
+   "new_files": 2
+  },
+  {
+   "name": "obrazy nie zostały zaakceptowane za użytkownika",
+   "pass": true
+  }
+ ],
+ "images": {
+  "slots": {
+   "loc:LOC_81:master": {
+    "status": "generated",
+    "accepted": false,
+    "versions": 4
+   },
+   "loc:LOC_82:master": {
+    "status": "generated",
+    "accepted": false,
+    "versions": 4
+   }
+  },
+  "done": [
+   "loc:LOC_81:master",
+   "loc:LOC_82:master"
+  ],
+  "failed": [],
+  "blocked": [],
+  "seconds": 27.0,
+  "new_files": 2,
+  "files_private": [
+   "temp\\1_0_5\\copy\\<kopia>\\assets\\locations\\LOC_81\\LOC_81_master_v004.png",
+   "temp\\1_0_5\\copy\\<kopia>\\assets\\locations\\LOC_82\\LOC_82_master_v004.png"
+  ]
+ },
+ "step": "images",
+ "at": "2026-12-08 16:58:42",
+ "summary": {
+  "passed": 3,
+  "total": 3
+ }
+}

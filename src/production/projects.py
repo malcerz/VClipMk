@@ -73,8 +73,7 @@ def open_project(project_dir, audio=None):
     paths.set_active_project(audio, pdir)
     st = ProductionState(pdir)
     if not st.data.get("audio"):
-        st.data["audio"] = str(audio)
-        st.save()
+        st.update(lambda d: d.update(audio=str(audio)) if not d.get("audio") else None)
     st.recover_after_crash()
     remember(pdir, audio)
     return pdir, audio
@@ -106,9 +105,8 @@ def new_project(audio_path, name_suffix: str | None = None):
     pdir = paths.project_dir(audio) if not name_suffix else Path(str(paths.project_dir(audio, active=False)) + "_" + _safe(name_suffix))
     pdir.mkdir(parents=True, exist_ok=True)
     st = ProductionState(pdir)
-    st.data["audio"] = str(audio)
-    st.data["created_at"] = st.data.get("created_at") or datetime.now().isoformat(timespec="seconds")
-    st.save()
+    st.update(lambda d: d.update(audio=str(audio),
+                                 created_at=d.get("created_at") or datetime.now().isoformat(timespec="seconds")))
     return open_project(pdir, audio)
 
 
@@ -141,9 +139,7 @@ def duplicate(project_dir, suffix: str, include_cache=False) -> dict:
             shutil.copy2(s, d)
             copied += 1
     st = ProductionState(dst)
-    st.data["duplicated_from"] = src.name
-    st.data["running"] = None
-    st.save()
+    st.update(lambda d: d.update(duplicated_from=src.name, running=None))
     return {"project": str(dst), "hardlinked_files": linked, "copied_files": copied, "skipped_cache_files": skipped}
 
 
