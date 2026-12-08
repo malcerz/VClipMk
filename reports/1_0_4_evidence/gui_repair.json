@@ -1,0 +1,402 @@
+{
+ "checks": [
+  {
+   "name": "otwarcie projektu przebudowało kolejkę planerem 1.0.4 (bez generowania)",
+   "pass": true,
+   "planner": "1.0.4"
+  },
+  {
+   "name": "start: postęp < 100 % przy brakujących klatkach",
+   "pass": true,
+   "percent": 88.9,
+   "bar": 88
+  },
+  {
+   "name": "start: osobne liczniki w zakładkach",
+   "pass": true,
+   "tabs": [
+    "Referencje — zaakceptowane 7/13",
+    "Storyboard — gotowe 3/5, zaakceptowane 0/5"
+   ]
+  },
+  {
+   "name": "jedno kliknięcie uruchamia sesję automatyczną",
+   "pass": true,
+   "auto": true,
+   "busy": true
+  },
+  {
+   "name": "CLIP_004: klatka wygenerowana",
+   "pass": true,
+   "status": "Gotowy",
+   "reason": "do akceptacji",
+   "provisional": null,
+   "versions": 1
+  },
+  {
+   "name": "CLIP_005: klatka wygenerowana",
+   "pass": true,
+   "status": "Gotowy",
+   "reason": "do akceptacji",
+   "provisional": null,
+   "versions": 1
+  },
+  {
+   "name": "wszystkie klatki storyboardu istnieją",
+   "pass": true,
+   "frames": {
+    "total": 5,
+    "generated": 5,
+    "accepted": 0
+   }
+  },
+  {
+   "name": "koniec: brak 100 % bez klatek / akcja użytkownika podana",
+   "pass": true,
+   "percent": 100.0,
+   "action": "Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo)."
+  },
+  {
+   "name": "nic nie zostało zaakceptowane za użytkownika",
+   "pass": true,
+   "before": 7,
+   "after": 7
+  },
+  {
+   "name": "jeden generator naraz",
+   "pass": true,
+   "max_parallel": 1
+  },
+  {
+   "name": "etap wideo nie został uruchomiony",
+   "pass": true,
+   "tasks": [
+    [
+     "storyboard",
+     "storyboard"
+    ]
+   ]
+  },
+  {
+   "name": "jedno ręczne uruchomienie, dalej tylko automatyczna kontynuacja",
+   "pass": true,
+   "tasks": [
+    "storyboard"
+   ]
+  }
+ ],
+ "dialogs": [],
+ "log": [
+  {
+   "at": "16:05:59",
+   "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 7/13 · <b>Klatki:</b> wygenerowane 3/5, zaakceptowane 0/5 · <b>postęp obrazów 89 %</b><br>W kolejce: 2 — generowanie ruszy automatycznie.",
+   "progress_bar": 0,
+   "percent": 88.9,
+   "activity": "Storyboard: server",
+   "task": "storyboard",
+   "runnable": [
+    "clip:CLIP_005:start"
+   ]
+  },
+  {
+   "at": "16:06:30",
+   "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 7/13 · <b>Klatki:</b> wygenerowane 3/5, zaakceptowane 0/5 · <b>postęp obrazów 89 %</b>",
+   "progress_bar": 50,
+   "percent": 94.4,
+   "activity": "Storyboard: step",
+   "task": "storyboard",
+   "runnable": []
+  }
+ ],
+ "tasks": [
+  {
+   "kind": "storyboard",
+   "id": "T1796742357476_12",
+   "at": "16:05:59"
+  }
+ ],
+ "qt_platform": "windows",
+ "planner_after_open": "1.0.4",
+ "initial": {
+  "tab_ref": "Referencje — zaakceptowane 7/13",
+  "tab_sb": "Storyboard — gotowe 3/5, zaakceptowane 0/5",
+  "tab_current": 1,
+  "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 7/13 · <b>Klatki:</b> wygenerowane 3/5, zaakceptowane 0/5 · <b>postęp obrazów 89 %</b><br>W kolejce: 2 — kliknij „Generuj brakujące”.",
+  "progress_bar": 88,
+  "activity": "Gotowy.",
+  "busy": false,
+  "task": null,
+  "percent": 88.9,
+  "references": {
+   "total": 13,
+   "generated": 13,
+   "accepted": 7
+  },
+  "frames": {
+   "total": 5,
+   "generated": 3,
+   "accepted": 0
+  },
+  "runnable": [
+   "clip:CLIP_004:start",
+   "clip:CLIP_005:start"
+  ],
+  "complete": false,
+  "user_action": null,
+  "items": {
+   "char:CHAR_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "prop:PROP_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_01:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_01:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "clip:CLIP_001:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_002:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_003:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_004:start": {
+    "status": "W kolejce",
+    "reason": null,
+    "provisional": null,
+    "versions": 0
+   },
+   "clip:CLIP_005:start": {
+    "status": "W kolejce",
+    "reason": null,
+    "provisional": null,
+    "versions": 0
+   }
+  }
+ },
+ "final": {
+  "tab_ref": "Referencje — zaakceptowane 7/13",
+  "tab_sb": "Storyboard — gotowe 5/5, zaakceptowane 0/5",
+  "tab_current": 1,
+  "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 7/13 · <b>Klatki:</b> wygenerowane 5/5, zaakceptowane 0/5 · <b>postęp obrazów 100 %</b><br><span style='color:#ffcf6b'><b>Wymagane działanie:</b> Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo).</span>",
+  "progress_bar": 100,
+  "activity": "Wszystkie klatki storyboardu gotowe — Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo).",
+  "busy": false,
+  "task": null,
+  "percent": 100.0,
+  "references": {
+   "total": 13,
+   "generated": 13,
+   "accepted": 7
+  },
+  "frames": {
+   "total": 5,
+   "generated": 5,
+   "accepted": 0
+  },
+  "runnable": [],
+  "complete": true,
+  "user_action": "Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo).",
+  "items": {
+   "char:CHAR_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "prop:PROP_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_01:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_01:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "clip:CLIP_001:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_002:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_003:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_004:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 1
+   },
+   "clip:CLIP_005:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 1
+   }
+  }
+ },
+ "project_tasks": [
+  {
+   "stage": "storyboard",
+   "kind": "storyboard",
+   "status": "done",
+   "seconds": 39.3,
+   "error": null
+  }
+ ],
+ "passed": 12,
+ "failed": 0
+}

@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
                                QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton,
                                QScrollArea, QSlider, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
-                               QDoubleSpinBox, QSpinBox, QLayout, QMenu, QSizePolicy, QToolButton)
+                               QDoubleSpinBox, QSpinBox, QLayout, QMenu, QSizePolicy, QTabWidget, QToolButton)
 
 from src import paths
 from src.production import acestep as ACE
@@ -39,6 +39,18 @@ KIND_FILTER = [("all", "Wszystkie rodzaje"), ("narrative", "Fabuła"), ("perform
                ("performance_concert", "Koncert"), ("performance_studio", "Studio / sala prób")]
 MAIN_BTN = ("QPushButton {font-weight:700;background:#2e7d4f;} "
             "QPushButton:disabled {background:#30343d;color:#6b7080;font-weight:400;}")
+
+
+def _sb_legacy(g):
+    """Gallery colour / legacy status key of a dependency-graph item (1.0.4)."""
+    st = g.get("status")
+    if st == "accepted":
+        return "accepted"
+    if st in ("rejected", "rejected_regen", "error"):
+        return "rejected"
+    if not g.get("has_image"):
+        return "missing"
+    return "review"
 
 
 def fmt_s(s):
@@ -837,7 +849,16 @@ class ProductionView(QWidget):
                "(gatunek, instrumentacja, wokal). Bez gwarancji synchronizacji ust — zbliżenia śpiewu ograniczone.")
         plan = self.orch.band_plan() if getattr(self, "orch", None) else {}
         stt = plan.get("stats") or {}
-        if stt:
+        br = self.orch.band_report() if getattr(self, "orch", None) else {}
+        if br:  # 1.0.4: what the accepted plan really contains
+            s, ps = br["seconds"], br["planned_share"]
+            txt += (f"<br>Zaplanowano: <b>zespół {100 * br['planned_band_share']:.1f} %</b> — fabuła {s['narrative']:.0f} s "
+                    f"({100 * ps['narrative']:.0f} %), koncert {s['performance_concert']:.0f} s ({100 * ps['performance_concert']:.0f} %), "
+                    f"studio {s['performance_studio']:.0f} s ({100 * ps['performance_studio']:.0f} %) · unikalne klipy AI "
+                    f"{br['unique_clips_total']}/{br['max_clips']} · ujęcia montażowe {br['montage_shots_total']}")
+            if br.get("conflict_pl"):
+                txt += f"<br><span style='color:#ffcf6b'>{br['conflict_pl']}</span>"
+        elif stt:
             pl = stt.get("planned") or {}
             txt += (f"<br>Zaplanowano w scenariuszu: <b>{100 * (stt.get('performance_planned') or 0):.1f} %</b> "
                     f"(fabuła {100 * pl.get('narrative', 0):.0f} %, koncert {100 * pl.get('performance_concert', 0):.0f} %, "
@@ -901,10 +922,18 @@ class ProductionView(QWidget):
         split = QSplitter(Qt.Horizontal)
         self.sb_filter = self._kind_filter(lambda: self._refresh_storyboard())
         v.addWidget(self.sb_filter)
+        # 1.0.4: references (characters, musicians, places, instruments) and the video frames are separate sections,
+        # each with its own acceptance counter; the storyboard shows only the frames, in montage order
+        self.sb_ref_gallery = self._gallery(QSize(200, 200))
         self.sb_gallery = self._gallery(QSize(320, 180))
-        self.sb_gallery.currentItemChanged.connect(lambda *_: self._sb_selected())
-        self.sb_gallery.itemDoubleClicked.connect(lambda *_: self._sb_zoom())
-        split.addWidget(self.sb_gallery)
+        self.sb_tabs = QTabWidget()
+        self.sb_tabs.addTab(self.sb_ref_gallery, "Referencje")
+        self.sb_tabs.addTab(self.sb_gallery, "Storyboard")
+        for g in (self.sb_ref_gallery, self.sb_gallery):
+            g.currentItemChanged.connect(lambda *_: self._sb_selected())
+            g.itemDoubleClicked.connect(lambda *_: self._sb_zoom())
+        self.sb_tabs.currentChanged.connect(lambda *_: self._sb_selected())
+        split.addWidget(self.sb_tabs)
         side = QWidget()
         sv = QVBoxLayout(side)
         self.sb_preview = QLabel("Wybierz obraz")
@@ -945,6 +974,9 @@ class ProductionView(QWidget):
             b = QPushButton(t)
             b.clicked.connect(fn)
             btns.append(b)
+        btns[0].setToolTip("Funkcja awaryjna: kolejka storyboardu rusza sama po każdej akceptacji, odrzuceniu i zakończonym "
+                           "przebiegu. Ten przycisk wymusza ponowne sprawdzenie i uruchomienie brakujących obrazów.")
+        btns[2].setToolTip("Akceptuje obrazy bez zastrzeżeń kontroli jakości; odblokowane klatki generują się automatycznie.")
         self.btn_accept_sb = QPushButton("Akceptuj i generuj ujęcia")
         self.btn_accept_sb.setStyleSheet(MAIN_BTN)
         self.btn_accept_sb.clicked.connect(self.accept_storyboard)
@@ -1629,6 +1661,10 @@ class ProductionView(QWidget):
         self.orch._cancel = False
         self.orch.on_event = lambda ev: self._bridge_event(ev)
         st = self.orch.state
+        # 1.0.4: the previous error of this stage is cleared here, in the GUI thread. The task thread's own
+        # clear_error() raced with refresh_status() (state.reload() swaps the dict before the thread saves), so a
+        # successful run kept showing the old error ("Storyboard — błąd" + red banner).
+        st.clear_error(stage)
         t = st.enqueue(stage, kind, params or {}, dedupe=False)
         st.task_start(t["id"], label_pl=label_pl, started_at=time.strftime("%Y-%m-%d %H:%M:%S"))
         self.task_id = t["id"]
@@ -1678,17 +1714,21 @@ class ProductionView(QWidget):
     def _on_finished(self, name, result):
         status = "cancelled" if self.orch.cancelled() else "done"
         el = time.time() - (self.task_t0 or time.time())
-        self.progress.setValue(100 if status == "done" else self.progress.value())
+        sb_task = self.task_stage == "storyboard"
+        if not sb_task:  # 1.0.4: the storyboard progress comes from the images that exist, never "task ended = 100 %"
+            self.progress.setValue(100 if status == "done" else self.progress.value())
         self.eta.setText(f"Czas: {fmt_s(el)}")
         if status == "cancelled":
             self.activity.setText("Anulowano — ukończone elementy zostały zachowane.")
+            self._sb_stop_auto = True  # a cancel is never undone by the automatic continuation
         self._finish_task(status)
         cb = getattr(self, "_after", None)
         self._after = None
         if cb and status == "done":
             cb(result)
         if status == "done" and not self.busy():
-            QTimer.singleShot(0, self._drain_regen)  # 1.0.3: rejections made during the task
+            # 1.0.3: rejections made during the task, then 1.0.4: images the dependency graph has unblocked
+            QTimer.singleShot(0, lambda: self._drain_regen() or self._sb_continue(after_run=sb_task))
 
     def _on_failed(self, name, msg):
         self._finish_task("failed", msg)
@@ -1781,6 +1821,11 @@ class ProductionView(QWidget):
         self.run_storyboard()
 
     def run_storyboard(self, slots=None, retry_failed=False, force=False):
+        self._sb_stop_auto = False
+        if self.orch and slots is None and not retry_failed and not force:
+            # 1.0.4: the session flag is saved here, in the GUI thread — set from the task thread it raced with
+            # refresh_status() (state.reload() swaps the dict before the thread's save) and was lost
+            self.orch.set_storyboard_auto(True)
         self.show_stage("storyboard")
         self._start("storyboard", "storyboard", lambda: self.orch.run_storyboard(slots=slots, retry_failed=retry_failed, force=force,
                                                                                   mode="manual"),
@@ -1994,7 +2039,26 @@ class ProductionView(QWidget):
             pl, tg = stt.get("planned") or {}, stt.get("target") or {}
             h.append("<h4>Zespół</h4><ul>" + "".join(
                 f"<li><b>{c.get('name_pl')}</b> — {c.get('story_role_pl') or c.get('band_role') or ''}</li>" for c in band) + "</ul>")
-            if stt:
+            br = self.orch.band_report()
+            if br:  # 1.0.4: set vs planned, seconds, unique AI clips vs montage shots, spread, clip limit
+                h.append("<table cellspacing=0 cellpadding=3 border=1><tr><th></th><th>Zadane</th><th>Zaplanowane</th>"
+                         "<th>Czas [s]</th><th>Unikalne klipy AI</th><th>Ujęcia montażowe</th></tr>"
+                         + "".join(f"<tr><td>{KIND_PL[k]}</td><td>{100 * tg.get(k, 0):.0f} %</td>"
+                                   f"<td><b>{100 * br['planned_share'][k]:.1f} %</b></td><td>{br['seconds'][k]:.1f}</td>"
+                                   f"<td>{br['unique_clips'][k]}</td><td>{br['montage_shots'][k]}</td></tr>" for k in KIND_PL)
+                         + f"<tr><td><b>Zespół razem</b></td><td>{100 * br['target']['band_share']:.0f} %</td>"
+                           f"<td><b>{100 * br['planned_band_share']:.1f} %</b></td><td></td>"
+                           f"<td>{br['unique_clips_total']} / limit {br['max_clips']}</td><td>{br['montage_shots_total']}</td></tr>"
+                           "</table>")
+                h.append("<p>Rozmieszczenie zespołu w utworze (początek / środek / koniec): "
+                         + " / ".join(f"{100 * x:.0f} %" for x in br["band_by_third"])
+                         + (" · ✓ w tolerancji ±5 pkt" if br["within_tolerance"] else "")
+                         + ("" if br["clip_limit_ok"] else " · <b style='color:#ff8a80'>przekroczony limit klipów AI</b>") + "</p>")
+                if br.get("conflict_pl"):
+                    h.append(f"<p style='color:#ffcf6b'><b>Konflikt z budżetem:</b> {br['conflict_pl']}</p>")
+                h.append("<p style='color:#9fb3c8'>Unikalne klipy AI to materiał do wygenerowania; ujęcia montażowe to ich "
+                         "fragmenty na osi czasu (jeden klip może być użyty w wielu ujęciach).</p>")
+            elif stt:
                 h.append("<p>Udział czasu ekranowego — cel / plan: " + " · ".join(
                     f"{KIND_PL[k]} {100 * tg.get(k, 0):.0f} % / <b>{100 * pl.get(k, 0):.1f} %</b>" for k in KIND_PL)
                     + (" ✓" if stt.get("within_tolerance") else " (poza tolerancją)") + "</p>")
@@ -2064,38 +2128,77 @@ class ProductionView(QWidget):
 
     # ---------------------------------------------------------------- stage 2 view
     def _refresh_storyboard(self):
+        """1.0.4: statuses from the dependency graph (with the concrete reason of every block), references and frames
+        in separate sections with their own counters, progress that is never 100 % while required images are missing."""
         st = self.orch.state
-        items = st.storyboard_items()
-        refs = st.reference_items()
+        items = {i["slot"]: i for i in st.storyboard_items()}
+        ov = self.orch.storyboard_overview()
+        self._sb_ov = ov
         tl = {cid: (a, sid) for a, b, cid, sid in reversed(self.orch.storyboard_timeline())}
-        cur = self.sb_gallery.currentItem().data(Qt.UserRole) if self.sb_gallery.currentItem() else None
-        keep = self._keep_scroll(self.sb_gallery)
-        self.sb_gallery.clear()
-        for r in refs:
-            self._add_item(self.sb_gallery, r.get("path"), f"REF · {r.get('label_pl') or r['slot']}\n{ITEM_PL.get(r['status'], r['status'])}",
-                           {"slot": r["slot"], "ref": True, **r}, r["status"])
+        refs_old = {r["slot"]: r for r in st.reference_items()}
+        # ---- references
+        cur = self._sb_cur_in(self.sb_ref_gallery)
+        keep = self._keep_scroll(self.sb_ref_gallery)
+        self.sb_ref_gallery.clear()
+        for k in ov["reference_order"]:
+            g = ov["items"][k]
+            txt = f"{g['label_pl']}\n{g['status_pl']}" + (" (wstępnie użyta)" if g.get("provisional") else "")
+            if g["reason_pl"] and g["status"] not in ("waiting_acceptance",):
+                txt += f"\n{g['reason_pl']}"
+            self._add_item(self.sb_ref_gallery, g.get("path"), txt,
+                           {**refs_old.get(k, {}), **g, "slot": k, "ref": True, "status": _sb_legacy(g)}, _sb_legacy(g))
+        self._reselect(self.sb_ref_gallery, cur, "slot")
+        keep()
+        # ---- storyboard frames in montage order
         kinds = self.orch.clip_kinds()
         flt = self.sb_filter.currentData()
         self.sb_filter.setVisible(any(k != "narrative" for k in kinds.values()))
-        for n, it in enumerate(items, 1):
+        cur = self._sb_cur_in(self.sb_gallery)
+        keep = self._keep_scroll(self.sb_gallery)
+        self.sb_gallery.clear()
+        frames = list(items.values())
+        for n, it in enumerate(frames, 1):
             a, sid = tl.get(it["clip_id"], (0.0, ""))
             kind = kinds.get(it["clip_id"], "narrative")
             if not self._kind_ok(flt, kind):
                 continue
+            g = ov["items"].get(it["slot"]) or {}
+            status_txt = g.get("status_pl") or ITEM_PL.get(it["status"], it["status"])
+            if g.get("reason_pl") and g.get("status") not in ("ready",):
+                status_txt += f"\n{g['reason_pl']}"
             self._add_item(self.sb_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {KIND_PL[kind]} · {int(a // 60)}:{a % 60:04.1f}\n"
-                                                            f"{ITEM_PL.get(it['status'], it['status'])}", {**it, "shot_kind": kind},
-                           it["status"])
-        cnt = {s: sum(1 for i in items if i["status"] == s) for s in ITEM_PL}
-        self.sb_count.setText(f"Klatki: {len(items)} · zaakceptowane {cnt['accepted']} · do akceptacji {cnt['review']} · "
-                              f"brak {cnt['missing']} · odrzucone {cnt['rejected']} · do aktualizacji {cnt['stale']}")
-        # 1.0.2: "Akceptuj i generuj ujęcia" only when every frame exists (it used to fail with "Brakujące klatki")
-        sb_ok = bool(items) and not (cnt["missing"] or cnt["rejected"] or any(i.get("format_mismatch") for i in items))
-        self.btn_accept_sb.setEnabled(sb_ok and not self.busy())
-        self.btn_accept_sb.setToolTip("" if sb_ok else "Najpierw wygeneruj brakujące klatki („Generuj brakujące”).")
-        if not sb_ok and cnt["missing"] and not self.busy():
-            self.sb_count.setText(self.sb_count.text() + " — kliknij „Generuj brakujące”, aby utworzyć klatki ujęć.")
+                                                            f"{status_txt}", {**it, "shot_kind": kind, "graph": g}, it["status"])
         self._reselect(self.sb_gallery, cur, "slot")
         keep()
+        # ---- counters, progress, required action
+        rc, fc = ov["references"], ov["frames"]
+        self.sb_tabs.setTabText(0, f"Referencje — zaakceptowane {rc['accepted']}/{rc['total']}")
+        self.sb_tabs.setTabText(1, f"Storyboard — gotowe {fc['generated']}/{fc['total']}, zaakceptowane {fc['accepted']}/{fc['total']}")
+        cnt = {s: sum(1 for i in frames if i["status"] == s) for s in ITEM_PL}
+        line = (f"<b>Referencje:</b> wygenerowane {rc['generated']}/{rc['total']}, zaakceptowane {rc['accepted']}/{rc['total']} · "
+                f"<b>Klatki:</b> wygenerowane {fc['generated']}/{fc['total']}, zaakceptowane {fc['accepted']}/{fc['total']} · "
+                f"<b>postęp obrazów {ov['percent']:.0f} %</b>")
+        if self.busy():
+            pass
+        elif ov["runnable"]:
+            line += (f"<br>W kolejce: {len(ov['runnable'])} — " + ("generowanie ruszy automatycznie." if self.orch.storyboard_auto_active()
+                                                                  else "kliknij „Generuj brakujące”."))
+        elif ov["user_action_pl"]:
+            line += f"<br><span style='color:#ffcf6b'><b>Wymagane działanie:</b> {ov['user_action_pl']}</span>"
+        self.sb_count.setText(line)
+        # 1.0.2: "Akceptuj i generuj ujęcia" only when every frame exists (it used to fail with "Brakujące klatki")
+        sb_ok = bool(frames) and not (cnt["missing"] or cnt["rejected"] or any(i.get("format_mismatch") for i in frames))
+        self.btn_accept_sb.setEnabled(sb_ok and not self.busy())
+        self.btn_accept_sb.setToolTip("" if sb_ok else "Najpierw muszą powstać wszystkie klatki storyboardu.")
+        if not self.busy():
+            self.progress.setValue(int(ov["percent"]))
+        # after the last reference decision: show the video frames (once per session, the user can switch back)
+        if (rc["total"] and not ov["references_to_accept"] and self.sb_tabs.currentIndex() == 0
+                and not getattr(self, "_sb_switched", False) and fc["total"]):
+            self._sb_switched = True
+            self.sb_tabs.setCurrentIndex(1)
+        elif ov["references_to_accept"]:
+            self._sb_switched = False
 
     def _add_item(self, gallery, path, text, data, status):
         it = QListWidgetItem(text)
@@ -2149,9 +2252,13 @@ class ProductionView(QWidget):
         p = Path(rel)
         return p if p.is_absolute() else self.pdir / rel
 
-    def _sb_cur(self):
-        it = self.sb_gallery.currentItem()
+    @staticmethod
+    def _sb_cur_in(gallery):
+        it = gallery.currentItem()
         return it.data(Qt.UserRole) if it else None
+
+    def _sb_cur(self):
+        return self._sb_cur_in(self.sb_ref_gallery if self.sb_tabs.currentIndex() == 0 else self.sb_gallery)
 
     def _sb_selected(self):
         d = self._sb_cur()
@@ -2162,8 +2269,15 @@ class ProductionView(QWidget):
         self.sb_preview.setPixmap(pm.scaled(400, 240, Qt.KeepAspectRatio, Qt.SmoothTransformation) if not pm.isNull() else QPixmap())
         if pm.isNull():
             self.sb_preview.setText("Brak obrazu")
-        info = f"<b>{d.get('clip_id') or d.get('label_pl') or d['slot']}</b> · {ITEM_PL.get(d['status'], d['status'])}"
-        if d.get("stale_reason_pl"):
+        g = d.get("graph") or (d if d.get("status_pl") else {})
+        info = (f"<b>{d.get('clip_id') or d.get('label_pl') or d['slot']}</b> · "
+                f"{g.get('status_pl') or ITEM_PL.get(d['status'], d['status'])}")
+        if g.get("reason_pl"):
+            info += f"<br>{g['reason_pl']}"
+        if g.get("provisional"):
+            info += ("<br><i>Wstępnie użyta jako referencja klatek (z zaakceptowanego portretu). Odrzucenie wygeneruje nową "
+                     "wersję, a klatki z nią zrobione zostaną oznaczone do aktualizacji.</i>")
+        if d.get("stale_reason_pl") and d.get("stale_reason_pl") != g.get("reason_pl"):
             info += f"<br>{d['stale_reason_pl']}"
         if d.get("locked"):
             info += " · zablokowany"
@@ -2202,7 +2316,7 @@ class ProductionView(QWidget):
                 self.orch.replace_image(d["slot"], p)
             except Exception as e:  # noqa: BLE001
                 QMessageBox.warning(self, "Własny obraz", str(e))
-            self.refresh_all()
+            self._sb_after_decision()
 
     def _sb_accept(self, value):
         d = self._sb_cur()
@@ -2211,7 +2325,7 @@ class ProductionView(QWidget):
                 self.orch.accept_images([d["slot"]], value)
             except Exception as e:  # noqa: BLE001
                 QMessageBox.warning(self, "Akceptacja", str(e))
-            self.refresh_all()
+            self._sb_after_decision()
 
     def _sb_reject(self):
         """1.0.3: Odrzuć = rejected (kept in history) + one automatic regeneration in the queue."""
@@ -2259,6 +2373,46 @@ class ProductionView(QWidget):
                                f"Regeneracja odrzuconych klipów ({n})…")
         return False
 
+    def _sb_continue(self, after_run=False):
+        """1.0.4: automatic storyboard queue. After every acceptance, rejection or finished run the dependency graph is
+        checked and the unblocked images start in ONE worker — no second „Generuj brakujące” click. A run that made
+        nothing while the same images were runnable stops the loop and shows the reason instead."""
+        if not self.orch or self.busy() or getattr(self, "_sb_stop_auto", False):
+            return False
+        try:
+            nxt = self.orch.storyboard_next()
+        except Exception as e:  # noqa: BLE001
+            self.activity.setText(f"Kolejka storyboardu: {e}")
+            return False
+        if not nxt:
+            if after_run and self.orch.storyboard_auto_active():
+                ov = getattr(self.orch, "last_storyboard", {}).get("overview") or self.orch.storyboard_overview()
+                if not ov["complete"] and ov["user_action_pl"]:
+                    self.activity.setText("Kolejka czeka na Ciebie: " + ov["user_action_pl"])
+            self._sb_last_auto = None
+            return False
+        made = (getattr(self.orch, "last_storyboard", {}) or {}).get("made", 0)
+        if after_run and getattr(self, "_sb_last_auto", None) == sorted(nxt) and not made:
+            self._sb_last_auto = None
+            self.problem_text.setText("<b>Problem:</b> kolejka storyboardu nie wygenerowała obrazów: "
+                                      + ", ".join(nxt[:6]) + "<br><b>Co zrobić:</b> sprawdź dziennik i użyj „Ponów odrzucone” "
+                                      "albo „Generuj brakujące”.")
+            self.problem.show()
+            return False
+        self._sb_last_auto = sorted(nxt)
+        self.show_stage("storyboard")
+        return self._start("storyboard", "storyboard_auto",
+                           lambda: self.orch.run_storyboard(mode=self.orch.storyboard_mode()), {"auto": True, "slots": nxt},
+                           f"Automatyczna kontynuacja storyboardu: {len(nxt)} obrazów odblokowanych…")
+
+    def _sb_after_decision(self):
+        """An acceptance / version choice may unblock frames: continue the queue (or let the running worker pick
+        them up at the next run)."""
+        self._sb_stop_auto = False
+        self.refresh_all()
+        if not self.busy():
+            QTimer.singleShot(0, lambda: self._drain_regen() or self._sb_continue())
+
     def _sb_choose_version(self):
         d = self._sb_cur()
         iid = self.sb_versions.currentData()
@@ -2267,12 +2421,12 @@ class ProductionView(QWidget):
                 self.orch.choose_image(d["slot"], iid)
             except Exception as e:  # noqa: BLE001
                 QMessageBox.warning(self, "Wersja", str(e))
-            self.refresh_all()
+            self._sb_after_decision()
 
     def _sb_accept_valid(self):
         acc = self.orch.accept_all_valid_images()
         self.activity.setText(f"Zaakceptowano {len(acc)} poprawnych obrazów (QC bez zastrzeżeń).")
-        self.refresh_all()
+        self._sb_after_decision()  # 1.0.4: the queue continues by itself — no second „Generuj brakujące” click
 
     def _sb_play(self):
         imgs = {i["clip_id"]: self._abs(i.get("path")) for i in self.orch.state.storyboard_items() if i.get("path")}

@@ -153,16 +153,33 @@ def implied_characters(clip, bible_data, min_words=10):
         return []
     grams = {tuple(img[i:i + min_words]) for i in range(len(img) - min_words + 1)}
     have = set(clip.get("character_ids") or [])
+    chars = bible_data.get("characters") or []
+
+    def ngrams(text):
+        w = _words(text)
+        return {tuple(w[i:i + min_words]) for i in range(len(w) - min_words + 1)}
+    own = {ch.get("id"): set().union(*[ngrams(ch.get(f)) for f in CHAR_TEXT_FIELDS]) for ch in chars}
+    # 1.0.4: only runs specific to ONE character count. Shared wording (the 9:16 composition sentence every prompt and
+    # every reference prompt starts with, a common style line, a location described with the same person) used to
+    # "imply" every character in every clip: wrong references and needless dependencies on their derived views.
+    common = set().union(*[ngrams(x) for x in COMMON_TEXT])
+    for x in (bible_data.get("locations") or []) + (bible_data.get("props") or []):
+        common |= set().union(*[ngrams(v) for v in x.values() if isinstance(v, str)])
     out = []
-    for ch in bible_data.get("characters") or []:
+    for ch in chars:
         if ch.get("id") in have:
             continue
-        for f in ("reference_prompt_en", "face_en", "hair_en", "wardrobe_en", "build_en", "distinctive_features_en"):
-            w = _words(ch.get(f))
-            if any(tuple(w[i:i + min_words]) in grams for i in range(len(w) - min_words + 1)):
-                out.append(ch["id"])
-                break
+        others = set().union(*[g for cid, g in own.items() if cid != ch.get("id")]) if len(own) > 1 else set()
+        if own.get(ch.get("id"), set()) - others - common & grams:
+            out.append(ch["id"])
     return out
+
+
+CHAR_TEXT_FIELDS = ("reference_prompt_en", "face_en", "hair_en", "wardrobe_en", "build_en", "distinctive_features_en")
+# composition sentences the format rules put into every prompt (src/production/formats.py) — never character-specific
+COMMON_TEXT = ("Vertical 9:16 composition, subject centred, full figure fits the tall frame.",
+               "Vertical 9:16 portrait composition, subject centred in the tall frame, nothing important cut off at the top "
+               "or bottom.")
 
 
 # a person shown in the frame, described generically ("a young adult with messy hair …")

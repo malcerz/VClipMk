@@ -45,9 +45,14 @@ check("fallback without rhythm: fixed 10 s grid", "10 s" in info2 and items2[-1]
 
 # ---------------------------------------------------------------- real project data (the reported failure)
 BUG = paths.PROJECTS / "12 czy świat umrze trochę_2026-06-12_01_14356695"
-if (BUG / "analysis.json").exists():
+_bug_a = json.loads((BUG / "analysis.json").read_text(encoding="utf-8")) if (BUG / "analysis.json").exists() else None
+# 1.0.4: only while the project is still in the reported state (quick analysis without SongFormer). The user has since
+# re-analysed it and works on it; accept_scenario() on a complete scenario would rewrite the user's gate.
+if _bug_a is not None and (_bug_a.get("sections") or {}).get("status") != "unavailable":
+    print("SKIP reported project re-analysed since the 1.0.2 report (SongFormer sections present) — real project not touched")
+elif _bug_a is not None:
     from src.director.context import load_inputs
-    a = json.loads((BUG / "analysis.json").read_text(encoding="utf-8"))
+    a = _bug_a
     audio = Path("X:/sob/12 czy świat umrze trochę_2026-06-12_01.mp3")
     check("reported project: P1 had no sections (SongFormer skipped)",
           (a.get("sections") or {}).get("status") == "unavailable"
@@ -65,6 +70,8 @@ if (BUG / "analysis.json").exists():
         check("reported project: incomplete scenario cannot be accepted", not chk["ok"] and chk["errors"],
               "; ".join(chk["errors"][:2]))
         try:
+            if chk["ok"]:  # never accept a real project's scenario from a test
+                raise ValueError("pominięto: scenariusz kompletny")
             o.accept_scenario("manual")
             check("accept_scenario refuses an incomplete scenario", False)
         except ValueError as e:

@@ -344,7 +344,7 @@ class VideoQC:
         # Reference pixel MAE on frame 0 (if provided)
         if ref_start_image and Path(ref_start_image).exists():
             try:
-                ref_bgr = cv2.imread(str(ref_start_image))
+                ref_bgr = cv2.imdecode(np.fromfile(str(ref_start_image), dtype=np.uint8), cv2.IMREAD_COLOR)  # non-ASCII paths
                 if ref_bgr is not None:
                     h0, w0 = frames[0].shape[:2]
                     ref_rs = cv2.resize(ref_bgr, (w0, h0), interpolation=cv2.INTER_AREA)

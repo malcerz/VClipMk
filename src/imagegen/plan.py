@@ -16,6 +16,7 @@ Input: one exported Director version (``director/versions/v###``):
   without an AI model.
 """
 import json
+import re
 from pathlib import Path
 
 from src.director import clipcheck as CC
@@ -87,7 +88,77 @@ def _clip_prompt(c):
     return {"clip_id": n["clip_id"], "image_prompt_en": n.get("keyframe_prompt_en"), "video_prompt_en": n.get("motion_prompt_en"),
             "character_ids": n.get("character_ids") or [], "location_id": n.get("location_id"), "prop_ids": n.get("prop_ids") or [],
             "shot_type": n.get("shot_type"), "camera_movement": n.get("camera_movement"), "description_pl": n.get("description_pl"),
-            "character_presence": n.get("character_presence"), "material": n.get("material")}
+            "character_presence": n.get("character_presence"), "material": n.get("material"),
+            "shot_kind": n.get("shot_kind") or "narrative", "framing": n.get("framing")}
+
+
+# ------------------------------------------------------------------ 1.0.4 shot variety
+PLAN_VERSION = "1.0.4"
+# the composition sentence the 9:16 rules put into every Director prompt: "full figure" contradicts close-ups and makes
+# every frame the same centred full-figure picture; the orientation is added once at the end (formats.framing_en)
+_FORMAT_SENTENCE = re.compile(r"\s*Vertical 9:16 (?:portrait )?composition,[^.]*\.\s*", re.I)
+# (shot class, shot_type used for the reference choice, framing text). Only framing / camera / posture change: the
+# person, clothes, place, light and action of the scene stay as the Director wrote them.
+NARRATIVE_VARIANTS = [
+    ("wide", "wide", "Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance."),
+    ("medium", "medium", "Medium shot from the waist up, camera at a three-quarter angle from the side, slightly different posture."),
+    ("close", "close_up", "Close-up of the face and shoulders, shallow depth of field, the background soft and blurred."),
+    ("profile", "medium", "Side profile view at eye level, the person looks into the distance, head turned away from the camera."),
+    ("back", "medium_wide", "Seen from behind and slightly from the side, looking at the surroundings, low camera angle."),
+    ("detail", "insert", "Detail insert shot of the hands and the clothing, very close, the face out of frame."),
+]
+PERFORMANCE_VARIANTS = [
+    ("wide", "wide", "Wide shot of the whole band from the audience / control-room side, all musicians visible."),
+    ("medium", "medium", "Medium shot of one musician playing, camera at a three-quarter angle."),
+    ("close", "close_up", "Close-up of the instrument and the hands playing, the musician's face partly visible."),
+    ("profile", "medium", "Side view of the singer at the microphone, low camera angle from the stage floor."),
+    ("back", "medium_wide", "View from behind the band towards the lights, silhouettes of the musicians."),
+]
+SHOT_CLASS = {"extreme_wide": "wide", "wide": "wide", "aerial": "wide", "medium_wide": "wide", "medium": "medium",
+              "over_shoulder": "medium", "pov": "medium", "medium_close": "close", "close_up": "close", "extreme_close_up": "close",
+              "insert": "detail"}
+
+
+def _bag(text):
+    return set(re.findall(r"[a-z]{4,}", _FORMAT_SENTENCE.sub(" ", text or "").lower()))
+
+
+def diversify(exp, threshold=0.5):
+    """{clip_id: variant} for clips that would repeat an earlier frame of the same people in the same place with the same
+    framing (almost the same prompt). The first clip of such a group keeps the Director's framing; each similar later
+    one gets a framing class not used in the group yet. Story and band shots are grouped separately."""
+    out = {}
+    groups = {}
+    for c in exp["queue"]["clips"]:
+        p = _clip_prompt(c)
+        if CC.is_procedural(p):
+            continue
+        perf = (p.get("shot_kind") or "narrative") != "narrative"
+        key = (perf, frozenset(p["character_ids"]), p["location_id"] if not perf else p.get("shot_kind"))
+        g = groups.setdefault(key, [])
+        bag = _bag(p["image_prompt_en"])
+        cls = SHOT_CLASS.get(p["shot_type"] or "medium", "medium")
+        similar = any(cls == o["cls"] and len(bag & o["bag"]) / max(1, len(bag | o["bag"])) >= threshold for o in g)
+        if similar:
+            used = {o["cls"] for o in g}
+            for vcls, vtype, text in (PERFORMANCE_VARIANTS if perf else NARRATIVE_VARIANTS):
+                if vcls not in used:
+                    out[p["clip_id"]] = {"class": vcls, "shot_type": vtype, "framing_en": text, "original_shot_type": p["shot_type"]}
+                    cls = vcls
+                    break
+        g.append({"cls": cls, "bag": bag})
+    return out
+
+
+def apply_variety(p, v):
+    """Clip prompt with the variant framing first (the Director's own composition sentence removed)."""
+    if not v:
+        if SHOT_CLASS.get(p.get("shot_type") or "medium") in ("close", "detail") and _FORMAT_SENTENCE.search(p["image_prompt_en"] or ""):
+            # "full figure fits the tall frame" contradicts a close-up (the orientation is added at the end anyway)
+            return {**p, "image_prompt_en": _FORMAT_SENTENCE.sub(" ", p["image_prompt_en"]).strip()}
+        return p
+    body = _FORMAT_SENTENCE.sub(" ", p["image_prompt_en"] or "").strip()
+    return {**p, "image_prompt_en": f"{v['framing_en']} {body}", "shot_type": v["shot_type"]}
 
 
 def with_implied(p, bible):
@@ -166,9 +237,11 @@ def build_plan(exp, budget, options=None):
                              "height": size[1], "refs": [dep] if dep else [], "depends_on": [dep] if dep else [],
                              "stage": 0 if dep is None else 1, "used_by": [u["clip"] for u in used[kind][iid]]})
     have = {j["slot"] for j in jobs}
+    variety = diversify(exp) if o.get("variety", True) else {}
     for c in exp["queue"]["clips"]:
         p = _clip_prompt(c)
         cid = p["clip_id"]
+        var = variety.get(cid)
         kind, details = CC.material_of(p)
         base = {"kind": "clip", "target": cid, "used_by": c["neutral"].get("used_by_shots") or [], "width": kw, "height": kh,
                 "video_size": [W0, H0], "shot_type": p["shot_type"], "aspect_error": aspect_err}
@@ -178,10 +251,14 @@ def build_plan(exp, budget, options=None):
                          "refs": [], "depends_on": [], "stage": 2})
             continue
         p = with_implied(p, bible)
+        p = apply_variety(p, var)  # before the presence check: a back view needs the full body, not the portrait
         pres = CC.presence_of(p, bible)
         refs = []
         notes = [f"{x}: opisany w prompcie, ale brak w character_ids — traktowany jako postać w kadrze (z referencją)"
                  for x in p.get("implied_character_ids") or []]
+        if var:
+            notes.append(f"różnorodność ujęć: kadr prawie taki sam jak wcześniejszy tej sceny — zmieniono plan "
+                         f"({var['original_shot_type']} → {var['class']}); postać, miejsce i akcja bez zmian")
         clean, overlay = CC.without_requested_text(p["image_prompt_en"])
         if overlay:
             p = {**p, "image_prompt_en": clean}
@@ -216,6 +293,7 @@ def build_plan(exp, budget, options=None):
             prompt = prompt.rstrip() + " " + FMT.framing_en("9:16")
         jobs.append({**base, "slot": f"clip:{cid}:start", "view": "start", "label_pl": "klatka początkowa", "generator": gen,
                      "prompt": prompt, "refs": use, "depends_on": use, "stage": 2, "notes_pl": notes,
+                     **({"variety": var} if var else {}),
                      "presence": pres, "character_ids": p["character_ids"], "location_id": p["location_id"], "prop_ids": p["prop_ids"],
                      **({"text_overlay": overlay} if overlay else {})})
         if o["end_frames"]:
@@ -242,13 +320,18 @@ def keyframe_prompt(p, refs, bible, exp):
         kind, target, _ = r.split(":", 2)
         if kind == "char":
             ch = chars.get(target, {})
+            # 1.0.4: the reference carries identity only — copying its pose, framing and background made every frame of a
+            # character the same picture
             parts.append(f"The person from image {i} ({ch.get('hair_en') or ''} {ch.get('wardrobe_en') or ''}".strip() +
-                         ") keeps exactly the same face, hairstyle and clothes.")
+                         ") has the same face, hairstyle and clothes; take only the identity from image "
+                         f"{i}, not its pose, framing or background.")
         elif kind == "loc":
-            parts.append(f"The setting is the place shown in image {i}, with the same architecture, materials and light.")
+            parts.append(f"The setting is the place shown in image {i} (same architecture, materials and light), seen from the "
+                         "camera position described above, not from the viewpoint of that image.")
         else:
             parts.append(f"The object from image {i} looks exactly the same.")
-    return base + " " + " ".join(parts) + " Natural new pose and camera angle as described; do not copy the reference backgrounds."
+    return (base + " " + " ".join(parts) + " Pose, framing and camera angle follow this description; do not copy the "
+            "composition or backgrounds of the reference images.")
 
 
 def order_jobs(jobs, group_by_backend=True):

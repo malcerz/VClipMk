@@ -137,7 +137,9 @@ class QC:
         if key not in self._cache:
             import cv2
             det, rec = self.faces()
-            img = cv2.imread(str(path))
+            # 1.0.4: cv2.imread cannot open non-ASCII Windows paths (a project named in Polish) — it returned None and
+            # QC was "niedostępne" for every image of such a project
+            img = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
             h, w = img.shape[:2]
             det.setInputSize((w, h))
             _, faces = det.detect(img)

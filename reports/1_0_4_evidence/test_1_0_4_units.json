@@ -1,0 +1,293 @@
+{
+ "started": "2026-12-08 16:09:06",
+ "graph": {
+  "reason_example": "Oczekuje na zaakceptowanie referencji gitarzysty CHAR_82 (referencja główna)",
+  "percent_missing": 50.0
+ },
+ "variety": {
+  "variants": {
+   "CLIP_002": "wide",
+   "CLIP_003": "close",
+   "CLIP_011": "wide"
+  }
+ },
+ "band": {
+  "ok": {
+   "planned_band_share": 0.5,
+   "seconds": {
+    "narrative": 30.0,
+    "performance_concert": 14.0,
+    "performance_studio": 16.0
+   },
+   "unique_clips": {
+    "narrative": 3,
+    "performance_concert": 1,
+    "performance_studio": 1
+   },
+   "montage_shots": {
+    "narrative": 15,
+    "performance_concert": 7,
+    "performance_studio": 8
+   },
+   "band_by_third": [
+    0.0,
+    0.5,
+    1.0
+   ]
+  },
+  "conflict": {
+   "planned_band_share": 0.2,
+   "deviation_points": -30.0,
+   "conflict_pl": "Udział zespołu 20 % zamiast 50 % (różnica -30 pkt). Limit klipów AI 5 (fabuła 3, zespół 2) nie pozwala na dokładniejszy podział — zwiększ limit klipów albo zmniejsz udział zespołu; budżet nie jest zmieniany automatycznie."
+  }
+ },
+ "auto_queue": {
+  "next_after_accept": [
+   "clip:CLIP_004:start"
+  ]
+ },
+ "results": [
+  {
+   "name": "zapis kolejki P4 przy otwartym pliku przez GUI nie kończy procesu (ponawianie)",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "name": "pozostałość powodu „nieaktualny” przy nowej wersji nie oznacza klatki jako nieaktualnej",
+   "ok": true,
+   "detail": "{'CLIP_001': 'review', 'CLIP_002': 'missing', 'CLIP_003': 'missing', 'CLIP_004': 'missing', 'CLIP_005': 'missing'}"
+  },
+  {
+   "name": "„Akceptuj wszystkie poprawne” obejmuje taką klatkę (tylko w projekcie testowym)",
+   "ok": true,
+   "detail": "CLIP_001_start_v001"
+  },
+  {
+   "name": "nazwy referencji: rola muzyka w dopełniaczu",
+   "ok": true,
+   "detail": "{'CHAR_82': 'gitarzysty CHAR_82', 'CHAR_90': 'postaci „Stary” CHAR_90', 'LOC_82': 'lokalizacji „Studio” LOC_82'}"
+  },
+  {
+   "name": "klatka czeka na akceptację mastera (nie na widok pochodny) — konkretny powód",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_004:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_004', 'path': None, 'chosen': None, 'versions': [], 'locked': False, 'accepted': False, 'has_image': False, 'reason_pl': 'Oczekuje na zaakceptowanie referencji gitarzysty CHAR_82 (referencja główna)', 'status': 'waiting_acceptance', 'status_pl': 'Oczekuje na akceptację'}"
+  },
+  {
+   "name": "status PL „Oczekuje na akceptację”",
+   "ok": true,
+   "detail": "Oczekuje na akceptację"
+  },
+  {
+   "name": "brak referencji → „Oczekuje na referencję …”",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_006:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_006', 'path': None, 'chosen': None, 'versions': [], 'locked': False, 'accepted': False, 'has_image': False, 'reason_pl': 'Oczekuje na referencję postaci „Stary” CHAR_90 (referencja główna)', 'status': 'waiting_reference', 'status_pl': 'Oczekuje na referencję'}"
+  },
+  {
+   "name": "odrzucony z otwartą regeneracją → „Odrzucony – regeneracja w kolejce”",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_007:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_007', 'path': 'x7.png', 'chosen': 'I7', 'versions': ['I7'], 'locked': False, 'accepted': False, 'has_image': True, 'reason_pl': 'nowa wersja (nowy seed) powstanie automatycznie', 'status': 'rejected_regen', 'status_pl': 'Odrzucony – regeneracja w kolejce'}"
+  },
+  {
+   "name": "nieudane generowanie → „Błąd” z treścią błędu",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_008:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_008', 'path': None, 'chosen': None, 'versions': [], 'locked': False, 'accepted': False, 'has_image': False, 'reason_pl': 'CUDA OOM', 'status': 'error', 'status_pl': 'Błąd'}"
+  },
+  {
+   "name": "widok pochodny przy niezaakceptowanym masterze nie jest używalny",
+   "ok": true,
+   "detail": "(False, False, 'acceptance')"
+  },
+  {
+   "name": "postęp < 100 % przy brakujących klatkach",
+   "ok": true,
+   "detail": "50.0"
+  },
+  {
+   "name": "osobne liczniki referencji i klatek",
+   "ok": true,
+   "detail": "({'total': 5, 'generated': 4, 'accepted': 1, 'by_status': {'waiting_reference': 0, 'waiting_acceptance': 3, 'queued': 1, 'generating': 0, 'ready': 0, 'rejected_regen': 0, 'rejected': 0, 'accepted': 1, 'error': 0}}, {'total': 5, 'generated': 1, 'accepted': 0, 'by_status': {'waiting_reference': 1, 'waiting_acceptance': 2, 'queued': 0, 'generating': 0, 'ready': 0, 'rejected_regen': 1, 'rejected': 0, 'accepted': 0, 'error': 1}})"
+  },
+  {
+   "name": "kolejność klatek = kolejność montażu",
+   "ok": true,
+   "detail": "['clip:CLIP_004:start', 'clip:CLIP_005:start', 'clip:CLIP_006:start', 'clip:CLIP_007:start', 'clip:CLIP_008:start']"
+  },
+  {
+   "name": "master do akceptacji na liście „references_to_accept”",
+   "ok": true,
+   "detail": "['char:CHAR_82:master', 'char:CHAR_82:full_body', 'char:CHAR_82:three_quarter']"
+  },
+  {
+   "name": "w trakcie regeneracji brak komunikatu sukcesu / akcji (kolejka pracuje)",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "name": "brak zadań do uruchomienia → wymagana akcja użytkownika (akceptacja referencji)",
+   "ok": true,
+   "detail": "Zaakceptuj referencje (3): gitarzysty CHAR_82 (referencja główna), gitarzysty CHAR_82 (pełna sylwetka), gitarzysty CHAR_82 (portret 3/4) — po akceptacji brakujące obrazy wygenerują się automatycznie."
+  },
+  {
+   "name": "brak klatek → nie „complete”, procent < 100",
+   "ok": true,
+   "detail": "66.7"
+  },
+  {
+   "name": "po akceptacji mastera: pełna sylwetka = referencja tymczasowa",
+   "ok": true,
+   "detail": "(True, True, None)"
+  },
+  {
+   "name": "po akceptacji mastera CLIP_004 i CLIP_005 od razu w kolejce (bez czekania na widoki)",
+   "ok": true,
+   "detail": "['clip:CLIP_004:start', 'clip:CLIP_005:start']"
+  },
+  {
+   "name": "widoki tymczasowe nie blokują i są oznaczone",
+   "ok": true,
+   "detail": "{'references': {'total': 4, 'generated': 4, 'accepted': 2, 'by_status': {'waiting_reference': 0, 'waiting_acceptance': 2, 'queued': 0, 'generating': 0, 'ready': 0, 'rejected_regen': 0, 'rejected': 0, 'accepted': 2, 'error': 0}}, 'frames': {'total': 2, 'generated': 0, 'accepted': 0, 'by_status': {'waiting_reference': 0, 'waiting_acceptance': 0, 'queued': 2, 'generating': 0, 'ready': 0, 'rejected_regen': 0, 'rejected': 0, 'accepted': 0, 'error': 0}}, 'runnable': ['clip:CLIP_004:start', 'clip:CLIP_005:start'], 'complete': False, 'percent': 66.7, 'references_to_accept': [], 'references_provisional"
+  },
+  {
+   "name": "odrzucona referencja → klatka czeka na jej nową wersję",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_004:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_004', 'path': None, 'chosen': None, 'versions': [], 'locked': False, 'accepted': False, 'has_image': False, 'reason_pl': 'Oczekuje na referencję gitarzysty CHAR_82 (pełna sylwetka)', 'status': 'waiting_reference', 'status_pl': 'Oczekuje na referencję'}"
+  },
+  {
+   "name": "wszystkie klatki gotowe → complete, akcja = akceptacja klatek",
+   "ok": true,
+   "detail": "Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo)."
+  },
+  {
+   "name": "klatka gotowa ma status „Gotowy”",
+   "ok": true,
+   "detail": "{'slot': 'clip:CLIP_004:start', 'reference': False, 'label_pl': 'klatka początkowa CLIP_004', 'path': 'x10.png', 'chosen': 'I10', 'versions': ['I10'], 'locked': False, 'accepted': False, 'has_image': True, 'reason_pl': 'do akceptacji', 'status': 'ready', 'status_pl': 'Gotowy'}"
+  },
+  {
+   "name": "tryb automatyczny: niezaakceptowany master jest używalny",
+   "ok": true,
+   "detail": "(True, False, None)"
+  },
+  {
+   "name": "wspólne zdanie 9:16 nie „sugeruje” innych postaci",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "dosłowny opis jednej postaci nadal ją dodaje",
+   "ok": true,
+   "detail": "['CHAR_82']"
+  },
+  {
+   "name": "pierwsze ujęcie grupy zachowuje kadr reżysera",
+   "ok": true,
+   "detail": "{'CLIP_002': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance.', 'original_shot_type': 'medium'}, 'CLIP_003': {'class': 'close', 'shot_type': 'close_up', 'framing_en': 'Close-up of the face and shoulders, shallow depth of field, the background soft and blurred.', 'original_shot_type': 'medium'}, 'CLIP_011': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide shot of the whole band from the audience / control-room side, all musicians visible.', 'original_shot_type': 'medium'"
+  },
+  {
+   "name": "kolejne prawie identyczne ujęcia dostają różne plany",
+   "ok": true,
+   "detail": "{'CLIP_002': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance.', 'original_shot_type': 'medium'}, 'CLIP_003': {'class': 'close', 'shot_type': 'close_up', 'framing_en': 'Close-up of the face and shoulders, shallow depth of field, the background soft and blurred.', 'original_shot_type': 'medium'}, 'CLIP_011': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide shot of the whole band from the audience / control-room side, all musicians visible.', 'original_shot_type': 'medium'"
+  },
+  {
+   "name": "inne miejsce / inne postacie — bez zmian",
+   "ok": true,
+   "detail": "{'CLIP_002': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance.', 'original_shot_type': 'medium'}, 'CLIP_003': {'class': 'close', 'shot_type': 'close_up', 'framing_en': 'Close-up of the face and shoulders, shallow depth of field, the background soft and blurred.', 'original_shot_type': 'medium'}, 'CLIP_011': {'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide shot of the whole band from the audience / control-room side, all musicians visible.', 'original_shot_type': 'medium'"
+  },
+  {
+   "name": "ujęcia zespołu: wariant z listy zespołu (cały zespół / muzyk / instrument)",
+   "ok": true,
+   "detail": "{'class': 'wide', 'shot_type': 'wide', 'framing_en': 'Wide shot of the whole band from the audience / control-room side, all musicians visible.', 'original_shot_type': 'medium'}"
+  },
+  {
+   "name": "wariant: kadr na początku, zdanie „full figure” usunięte, akcja zachowana",
+   "ok": true,
+   "detail": "{'clip_id': 'CLIP_002', 'image_prompt_en': 'Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance. An old fisherman with a grey beard stands on the wooden pier by the calm lake at dawn, mist over the water.', 'video_prompt_en': 'slow push in', 'character_ids': ['CHAR_01'], 'location_id': 'LOC_01', 'prop_ids': [], 'shot_type': 'wide', 'camera_movement': None, 'description_pl': None, 'character_presence': None, 'material': 'generated', 'shot_kind': 'narrative', 'framing': None}"
+  },
+  {
+   "name": "zbliżenie bez wariantu: zdanie „full figure” usunięte",
+   "ok": true,
+   "detail": "An old fisherman with a grey beard sits on the wooden pier by the calm lake at dawn, mist over the water."
+  },
+  {
+   "name": "brak wariantu przy innym planie: prompt nietknięty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "referencja = tylko tożsamość (bez pozy, kadru, tła)",
+   "ok": true,
+   "detail": "Wide establishing shot: the whole place is visible and the person is small in the frame, seen from a distance. An old fisherman with a grey beard stands on the wooden pier by the calm lake at dawn, mist over the water. The person from image 1 (grey hair yellow raincoat) has the same face, hairstyle and clothes; take only the identity from image 1, not its pose, framing or background. The setting is the place shown in image 2 (same architecture, materials and light), seen from the camera position described above, not from the viewpoint of that image. Pose, framing and camera angle follow this d"
+  },
+  {
+   "name": "PLAN_VERSION 1.0.4 (stare kolejki są przebudowywane)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "udział zespołu: zadane 50 % = zaplanowane 50 %",
+   "ok": true,
+   "detail": "{'target': {'band_share': 0.5}, 'planned_share': {'narrative': 0.5, 'performance_concert': 0.2333, 'performance_studio': 0.2667}, 'planned_band_share': 0.5, 'seconds': {'narrative': 30.0, 'performance_concert': 14.0, 'performance_studio': 16.0}, 'timeline_seconds': 60.0, 'unique_clips': {'narrative': 3, 'performance_concert': 1, 'performance_studio': 1}, 'unique_clips_total': 5, 'montage_shots': {'narrative': 15, 'performance_concert': 7, 'performance_studio': 8}, 'montage_shots_total': 30, 'max_clips': 5, 'clip_limit_ok': True, 'band_by_third': [0.0, 0.5, 1.0], 'deviation_points': 0.0, 'withi"
+  },
+  {
+   "name": "unikalne klipy ≠ ujęcia montażowe (nie mylone)",
+   "ok": true,
+   "detail": "{'target': {'band_share': 0.5}, 'planned_share': {'narrative': 0.5, 'performance_concert': 0.2333, 'performance_studio': 0.2667}, 'planned_band_share': 0.5, 'seconds': {'narrative': 30.0, 'performance_concert': 14.0, 'performance_studio': 16.0}, 'timeline_seconds': 60.0, 'unique_clips': {'narrative': 3, 'performance_concert': 1, 'performance_studio': 1}, 'unique_clips_total': 5, 'montage_shots': {'narrative': 15, 'performance_concert': 7, 'performance_studio': 8}, 'montage_shots_total': 30, 'max_clips': 5, 'clip_limit_ok': True, 'band_by_third': [0.0, 0.5, 1.0], 'deviation_points': 0.0, 'withi"
+  },
+  {
+   "name": "rozkład w czasie piosenki (tercje)",
+   "ok": true,
+   "detail": "[0.0, 0.5, 1.0]"
+  },
+  {
+   "name": "limit klipów AI sprawdzony",
+   "ok": true,
+   "detail": "{'target': {'band_share': 0.5}, 'planned_share': {'narrative': 0.5, 'performance_concert': 0.2333, 'performance_studio': 0.2667}, 'planned_band_share': 0.5, 'seconds': {'narrative': 30.0, 'performance_concert': 14.0, 'performance_studio': 16.0}, 'timeline_seconds': 60.0, 'unique_clips': {'narrative': 3, 'performance_concert': 1, 'performance_studio': 1}, 'unique_clips_total': 5, 'montage_shots': {'narrative': 15, 'performance_concert': 7, 'performance_studio': 8}, 'montage_shots_total': 30, 'max_clips': 5, 'clip_limit_ok': True, 'band_by_third': [0.0, 0.5, 1.0], 'deviation_points': 0.0, 'withi"
+  },
+  {
+   "name": "odchylenie > 5 pkt → konkretny konflikt budżetu, budżet bez zmian",
+   "ok": true,
+   "detail": "{'target': {'band_share': 0.5}, 'planned_share': {'narrative': 0.8, 'performance_concert': 0.1, 'performance_studio': 0.1}, 'planned_band_share': 0.2, 'seconds': {'narrative': 48.0, 'performance_concert': 6.0, 'performance_studio': 6.0}, 'timeline_seconds': 60.0, 'unique_clips': {'narrative': 3, 'performance_concert': 1, 'performance_studio': 1}, 'unique_clips_total': 5, 'montage_shots': {'narrative': 24, 'performance_concert': 3, 'performance_studio': 3}, 'montage_shots_total': 30, 'max_clips': 5, 'clip_limit_ok': True, 'band_by_third': [0.0, 0.0, 0.6], 'deviation_points': -30.0, 'within_tole"
+  },
+  {
+   "name": "bez sesji automatycznej storyboard_next = []",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "sesja automatyczna przetrwa ponowne wczytanie projektu (klucz x_)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "przed akceptacją mastera: brak zadań, wymagana akcja wskazuje mastera",
+   "ok": true,
+   "detail": "Zaakceptuj referencje (2): postaci CHAR_82 (referencja główna), postaci CHAR_82 (pełna sylwetka) — po akceptacji brakujące obrazy wygenerują się automatycznie."
+  },
+  {
+   "name": "po akceptacji mastera kolejka rusza sama: CLIP_004 do wygenerowania",
+   "ok": true,
+   "detail": "['clip:CLIP_004:start']"
+  },
+  {
+   "name": "widok pochodny niezaakceptowany = tymczasowa referencja (nie akceptowany za użytkownika)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "kolejka z aktualnego planera nie jest przebudowywana",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "kolejka starego planera przebudowana (bez generowania)",
+   "ok": true,
+   "detail": "['manual', 'load']"
+  },
+  {
+   "name": "po akceptacji storyboardu brak automatycznej kontynuacji",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "passed": 48,
+ "failed": 0
+}

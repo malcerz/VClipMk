@@ -1,0 +1,221 @@
+{
+ "checks": [
+  {
+   "name": "otwarcie projektu przebudowało kolejkę planerem 1.0.4 (bez generowania)",
+   "pass": true,
+   "planner": "1.0.4"
+  },
+  {
+   "name": "start: 100 % tylko gdy wszystkie klatki istnieją",
+   "pass": true,
+   "percent": 100.0,
+   "bar": 100,
+   "complete": true
+  },
+  {
+   "name": "start: osobne liczniki w zakładkach",
+   "pass": true,
+   "tabs": [
+    "Referencje — zaakceptowane 7/13",
+    "Storyboard — gotowe 5/5, zaakceptowane 0/5"
+   ]
+  },
+  {
+   "name": "kopia: start przyciskiem zapisuje sesję automatyczną (także po przeładowaniu stanu)",
+   "pass": true,
+   "busy": false,
+   "auto": {
+    "active": true,
+    "at": "2026-12-08 16:08:17"
+   }
+  },
+  {
+   "name": "kopia: anulowanie nie uruchamia kolejnego przebiegu",
+   "pass": true
+  },
+  {
+   "name": "kopia: błąd poprzedniego przebiegu usunięty przy starcie (także po przeładowaniu)",
+   "pass": true,
+   "errors": {}
+  },
+  {
+   "name": "kopia: klatka czeka na akceptację gitarzysty (konkretny powód)",
+   "pass": true,
+   "item": {
+    "status": "Oczekuje na akceptację",
+    "reason": "Oczekuje na zaakceptowanie referencji gitarzysty CHAR_82 (referencja główna)",
+    "provisional": null,
+    "versions": 1
+   }
+  },
+  {
+   "name": "kopia: zablokowane klatki nie są w kolejce; akcja użytkownika tylko gdy nic nie może ruszyć",
+   "pass": true,
+   "runnable": [],
+   "action": "Zaakceptuj referencje (3): gitarzysty CHAR_82 (referencja główna), gitarzysty CHAR_82 (pełna sylwetka), gitarzysty CHAR_82 (portret 3/4) — po akceptacji brakujące obrazy wygenerują się automatycznie."
+  },
+  {
+   "name": "po akceptacji w GUI kolejka rusza sama (bez „Generuj brakujące”)",
+   "pass": true,
+   "task": "storyboard_auto",
+   "activity": "Automatyczna kontynuacja storyboardu: 2 obrazów odblokowanych…"
+  },
+  {
+   "name": "anulowanie zatrzymuje automatyczną kontynuację",
+   "pass": true
+  }
+ ],
+ "dialogs": [],
+ "log": [],
+ "tasks": [],
+ "qt_platform": "windows",
+ "planner_after_open": "1.0.4",
+ "initial": {
+  "tab_ref": "Referencje — zaakceptowane 7/13",
+  "tab_sb": "Storyboard — gotowe 5/5, zaakceptowane 0/5",
+  "tab_current": 1,
+  "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 7/13 · <b>Klatki:</b> wygenerowane 5/5, zaakceptowane 0/5 · <b>postęp obrazów 100 %</b><br><span style='color:#ffcf6b'><b>Wymagane działanie:</b> Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo).</span>",
+  "progress_bar": 100,
+  "activity": "Gotowy.",
+  "busy": false,
+  "task": null,
+  "percent": 100.0,
+  "references": {
+   "total": 13,
+   "generated": 13,
+   "accepted": 7
+  },
+  "frames": {
+   "total": 5,
+   "generated": 5,
+   "accepted": 0
+  },
+  "runnable": [],
+  "complete": true,
+  "user_action": "Wszystkie klatki są gotowe — obejrzyj je i zaakceptuj („Akceptuj wszystkie poprawne” lub pojedynczo).",
+  "items": {
+   "char:CHAR_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_81:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "loc:LOC_82:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "prop:PROP_01:master": {
+    "status": "Zaakceptowany",
+    "reason": null,
+    "provisional": null,
+    "versions": 3
+   },
+   "char:CHAR_01:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_01:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_81:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:full_body": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "char:CHAR_82:three_quarter": {
+    "status": "Oczekuje na akceptację",
+    "reason": "zaakceptuj lub odrzuć",
+    "provisional": true,
+    "versions": 1
+   },
+   "clip:CLIP_001:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_002:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_003:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 2
+   },
+   "clip:CLIP_004:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 1
+   },
+   "clip:CLIP_005:start": {
+    "status": "Gotowy",
+    "reason": "do akceptacji",
+    "provisional": null,
+    "versions": 1
+   }
+  }
+ },
+ "copy_before": {
+  "count_line": "<b>Referencje:</b> wygenerowane 13/13, zaakceptowane 6/13 · <b>Klatki:</b> wygenerowane 3/5, zaakceptowane 0/5 · <b>postęp obrazów 89 %</b><br><span style='color:#ffcf6b'><b>Wymagane działanie:</b> Zaakceptuj referencje (3): gitarzysty CHAR_82 (referencja główna), gitarzysty CHAR_82 (pełna sylwetka), gitarzysty CHAR_82 (portret 3/4) — po akceptacji brakujące obrazy wygenerują się automatycznie.</span>",
+  "percent": 88.9,
+  "runnable": [],
+  "user_action": "Zaakceptuj referencje (3): gitarzysty CHAR_82 (referencja główna), gitarzysty CHAR_82 (pełna sylwetka), gitarzysty CHAR_82 (portret 3/4) — po akceptacji brakujące obrazy wygenerują się automatycznie.",
+  "CLIP_004": {
+   "status": "Oczekuje na akceptację",
+   "reason": "Oczekuje na zaakceptowanie referencji gitarzysty CHAR_82 (referencja główna)",
+   "provisional": null,
+   "versions": 1
+  }
+ },
+ "passed": 10,
+ "failed": 0
+}

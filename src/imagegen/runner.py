@@ -260,6 +260,7 @@ class Runner:
         q = json.loads(self.qfile.read_text(encoding="utf-8")) if self.qfile.exists() else {"jobs": {}}
         jobs = P.build_plan(self.exp, self.budget, self.opt.get("plan"))
         old = q.get("jobs") or {}
+        self._replanned = bool(old) and q.get("planner") != P.PLAN_VERSION  # 1.0.4: prompts changed by the planner itself
         q["jobs"] = {}
         for j in P.order_jobs(jobs):
             prev = old.get(j["slot"]) or {}
@@ -272,6 +273,7 @@ class Runner:
             q["jobs"][j["slot"]] = j
         q["format"] = "vclipmk.images.queue"
         q["director_version"] = self.exp["version"]
+        q["planner"] = P.PLAN_VERSION  # 1.0.4: the GUI rebuilds a queue planned by older code before showing it
         self.q = q
         self.mark_scenario_changes()
         self.save_queue()
@@ -285,6 +287,11 @@ class Runner:
         changed = []
         with self.store.transaction():
             for k, j in self.q["jobs"].items():
+                s0 = self.store.slot(k)
+                if s0 and s0.get("stale_reason_pl") and s0.get("status") != "stale":
+                    # 1.0.4: left over by older runs after a new version was generated (status "generated"): the slot
+                    # showed as stale in the storyboard and "Akceptuj wszystkie poprawne" skipped it
+                    s0.pop("stale_reason_pl", None)
                 im = self.store.chosen_image(k)
                 if not im:
                     continue
@@ -303,16 +310,28 @@ class Runner:
                     s["status"] = "stale"
                     s["accepted"] = False
                     s["stale_reason_pl"] = (f"zmieniony format obrazu ({FMT.aspect_of(j['width'], j['height'])})" if wrong_fmt
+                                            else "nowy plan kadrów 1.0.4 (różne plany i ujęcia, referencja = tylko wygląd)"
+                                            if getattr(self, "_replanned", False)
                                             else f"zmieniony prompt w scenariuszu {self.exp['version']}")
                     changed.append(k)
         if changed:
-            emit("log", message_pl=f"Scenariusz zmieniony — nieaktualne obrazy: {len(changed)}", slots=changed)
+            emit("log", message_pl=(f"Nowy plan kadrów 1.0.4 — obrazy do ponownego wygenerowania: {len(changed)}"
+                                    if getattr(self, "_replanned", False) else
+                                    f"Scenariusz zmieniony — nieaktualne obrazy: {len(changed)}"), slots=changed)
         return changed
 
     def save_queue(self):
         self.q["updated_at"] = now()
         tmp = self.qfile.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.q, ensure_ascii=False, indent=1), encoding="utf-8")
+        # 1.0.4: the GUI reads the queue at every refresh (dependency graph); on Windows a reader holding the file makes
+        # os.replace fail with PermissionError for a moment — that used to end the whole worker (exit 2) mid-run
+        for k in range(60):
+            try:
+                os.replace(tmp, self.qfile)
+                return
+            except PermissionError:
+                time.sleep(0.05 * (k + 1) if k < 20 else 1.0)
         os.replace(tmp, self.qfile)
 
     def select(self, slots=None, retry_failed=False, force=False):
@@ -403,15 +422,32 @@ class Runner:
         return res
 
     # ----------------------------------------------------------- one image
+    def graph(self):
+        """1.0.4: the shared dependency graph (same rules as the simple interface)."""
+        from src.production import sbgraph as G
+        return G.Graph(self.q["jobs"], self.store.data["slots"], self.store.data["images"], mode=self.mode,
+                       names=G.target_names(self.exp["bible"]))
+
     def refs_for(self, job):
+        """References of ``job`` usable now. Manual mode: accepted / locked references, and derived views (full body,
+        3/4, poses) of an accepted master as *provisional* references (sbgraph) — the user still accepts or rejects
+        them; a rejected view is regenerated and the frames made with it become stale."""
+        from src.production import sbgraph as G
+        g = self.graph()
         out = []
+        self._provisional = []
         for r in job["refs"]:
             im = self.store.chosen_image(r)
-            s = self.store.slot(r)
             if im is None:
-                return None, f"brak referencji {r}"
-            if self.mode == "manual" and not (s.get("accepted") or s.get("locked")):
-                return None, f"czeka na akceptację referencji {r}"
+                return None, f"Oczekuje na referencję {G.label(r, g.names)}"
+            ok, prov, why = g.usable(r)
+            if not ok:
+                dep, dwhy = g.blocking(job["slot"])
+                dep, why = (dep, dwhy) if dep else (r, why)
+                return None, (f"Oczekuje na zaakceptowanie referencji {G.label(dep, g.names)}" if why == "acceptance"
+                              else f"Oczekuje na referencję {G.label(dep, g.names)}")
+            if prov:
+                self._provisional.append(r)
             out.append((r, im))
         return out, None
 
@@ -491,7 +527,8 @@ class Runner:
                 "workflow": g["workflow"], "official_template": g["official_template"],
                 "workflow_hash": W.template_hash(graph), "graph_hash": W.graph_hash(graph), "workflow_adapt_notes": notes,
                 "precision": g["precision"], "resolution": [job["width"], job["height"]],
-                "references": [{"slot": r, "image": im["id"], "sha256": im["sha256"]} for r, im in refs],
+                "references": [{"slot": r, "image": im["id"], "sha256": im["sha256"],
+                                **({"provisional": True} if r in getattr(self, "_provisional", []) else {})} for r, im in refs],
                 "generation_seconds": round(timings["total"], 3), "queue_wait_seconds": round(timings["queue_wait"], 3),
                 "model_swap_before": swap, "comfyui_version": comfy_version(), "prompt_id": pid,
                 "energy_j": round((e1 - e0) / 1000.0, 1) if (e0 is not None and e1 is not None) else None, "telemetry": tw}
@@ -707,6 +744,12 @@ class Runner:
             self.store.choose(slot, recs[-1]["id"], reason="nowa wersja")
         if self.mode == "auto" and not s.get("locked"):
             self.store.set_status(slot, "generated")
+        with self.store.transaction():  # 1.0.4: a block reason of an earlier run must not stay on a generated image
+            sl = self.store.slot(slot)
+            if sl:
+                sl.pop("blocked_pl", None)
+                if sl.get("status") != "stale":  # the new version was made from the current prompt and references
+                    sl.pop("stale_reason_pl", None)
         job["status"] = "done"
         job["last_error"] = None
         self.save_queue()

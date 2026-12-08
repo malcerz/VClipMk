@@ -181,6 +181,62 @@ class Orchestrator:
         ep = _read_json(d / "editing_plan.json") if d else None
         return (ep or {}).get("performance") or {}
 
+    BAND_TOLERANCE = 0.05  # 1.0.4: ± 5 percentage points between the set and the planned band share
+
+    def band_report(self) -> dict:
+        """1.0.4: set vs planned band participation from the montage of the accepted scenario — screen time of story /
+        concert / studio, unique AI clips vs montage shots (never confused), spread over the song (thirds), the AI clip
+        limit and a concrete conflict when the band share is more than 5 points off. Never raises the budget."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        if not ep:
+            return {}
+        kinds = ("narrative", "performance_concert", "performance_studio")
+        ck = {(c.get("id") or c.get("clip_id")): c.get("shot_kind") or "narrative" for c in ep.get("clips") or []}
+        sec = dict.fromkeys(kinds, 0.0)
+        shots = dict.fromkeys(kinds, 0)
+        r0, r1 = (ep.get("range_seconds") or [0.0, 0.0])[:2]
+        third = (float(r1) - float(r0)) / 3.0 if r1 else 0.0
+        band_by_third, all_by_third = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+        for sh in ep.get("shots") or []:
+            k = sh.get("shot_kind") or ck.get(sh.get("clip_id")) or "narrative"
+            a, b = float(sh.get("start", 0)), float(sh.get("end", 0))
+            sec[k] = sec.get(k, 0.0) + (b - a)
+            shots[k] = shots.get(k, 0) + 1
+            if third > 0:  # split the shot over the thirds it overlaps
+                for i in range(3):
+                    lo, hi = r0 + i * third, r0 + (i + 1) * third
+                    ov = max(0.0, min(b, hi) - max(a, lo))
+                    all_by_third[i] += ov
+                    if k != "narrative":
+                        band_by_third[i] += ov
+        tot = sum(sec.values()) or 1.0
+        clips = {k: sum(1 for c in ck.values() if c == k) for k in kinds}
+        perf = ep.get("performance") or {}
+        st = perf.get("settings") or {}
+        target_share = float(st.get("band_share") or 0.0)
+        planned_share = (sec["performance_concert"] + sec["performance_studio"]) / tot
+        budget = (ep.get("config") or {}).get("budget") or {}
+        max_clips = budget.get("max_clips")
+        n_clips = len(ck)
+        conflict = None
+        dev = planned_share - target_share
+        if target_share > 0 and abs(dev) > self.BAND_TOLERANCE:
+            pb = perf.get("budget") or {}
+            conflict = (f"Udział zespołu {100 * planned_share:.0f} % zamiast {100 * target_share:.0f} % "
+                        f"(różnica {100 * dev:+.0f} pkt). Limit klipów AI {max_clips} (fabuła {pb.get('narrative')}, zespół "
+                        f"{pb.get('performance')}) nie pozwala na dokładniejszy podział — zwiększ limit klipów albo zmniejsz udział "
+                        "zespołu; budżet nie jest zmieniany automatycznie.")
+        return {"target": {"band_share": target_share, **(perf.get("stats") or {}).get("target", {})},
+                "planned_share": {k: round(v / tot, 4) for k, v in sec.items()}, "planned_band_share": round(planned_share, 4),
+                "seconds": {k: round(v, 2) for k, v in sec.items()}, "timeline_seconds": round(tot, 2),
+                "unique_clips": clips, "unique_clips_total": n_clips, "montage_shots": shots,
+                "montage_shots_total": sum(shots.values()), "max_clips": max_clips,
+                "clip_limit_ok": max_clips is None or n_clips <= int(max_clips),
+                "band_by_third": [round(b / a, 3) if a else 0.0 for a, b in zip(all_by_third, band_by_third)],
+                "deviation_points": round(100 * dev, 1), "within_tolerance": abs(dev) <= self.BAND_TOLERANCE,
+                "conflict_pl": conflict}
+
     def edit_kind_shares(self, plan=None) -> dict:
         """Real screen-time share of the three kinds in the P6 editing plan (what the finished video shows)."""
         if plan is None:
@@ -622,6 +678,8 @@ class Orchestrator:
         if not st.gate("scenario").get("accepted"):
             raise PermissionError("Najpierw zaakceptuj scenariusz (etap 1).")
         st.clear_error("storyboard")
+        if slots is None and not retry_failed and not force:
+            self.set_storyboard_auto(True)  # 1.0.4: one start — the queue continues by itself after every acceptance
         args = ["-m", "src.imagegen.runner", "--project", str(self.pdir), "--mode", mode]
         if slots:
             args += ["--slots", ",".join(slots)]
@@ -645,17 +703,19 @@ class Orchestrator:
         try:
             last = self._worker("storyboard", args, "image_queue.control.json", "Generowanie storyboardu", prog) or {}
             st.add_timing("P4", time.perf_counter() - t0)
-            waiting = [r for r in st.reference_items() if r["status"] == "review"]
-            if last.get("blocked") and waiting:
-                # manual mode: keyframes wait for the chosen references (characters, locations, props)
-                self.emit("storyboard", "done", references_waiting=len(waiting),
-                          label_pl=f"Referencje gotowe ({len(waiting)}) — wybierz wersje i zaakceptuj je "
-                                   "(„Akceptuj wszystkie poprawne”), potem kliknij „Generuj brakujące”, aby powstały klatki.")
-            elif last.get("blocked") or last.get("failed"):
-                self.emit("storyboard", "done", label_pl=f"Storyboard niekompletny: zablokowane {last.get('blocked') or 0}, "
-                                                         f"błędy {last.get('failed') or 0} — użyj „Ponów odrzucone” / „Generuj brakujące”.")
+            # 1.0.4: the result is judged from the dependency graph, never from "the worker ended": a run that made
+            # nothing because everything waits for the user is not a finished storyboard (it used to show 100 %)
+            ov = self.storyboard_overview(mode=mode)
+            self.last_storyboard = {"overview": ov, "made": int(last.get("done") or 0)}
+            if ov["complete"]:
+                label = ("Storyboard gotowy — wszystkie klatki zaakceptowane." if ov["frames"]["accepted"] == ov["frames"]["total"]
+                         else "Wszystkie klatki storyboardu gotowe — " + (ov["user_action_pl"] or "zaakceptuj je."))
+            elif ov["runnable"]:
+                label = f"Kolejka storyboardu: {len(ov['runnable'])} obrazów do wygenerowania."
             else:
-                self.emit("storyboard", "done", label_pl="Storyboard gotowy do akceptacji")
+                label = "Storyboard niekompletny — " + (ov["user_action_pl"] or "brak zadań możliwych do wykonania.")
+            self.emit("storyboard", "done", label_pl=label, percent=ov["percent"], complete=ov["complete"],
+                      user_action_pl=ov["user_action_pl"], runnable=len(ov["runnable"]), made=int(last.get("done") or 0))
         except Cancelled:
             st.add_timing("P4", time.perf_counter() - t0)
             self.emit("storyboard", "cancelled", label_pl="Anulowano — gotowe obrazy zostały zachowane")
@@ -663,6 +723,65 @@ class Orchestrator:
             st.set_error("storyboard", str(e), _hint(e))
             self.emit("storyboard", "error", label_pl=str(e), hint_pl=_hint(e))
             raise
+
+    # ------------------------------------------------------------------ 1.0.4 storyboard graph / automatic queue
+    def refresh_image_plan(self, force=False) -> bool:
+        """Rebuild ``image_queue.json`` from the accepted scenario when it was planned by older code (or ``force``),
+        without generating anything. Never while a P4 worker runs (the worker owns the queue then)."""
+        q = _read_json(self.pdir / "assets" / "image_queue.json") or {}
+        if self.worker_running("storyboard") or not self.state.gate("scenario").get("accepted"):
+            return False
+        from src.imagegen import plan as P
+        if not force and q.get("planner") == P.PLAN_VERSION and q.get("jobs"):
+            return False
+        from src.imagegen.runner import Runner
+        Runner(self.pdir, mode=self.storyboard_mode()).load_queue()
+        return True
+
+    def storyboard_mode(self) -> str:
+        """Runner mode of the project: automatic acceptance only in work mode A (auto)."""
+        return "auto" if self.state.data["inputs"].get("work_mode") == "auto" else "manual"
+
+    def storyboard_graph(self, mode=None):
+        from src.production import sbgraph as G
+        from src.imagegen import plan as P
+        q = _read_json(self.pdir / "assets" / "image_queue.json") or {}
+        ia = self.state.images() or {}
+        names = {}
+        vdir = self.state.director_dir()
+        if vdir and (vdir / "visual_bible.json").exists():
+            names = G.target_names((P.load_export(vdir)["bible"]))
+        regen = [t["params"].get("key") for t in self.open_regen("image")]
+        running = [k for k, j in (q.get("jobs") or {}).items() if j.get("status") == "running"] if self.worker_running("storyboard") else []
+        return G.from_files(ia, q, mode=mode or self.storyboard_mode(), regen_open=regen, names=names, running=running)
+
+    def storyboard_overview(self, mode=None) -> dict:
+        try:
+            self.refresh_image_plan()
+        except Exception:  # noqa: BLE001 — the view must still show what exists
+            pass
+        return self.storyboard_graph(mode).overview(self.state.clip_order())
+
+    def storyboard_auto_active(self) -> bool:
+        return bool((self.state.data.get("x_storyboard_auto") or {}).get("active"))
+
+    def set_storyboard_auto(self, active: bool):
+        """One click starts the storyboard session: from then on every acceptance / regeneration continues the queue
+        automatically until all required start frames exist. Ends with the storyboard acceptance."""
+        cur = self.state.data.get("x_storyboard_auto") or {}
+        if bool(cur.get("active")) == bool(active):
+            return
+        self.state.data["x_storyboard_auto"] = {"active": bool(active), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        self.state.save()
+
+    def storyboard_next(self) -> list:
+        """Images the automatic session may generate now ([] when nothing is runnable, a worker runs or the session is
+        off). The caller starts one worker for them — never a second generator."""
+        if not self.storyboard_auto_active() or self.worker_running("storyboard") or self.state.gate("storyboard").get("accepted"):
+            return []
+        if not self.state.gate("scenario").get("accepted"):
+            return []
+        return self.storyboard_overview()["runnable"]
 
     def image_store(self):
         from src.imagegen.assets import AssetStore as ImageStore
@@ -680,7 +799,7 @@ class Orchestrator:
         imgs = ia.get("images") or {}
         for k, s in (ia.get("slots") or {}).items():
             im = imgs.get(s.get("chosen"))
-            if not im or s.get("accepted") or s.get("status") in ("failed", "rejected") or s.get("stale_reason_pl"):
+            if not im or s.get("accepted") or s.get("status") in ("failed", "rejected", "stale", "generating", "queued"):
                 continue
             if (im.get("qc") or {}).get("pass", True):
                 acc.append(k)
@@ -700,6 +819,7 @@ class Orchestrator:
             self.accept_images([i["slot"] for i in items if i["status"] != "accepted"] +
                                [r["slot"] for r in self.state.reference_items() if r["status"] == "review"])
         self.state.accept("storyboard", kind)
+        self.set_storyboard_auto(False)  # 1.0.4: the automatic storyboard session ends with its acceptance
 
     # ------------------------------------------------------------------ STAGE 3: P5 clips
     def run_shots(self, clips=None, retry_failed=False, force=False):

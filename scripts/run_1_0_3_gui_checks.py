@@ -165,7 +165,8 @@ def main():
 
     # ---- scenario: target vs planned
     html = pv.scenario_view.toHtml()
-    check("scenariusz: sekcja „Zespół” z udziałem docelowym i zaplanowanym", "Zespół" in html and "cel / plan" in html)
+    check("scenariusz: sekcja „Zespół” z udziałem docelowym i zaplanowanym", "Zespół" in html and ("cel / plan" in html or  # 1.0.4: table
+                                                                        ("Zadane" in html and "Zaplanowane" in html)))
     w.grab().save(str(SHOTS / "scenario_band_plan.png"))
 
     # ---- storyboard / shots: kind labels and filter, Odrzuć

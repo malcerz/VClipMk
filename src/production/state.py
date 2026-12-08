@@ -235,7 +235,7 @@ class ProductionState:
             wrong = bool(im) and cur_fmt in FMT.ASPECTS and FMT.aspect_of(im.get("width"), im.get("height")) not in (None, cur_fmt)
             st = "stale" if wrong and not s.get("locked") else (
                 "accepted" if s.get("accepted") else ("rejected" if s.get("status") == "rejected" else
-                                                       "missing" if not im else "stale" if s.get("stale_reason_pl") else "review"))
+                                                       "missing" if not im else "stale" if s.get("status") == "stale" else "review"))
             out.append({"clip_id": cid, "slot": s["key"], "status": st, "path": im.get("path"), "sha256": im.get("sha256"),
                         "format_mismatch": wrong, "width": im.get("width"), "height": im.get("height"),
                         "prompt": im.get("prompt"), "versions": s.get("versions") or [], "chosen": s.get("chosen"),

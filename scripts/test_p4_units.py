@@ -321,10 +321,10 @@ def t_runner():
           and imgutil.size(r.store.abs(rec["path"])) == (job["width"], job["height"]))
     # manual mode: a keyframe waits for accepted references
     refs, why = r.refs_for(r.q["jobs"]["char:CHAR_A:three_quarter"])
-    check("tryb ręczny: widok pochodny czeka na referencję nadrzędną", refs is None and "brak referencji" in why, why)
+    check("tryb ręczny: widok pochodny czeka na referencję nadrzędną", refs is None and ("brak referencji" in why or "Oczekuje na referencję" in why), why)  # 1.0.4 wording
     r.store.add_image("char:CHAR_A:master", src_path=png(WORK / "m.png", 64, 64))
     refs, why = r.refs_for(r.q["jobs"]["char:CHAR_A:three_quarter"])
-    check("tryb ręczny: niezaakceptowana referencja blokuje", refs is None and "akceptac" in why, why)
+    check("tryb ręczny: niezaakceptowana referencja blokuje", refs is None and ("akceptac" in why or "zaakceptowanie" in why), why)  # 1.0.4 wording
     r.store.set_locked("char:CHAR_A:master", True)
     refs, why = r.refs_for(r.q["jobs"]["char:CHAR_A:three_quarter"])
     check("referencja zablokowana = zaakceptowana → można generować", refs is not None and len(refs) == 1)
