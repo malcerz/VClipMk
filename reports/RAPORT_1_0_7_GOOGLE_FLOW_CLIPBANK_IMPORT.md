@@ -2,7 +2,7 @@
 
 Data: 2026-12-09 · wersja `1.0.7` · gałąź `main`.
 
-**Status: PASS** (z zastrzeżeniem: **brak rzeczywistego pliku manifestu Google Flow na dysku — zgodność z rzeczywistym manifestem oznaczona jako niezweryfikowana**).
+**Status: PASS** — zweryfikowano również na **4 rzeczywistych klipach Veo 3.1 - Lite** i rzeczywistym manifeście JSON z narzędzia „Band Clip Bank Generator” w `J:\VClipMk\ClipBank\Incoming\GoogleFlow\`.
 
 Ograniczenia testów:
 - Nie generowano nowych filmów AI.
@@ -40,7 +40,8 @@ Ograniczenia testów:
 |---|---|
 | `scripts/test_1_0_7_units.py` | **5/5 PASS** (usuwanie audio stream copy z zachowaniem oryginału, duplikaty SHA-256, import grupowy manifest/ZIP/Takeout, wymóg akceptacji `pending`, filtry/edycja/akceptacja grupowa/odrzucanie, separacja 16:9 i 9:16, hardlink w 2. projekcie, `Incoming/` z pomijaniem `.crdownload`/pustych bez usuwania źródeł, eksport pakietu Google Flow 16:9 i 9:16, GUI smoke + domyślny ACE-Step dla szybkiego profilu) |
 | Regresja `scripts/test_1_0_6_units.py` | **8/8 PASS** |
-| Zgodność z rzeczywistym manifestem Google Flow | **NIEZWERYFIKOWANA** — brak rzeczywistego pliku manifestu w repozytorium; zweryfikowano na reprezentatywnym manifeście + archiwum Takeout + istniejących klipach MP4; parser jest elastyczny i pozwala na ręczną edycję metadanych |
+| Zgodność z rzeczywistym manifestem Google Flow | **PASS (ZWERYFIKOWANA)** na `band_clip_bank_2026-12-09.json` + 4 plikach MP4 (`Veo 3.1 - Lite`, `1280×720`, `24 fps`, `7,917 s`, `h264` + `aac`): zaimportowano 4/4 jako `pending` (`accepted=False`), 2× `concert` + 2× `studio`, usunięto audio przez stream copy (`work_audio=False`, oryginały z AAC zachowane w `originals/`), ponowne skanowanie wykryło 4/4 duplikatów SHA-256, pliki źródłowe w `Incoming/GoogleFlow/` nietknięte |
+| Poprawki wynikające z rzeczywistego manifestu | Dodano obsługę pól camelCase (`uniqueName`, `bandName`, `shotType`, `shotLabel`, `modelDisplayName`, `mediaId`, `referenceMediaIds`, `exportedAt`), odczyt `stream_duration` z `ffprobe` (`7,917 s`) oraz priorytet jawnego `location` (`concert_stage`/`recording_studio`) nad tekstem promptu (reguła ciągłości wspominała oba miejsca) |
 | Monitor zapisów na `C:` (`monitor_c_writes.py`) | **0 naruszeń strażnika** (`guard: 0 lines`), 0 zapisów VClipMk na `C:` |
 
 ## 3. Pliki

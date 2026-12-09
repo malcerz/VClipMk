@@ -137,11 +137,18 @@ def _probe_video(video_path: Path) -> dict:
         pr = TL.probe_media(video_path)
         v = pr.get("video") or {}
         a = pr.get("audio") or {}
+        dur_s = (
+            v.get("stream_duration")
+            or v.get("nominal_duration")
+            or pr.get("format_duration")
+            or v.get("duration")
+            or 0.0
+        )
         return {
             "width": int(v.get("width") or 0),
             "height": int(v.get("height") or 0),
             "fps": round(float(TL.parse_rational(v.get("fps_rational") or 24)), 3),
-            "duration_seconds": round(float(v.get("duration") or 0.0), 3),
+            "duration_seconds": round(float(dur_s), 3),
             "codec": str(v.get("codec") or ""),
             "has_audio": bool(pr.get("has_audio")),
             "audio_codec": str(a.get("codec") or ""),

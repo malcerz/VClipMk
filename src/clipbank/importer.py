@@ -100,13 +100,50 @@ def _as_list(v) -> list[str]:
 
 
 def _infer_venue(raw_venue: str = "", prompt: str = "", filename: str = "") -> str:
-    txt = f"{raw_venue} {prompt} {filename}".lower()
-    if any(k in txt for k in ("studio", "rehearsal", "live room", "control room", "acoustic panel", "mixing console", "sala prób")):
+    # 1. Explicit manifest location/venue field always wins over prompt text
+    rv = (raw_venue or "").lower().strip()
+    if rv:
+        if any(k in rv for k in ("studio", "rehearsal", "live_room", "live room", "sala")):
+            return "studio"
+        if any(k in rv for k in ("concert", "stage", "live", "club", "arena", "festival")):
+            return "concert"
+    # 2. Filename cues before prompt (prompt continuity rules often mention both 'concert and studio')
+    fn = (filename or "").lower()
+    if any(k in fn for k in ("studio", "rehearsal")):
+        return "studio"
+    if any(k in fn for k in ("stage", "concert")):
+        return "concert"
+    # 3. Prompt fallback
+    txt = (prompt or "").lower()
+    if any(k in txt for k in ("recording studio", "rehearsal room", "live room", "control room", "acoustic panel", "mixing console", "sala prób")):
         return "studio"
     return "concert"
 
 
 def _infer_framing(raw_shot: str = "", prompt: str = "", filename: str = "") -> str:
+    # Prioritize explicit shotType / shotLabel before broad prompt text (so 'bass_guitarist' isn't shadowed by 'full band' rules)
+    rs = (raw_shot or "").lower().strip()
+    if rs:
+        if "full_band" in rs or "full band" in rs:
+            return "full_band"
+        if "drum" in rs or "perkusj" in rs:
+            return "drums"
+        if any(k in rs for k in ("guitarist", "bassist", "bass_guitar", "electric_guitar", "keyboardist", "synth", "single_musician", "solo")):
+            return "single_musician"
+        if "closeup" in rs or "close_up" in rs or "close-up" in rs:
+            return "instrument_closeup"
+        if "hand" in rs:
+            return "hands"
+        if "silhouette" in rs or "backlit" in rs:
+            return "backlit_silhouette"
+        if "crowd" in rs or "audience" in rs:
+            return "crowd_pov"
+        if "control_room" in rs or "control room" in rs:
+            return "control_room"
+        if "stage_pov" in rs:
+            return "stage_pov"
+        if "gear" in rs:
+            return "gear_detail"
     s = f"{raw_shot} {prompt} {filename}".lower()
     if any(k in s for k in ("drum", "perkusj")):
         return "drums"
@@ -131,11 +168,41 @@ def _infer_framing(raw_shot: str = "", prompt: str = "", filename: str = "") -> 
     return "full_band"
 
 
-def _infer_instruments(raw_instr, prompt: str = "", filename: str = "") -> list[str]:
+def _infer_visible_musicians(raw_shot: str = "", prompt: str = "") -> list[str]:
+    s = (raw_shot or "").lower()
+    if "full_band" in s or "full band" in s:
+        return ["full_band"]
+    if "bass" in s:
+        return ["bassist"]
+    if "guitar" in s:
+        return ["guitarist"]
+    if "drum" in s:
+        return ["drummer"]
+    if "keyboard" in s or "piano" in s:
+        return ["keyboardist"]
+    if "synth" in s:
+        return ["synth_player"]
+    return []
+
+
+def _extract_visual_style(prompt: str) -> str:
+    m = re.search(r"Visual\s+style:\s*([^\n]+?)(?:\.\s*(?:Native|Strict|Do\s+not)|$)", prompt or "", re.I)
+    return m.group(1).strip().rstrip(".") if m else ""
+
+
+def _infer_instruments(raw_instr, prompt: str = "", filename: str = "", raw_shot: str = "") -> list[str]:
     found = _as_list(raw_instr)
     if found:
         return found
-    txt = f"{prompt} {filename}"
+    # Check shotType / filename first for single-musician precision (avoid matching 'electric guitar' in bass prompt!)
+    primary = f"{raw_shot} {filename}".lower()
+    if "bass_guitar" in primary or "bassist" in primary:
+        return ["bass guitar"]
+    if "electric_guitar" in primary:
+        return ["electric guitar"]
+    if "drummer" in primary:
+        return ["drum kit"]
+    txt = f"{raw_shot} {prompt} {filename}"
     for name, rx in _INSTR_PATTERNS:
         if re.search(rx, txt, re.I) and name not in found:
             found.append(name)
@@ -160,13 +227,14 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
         raw_entries = [x for x in data if isinstance(x, dict)]
     elif isinstance(data, dict):
         defaults = {
-            "band_name": _first_val(data, ("band_name", "band", "artist", "group_name", "project_name"), ""),
-            "band_id": _first_val(data, ("band_id",), ""),
+            "band_name": _first_val(data, ("bandName", "band_name", "band", "artist", "group_name", "project_name"), ""),
+            "band_id": _first_val(data, ("bandId", "band_id"), ""),
             "genre": _first_val(data, ("genre", "music_genre", "style_genre"), ""),
-            "style": _first_val(data, ("style", "visual_style", "aesthetic"), ""),
+            "style": _first_val(data, ("style", "visualStyle", "visual_style", "aesthetic"), ""),
             "venue": _first_val(data, ("venue", "location", "setting", "performance_venue"), ""),
-            "model": _first_val(data, ("model", "generator", "engine", "video_model"), ""),
+            "model": _first_val(data, ("modelDisplayName", "model", "generator", "engine", "video_model"), ""),
             "origin_hint": _first_val(data, ("source", "tool", "platform", "generator"), ""),
+            "exported_at": _first_val(data, ("exportedAt", "exported_at"), ""),
         }
         if isinstance(defaults["band_name"], dict):
             defaults["band_name"] = defaults["band_name"].get("name") or ""
@@ -182,20 +250,23 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
 
     entries = []
     for item in raw_entries:
-        fname = _first_val(item, ("filename", "file", "video", "video_file", "path", "output_file", "media_file", "title", "name"), "")
+        fname = _first_val(item, ("uniqueName", "filename", "file", "video", "video_file", "path", "output_file", "media_file", "title", "name"), "")
         prompt = str(_first_val(item, ("prompt", "text_prompt", "video_prompt", "video_prompt_en", "description", "caption"), "") or "")
-        model = str(_first_val(item, ("model", "generator", "video_model", "engine"), defaults.get("model") or "") or "")
+        model = str(_first_val(item, ("modelDisplayName", "model", "generator", "video_model", "engine"), defaults.get("model") or "") or "")
         origin_hint = str(_first_val(item, ("source", "origin", "platform", "tool"), defaults.get("origin_hint") or "") or "")
-        if not origin_hint and ("veo" in model.lower() or "flow" in str(json_path).lower()):
+        if not origin_hint and ("veo" in model.lower() or "flow" in str(json_path).lower() or "band clip bank" in origin_hint.lower()):
             origin_hint = "google flow"
-        band_name = _first_val(item, ("band_name", "band", "artist"), defaults.get("band_name") or "")
+        band_name = _first_val(item, ("bandName", "band_name", "band", "artist"), defaults.get("band_name") or "")
         if isinstance(band_name, dict):
             band_name = band_name.get("name") or ""
         venue_raw = str(_first_val(item, ("venue", "location", "setting", "performance_venue"), defaults.get("venue") or "") or "")
-        shot_raw = str(_first_val(item, ("shot_type", "framing", "camera", "shot", "plan"), "") or "")
+        shot_raw = str(_first_val(item, ("shotType", "shot_type", "framing", "shotLabel", "camera", "shot", "plan"), "") or "")
         instr_raw = _first_val(item, ("instruments", "instrument", "featured_instrument"), [])
-        refs_raw = _first_val(item, ("musician_refs", "references", "character_refs", "characters", "visible_musicians"), [])
-        ext_id = str(_first_val(item, ("external_id", "clip_id", "asset_id", "generation_id", "id", "media_id"), "") or "")
+        refs_raw = _first_val(item, ("referenceMediaIds", "musician_refs", "references", "character_refs", "characters", "visible_musicians"), [])
+        ext_id = str(_first_val(item, ("mediaId", "external_id", "clip_id", "asset_id", "generation_id", "id", "media_id"), "") or "")
+        style_raw = str(_first_val(item, ("style", "visualStyle", "visual_style", "aesthetic"), defaults.get("style") or "") or "").strip()
+        if not style_raw:
+            style_raw = _extract_visual_style(prompt)
         bpm_raw = _first_val(item, ("bpm", "tempo"), None)
         try:
             bpm_val = float(bpm_raw) if bpm_raw not in (None, "") else None
@@ -212,12 +283,13 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
             "basename": Path(str(fname)).name.lower() if fname else "",
             "stem": Path(str(fname)).stem.lower() if fname else "",
             "band_name": str(band_name or "").strip(),
-            "band_id": str(_first_val(item, ("band_id",), defaults.get("band_id") or "") or "").strip(),
+            "band_id": str(_first_val(item, ("bandId", "band_id"), defaults.get("band_id") or "") or "").strip(),
             "genre": str(_first_val(item, ("genre", "music_genre"), defaults.get("genre") or "") or "").strip(),
-            "style": str(_first_val(item, ("style", "visual_style", "aesthetic"), defaults.get("style") or "") or "").strip(),
+            "style": style_raw,
             "venue": _infer_venue(venue_raw, prompt, str(fname)),
             "venue_explicit": bool(venue_raw),
-            "instruments": _infer_instruments(instr_raw, prompt, str(fname)),
+            "instruments": _infer_instruments(instr_raw, prompt, str(fname), raw_shot=shot_raw),
+            "visible_musicians": _infer_visible_musicians(shot_raw, prompt),
             "framing": _infer_framing(shot_raw, prompt, str(fname)),
             "prompt": prompt.strip(),
             "model": model.strip(),
@@ -227,6 +299,7 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
             "bpm": bpm_val,
             "seed": seed_val,
             "manifest_path": str(json_path),
+            "raw_manifest_entry": item,
         })
     return defaults, entries
 
@@ -426,6 +499,7 @@ def import_items(
                     venue = "concert"
                 framing = ov.get("framing") or meta.get("framing") or _infer_framing("", prompt, vp.name)
                 instruments = ov.get("instruments") or meta.get("instruments") or _infer_instruments([], prompt, vp.name)
+                visible_musicians = ov.get("visible_musicians") or meta.get("visible_musicians") or []
                 model = ov.get("model") or meta.get("model") or global_defaults.get("model") or ""
                 origin = ov.get("origin") or meta.get("origin") or detect_origin(model, global_defaults.get("origin_hint") or vp.name)
                 ext_id = ov.get("external_id") or meta.get("external_id") or ""
@@ -445,6 +519,7 @@ def import_items(
                     genre=genre,
                     style=style,
                     instruments=instruments,
+                    visible_musicians=visible_musicians,
                     musician_refs=mrefs,
                     bpm=bpm,
                     framing=framing,
@@ -457,6 +532,7 @@ def import_items(
                         "source_file": vp.name,
                         "manifest_path": meta.get("manifest_path") or "",
                         "vocal_verified_by_user": False,
+                        "raw_manifest_entry": meta.get("raw_manifest_entry"),
                     },
                 )
                 if added.get("_duplicate"):
