@@ -136,12 +136,12 @@ def _infer_framing(raw_shot: str = "", prompt: str = "", filename: str = "") -> 
             return "hands"
         if "silhouette" in rs or "backlit" in rs:
             return "backlit_silhouette"
+        if "rear_stage" in rs or "stage_pov" in rs:
+            return "stage_pov"
         if "crowd" in rs or "audience" in rs:
             return "crowd_pov"
         if "control_room" in rs or "control room" in rs:
             return "control_room"
-        if "stage_pov" in rs:
-            return "stage_pov"
         if "gear" in rs:
             return "gear_detail"
     s = f"{raw_shot} {prompt} {filename}".lower()
@@ -235,6 +235,7 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
             "model": _first_val(data, ("modelDisplayName", "model", "generator", "engine", "video_model"), ""),
             "origin_hint": _first_val(data, ("source", "tool", "platform", "generator"), ""),
             "exported_at": _first_val(data, ("exportedAt", "exported_at"), ""),
+            "total_clips": _first_val(data, ("totalClips", "clipCount", "total_clips", "clip_count"), None),
         }
         if isinstance(defaults["band_name"], dict):
             defaults["band_name"] = defaults["band_name"].get("name") or ""
@@ -450,6 +451,8 @@ def import_items(
         by_basename: dict[str, dict] = {}
         by_stem: dict[str, dict] = {}
         by_sidecar: dict[str, dict] = {}
+        all_entries: list[dict] = []
+        used_entry_indices: set[int] = set()
         global_defaults: dict = {}
 
         for jp in jsons:
@@ -465,10 +468,38 @@ def import_items(
                 else:
                     by_stem.setdefault(jp.stem.lower(), entries[0])
             for e in entries:
+                idx_e = len(all_entries)
+                e["_idx"] = idx_e
+                all_entries.append(e)
                 if e["basename"]:
                     by_basename[e["basename"]] = e
                 if e["stem"]:
                     by_stem.setdefault(e["stem"], e)
+
+        def _match_manifest_entry(vp: Path) -> dict:
+            m = by_sidecar.get(vp.name.lower()) or by_basename.get(vp.name.lower()) or by_stem.get(vp.stem.lower())
+            if m is not None:
+                if "_idx" in m:
+                    used_entry_indices.add(m["_idx"])
+                return m
+            # Handle browser-truncated stems (e.g. 48-char limit) and Chrome " (1)" / " (2)" collision suffixes
+            raw_stem = vp.stem.lower()
+            m_dup = re.search(r"\s*\((\d+)\)$", raw_stem)
+            clean_stem = re.sub(r"\s*\(\d+\)$", "", raw_stem).strip()
+            if len(clean_stem) >= 16:
+                prefix_hits = [e for e in all_entries if e["stem"].startswith(clean_stem)]
+                if prefix_hits:
+                    unmatched = [e for e in prefix_hits if e["_idx"] not in used_entry_indices]
+                    pick = None
+                    if m_dup:
+                        dup_i = int(m_dup.group(1))
+                        if 0 <= dup_i < len(prefix_hits) and prefix_hits[dup_i]["_idx"] not in used_entry_indices:
+                            pick = prefix_hits[dup_i]
+                    if pick is None:
+                        pick = unmatched[0] if unmatched else prefix_hits[0]
+                    used_entry_indices.add(pick["_idx"])
+                    return pick
+            return {}
 
         for vp in videos:
             try:
@@ -482,12 +513,7 @@ def import_items(
                     })
                     continue
 
-                meta = (
-                    by_sidecar.get(vp.name.lower())
-                    or by_basename.get(vp.name.lower())
-                    or by_stem.get(vp.stem.lower())
-                    or {}
-                )
+                meta = _match_manifest_entry(vp)
 
                 # Merge manifest metadata with manual overrides (manual overrides win)
                 b_name = ov.get("band_name") or meta.get("band_name") or global_defaults.get("band_name") or ""
