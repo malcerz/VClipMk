@@ -88,15 +88,18 @@ def export_version(d, note=None):
                              "validation": (story or {}).get("validation")})
     board = []
     if m:
+        clip_by_id = {c["id"]: c for c in m["clips"]}
         for s in m["shots"]:
             p = (pr or {}).get("clips", {}).get(s["clip_id"]) or {}
+            source = clip_by_id[s["clip_id"]]
             board.append({"shot_id": s["id"], "scene_id": s["scene_id"], "clip_id": s["clip_id"], "start": s["start"], "end": s["end"],
                           "start_frame": s["start_frame"], "end_frame": s["end_frame"], "timecode_in": s.get("timecode_in"),
                           "timecode_out": s.get("timecode_out"), "source_in": s["source_in"], "source_out": s["source_out"],
                           "shot_type": p.get("shot_type"), "camera_movement": p.get("camera_movement"),
                           "description_pl": p.get("description_pl"), "line_ids": s.get("lines") or [],
                           "reference_images": [f"ref_{x}.png" for x in (p.get("character_ids") or [])] + ([f"ref_{p['location_id']}.png"] if p.get("location_id") else []),
-                          "keyframe_placeholder": f"keyframes/{s['clip_id']}.png",
+                          "keyframe_placeholder": None if source.get("bank_clip_id") else f"keyframes/{s['clip_id']}.png",
+                          **{k: source[k] for k in ("material", "bank_clip_id", "bank_band_id", "bank_origin") if k in source},
                           "locked": s["id"] in d.state["locks"]["shots"], "manual": bool(s.get("manual")),
                           "flags": d.state["item_flags"].get(s["clip_id"]),
                           **({"shot_kind": s["shot_kind"], "audio_locked": bool(s.get("audio_locked"))} if s.get("shot_kind") else {})})
@@ -112,7 +115,8 @@ def export_version(d, note=None):
             n["description_pl"] = p.get("description_pl")
             n["locked"] = c["id"] in d.state["locks"]["clips"]
             n["flags"] = d.state["item_flags"].get(c["id"])
-            queue.append({"neutral": n, "adapters": {k: f(n) for k, f in A.ADAPTERS.items()}})
+            queue.append({"neutral": n, "adapters": {k: f(n) for k, f in A.ADAPTERS.items()}
+                          if c.get("consumes_ai_budget", True) else {}})
     dump("generation_queue.json", {**H("generation_queue"), "generation_enabled": False,
                                    "note_pl": "P3 nie generuje obrazów ani wideo. Adaptery są nieweryfikowane.",
                                    "reference_images": _reference_list(bible), "clips": queue})

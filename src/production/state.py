@@ -356,10 +356,27 @@ class ProductionState:
         ia = self.images() or {}
         slots, imgs = ia.get("slots") or {}, ia.get("images") or {}
         order = self.clip_order()
+        materials = self.bank_materials()
+        videos = self.videos() or {}
         cur_fmt = self.aspect()
         out = []
         for cid in order:
-            s = slots.get(f"clip:{cid}:start")
+            key = f"clip:{cid}:start"
+            material = materials.get(cid)
+            if material:
+                slot = (videos.get("clips") or {}).get(cid) or {}
+                video = (videos.get("videos") or {}).get(slot.get("chosen")) or {}
+                ready = bool(material.get("bank_clip_id") and video.get("bank_clip_id") == material["bank_clip_id"]
+                             and video.get("thumbnail") and (self.pdir / video["thumbnail"]).is_file()
+                             and video.get("path") and (self.pdir / video["path"]).is_file()
+                             and FMT.aspect_of(video.get("width"), video.get("height")) == cur_fmt)
+                out.append({"clip_id": cid, "slot": key, "status": "accepted" if ready else "missing",
+                            "path": video.get("thumbnail") if ready else None,
+                            "bank_video": video.get("path") if ready else None, "bank_clip_id": material.get("bank_clip_id"),
+                            "bank_origin": material.get("bank_origin"), "bank_blocked_pl": material.get("bank_blocked_pl"),
+                            "bank_material": True})
+                continue
+            s = slots.get(key)
             if s is None:
                 out.append({"clip_id": cid, "slot": f"clip:{cid}:start", "status": "missing"})
                 continue
@@ -373,6 +390,12 @@ class ProductionState:
                         "prompt": im.get("prompt"), "versions": s.get("versions") or [], "chosen": s.get("chosen"),
                         "locked": bool(s.get("locked")), "stale_reason_pl": s.get("stale_reason_pl")})
         return out
+
+    def bank_materials(self):
+        from src.clipbank.integrate import is_bank_material
+        version = self.director_dir()
+        ep = (_read(version / "editing_plan.json") or {}) if version else {}
+        return {c["id"]: c for c in ep.get("clips") or [] if is_bank_material(c)}
 
     def reference_items(self):
         ia = self.images() or {}
@@ -413,12 +436,15 @@ class ProductionState:
                 kf[s.get("target")] = {im.get("sha256"), (im.get("video_ready") or {}).get("sha256")} - {None}
         from src.production import formats as FMT
         cur_fmt = self.aspect()
+        materials = self.bank_materials()
         out = []
         for cid in self.clip_order():
             c = clips.get(cid)
             v = vids.get((c or {}).get("chosen")) or {}
-            if not c or not v:
-                out.append({"clip_id": cid, "status": "missing"})
+            material = materials.get(cid)
+            if not c or not v or (material and (not material.get("bank_clip_id")
+                                                 or material["bank_clip_id"] != v.get("bank_clip_id"))):
+                out.append({"clip_id": cid, "status": "missing", "bank_material": bool(material)})
                 continue
             wrong = cur_fmt in FMT.ASPECTS and FMT.aspect_of(v.get("width"), v.get("height")) not in (None, cur_fmt)
             stale = bool(c.get("stale_reason_pl") or v.get("stale")) or wrong or (
@@ -429,7 +455,8 @@ class ProductionState:
                         "chosen": c.get("chosen"), "prompt": v.get("prompt"), "model": v.get("model"),
                         "procedural": bool(v.get("procedural")), "seconds": (v.get("benchmark") or {}).get("total_seconds"),
                         "locked": bool(c.get("locked")), "stale": bool(stale), "format_mismatch": wrong,
-                        "width": v.get("width"), "height": v.get("height")})
+                        "width": v.get("width"), "height": v.get("height"),
+                        "bank_material": bool(material), "bank_clip_id": v.get("bank_clip_id"), "bank_origin": v.get("bank_origin")})
         return out
 
     # ------------------------------------------------------------------ status

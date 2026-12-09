@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from src.clipbank.integrate import is_bank_material
 from src.director import clipcheck as CC
 from src.imagegen import assets as IMG_A
 from src.imagegen import plan as IMG_P
@@ -120,6 +121,8 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
 
     for c in exp["queue"].get("clips") or []:
         n = c["neutral"]
+        if is_bank_material(n):
+            continue
         cid = n["clip_id"]
         if cid in seen:
             continue  # guarantee 1 clip per unique CLIP_ID

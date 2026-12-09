@@ -841,7 +841,7 @@ class ProductionView(QWidget):
         cbl.addLayout(band_row)
 
         share_row = QHBoxLayout()
-        share_row.addWidget(QLabel("Maks. udział materiału z banku:"))
+        share_row.addWidget(QLabel("Maks. udział banku w czasie występu:"))
         self.sp_bank_share = QDoubleSpinBox()
         self.sp_bank_share.setRange(0.0, 100.0)
         self.sp_bank_share.setDecimals(0)
@@ -864,6 +864,9 @@ class ProductionView(QWidget):
         self.btn_open_bank = QPushButton("Otwórz Bank klipów (import Google Flow / zarządzanie)")
         self.btn_open_bank.clicked.connect(self.open_clip_bank)
         cbl.addWidget(self.btn_open_bank)
+        self.btn_reselect_bank = QPushButton("Dobierz ponownie klipy z banku")
+        self.btn_reselect_bank.clicked.connect(lambda: self.reselect_bank())
+        cbl.addWidget(self.btn_reselect_bank)
         f.addRow("Bank klipów", cb_box)
         self._refresh_bank_bands()
 
@@ -1151,6 +1154,7 @@ class ProductionView(QWidget):
         sv.addWidget(QLabel("Prompt obrazu (EN):"))
         sv.addWidget(self.sb_prompt)
         grid = QGridLayout()
+        self.sb_image_actions = []
         acts = [("Powiększ (100 %)", self._sb_zoom), ("Zapisz prompt i generuj", self._sb_prompt_regen),
                 ("Generuj ponownie", self._sb_regen), ("Zastąp własnym…", self._sb_replace),
                 ("Akceptuj", lambda: self._sb_accept(True)), ("Odrzuć", self._sb_reject),
@@ -1159,7 +1163,15 @@ class ProductionView(QWidget):
             b = QPushButton(t)
             b.clicked.connect(fn)
             grid.addWidget(b, i // 2, i % 2)
+            self.sb_image_actions.append(b)
         sv.addLayout(grid)
+        self.btn_sb_bank_play = QPushButton("Odtwórz klip z banku")
+        self.btn_sb_bank_swap = QPushButton("Zamień na klip z banku")
+        self.btn_sb_bank_play.clicked.connect(self._sb_bank_play)
+        self.btn_sb_bank_swap.clicked.connect(self._sb_bank_swap)
+        for b in (self.btn_sb_bank_play, self.btn_sb_bank_swap):
+            b.hide()
+            sv.addWidget(b)
         side.setMinimumWidth(280)
         split.addWidget(scroll(side))
         split.setChildrenCollapsible(False)
@@ -1214,10 +1226,12 @@ class ProductionView(QWidget):
         acts = [("Akceptuj", lambda: self._sh_accept(True)), ("Odrzuć", self._sh_reject),
                 ("Generuj ponownie", self._sh_regen), ("Zmień prompt i generuj", self._sh_prompt_regen),
                 ("Wersja alternatywna", self._sh_alternative), ("Cofnij akceptację", lambda: self._sh_accept(False))]
+        self.sh_video_actions = []
         for i, (t, fn) in enumerate(acts):
             b = QPushButton(t)
             b.clicked.connect(fn)
             grid.addWidget(b, i // 2, i % 2)
+            self.sh_video_actions.append(b)
         sv.addLayout(grid)
         side.setMinimumWidth(280)
         split.addWidget(scroll(side))
@@ -1449,6 +1463,7 @@ class ProductionView(QWidget):
 
     def _dispatch(self, kind, params):
         fn = {"scenario": self.run_scenario, "band_repair": lambda **kw: self.repair_band(confirm=False, **kw),
+              "bank_reselect": self.reselect_bank,
               "storyboard": self.run_storyboard, "shots": self.run_shots,
               "edit": self.run_edit, "auto": lambda **_: self.run_all_auto(),
               "regen_images": lambda **_: self._drain_regen(), "regen_clips": lambda **_: self._drain_regen()}.get(kind)
@@ -1953,7 +1968,7 @@ class ProductionView(QWidget):
         self.cancel_btn.setEnabled(on)
         self.pause_btn.setEnabled(on and self.task_stage in ("storyboard", "shots"))
         self.pause_btn.setText("Pauza")
-        for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_band, self.btn_accept_scn,
+        for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_band, self.btn_accept_scn, self.btn_reselect_bank,
                   self.btn_accept_sb, self.btn_accept_sh, self.btn_export, self.auto_btn):
             b.setEnabled(not on)
         if hasattr(self, "scn_check"):
@@ -2002,6 +2017,9 @@ class ProductionView(QWidget):
         """1.0.5: regenerate only the band definitions and their dependent prompts (no new production)."""
         if not self.orch:
             return
+        if self.cb_use_bank.isChecked() and self.cb_bank_band.currentData() != "auto":
+            self.reselect_bank()
+            return
         if self.orch.band_settings()["band_share"] <= 0:
             QMessageBox.information(self, "Zespół", "Udział ujęć zespołu wynosi 0 % — nie ma zespołu do poprawy.")
             return
@@ -2022,6 +2040,13 @@ class ProductionView(QWidget):
         self.show_stage("scenario")
         self._start("scenario", "band_repair", lambda: self.orch.repair_band(only_invalid=only_invalid),
                     {"only_invalid": only_invalid}, "Poprawa definicji zespołu (bez fabuły i analizy muzyki)…")
+
+    def reselect_bank(self, replacement=None):
+        if not self.orch or self.busy():
+            return
+        self._save_inputs()
+        self._start("scenario", "bank_reselect", lambda: self.orch.reselect_bank(replacement),
+                    {"replacement": replacement}, "Dobieranie klipów z banku…")
 
     def edit_scenario(self):
         dlg = QDialog(self)
@@ -2210,6 +2235,7 @@ class ProductionView(QWidget):
         if hasattr(self, "vocal_panel"):
             self.vocal_panel.load_project(getattr(self, "pdir", None))
         sv = self.orch.scenario_summary()
+        self.btn_reselect_bank.setEnabled(bool(sv) and not self.busy())
         while self.concept_layout.count():
             it = self.concept_layout.takeAt(0)
             if it.widget():
@@ -2266,6 +2292,22 @@ class ProductionView(QWidget):
             h.append("<h4>Postacie fabularne</h4><ul>" + "".join(
                 f"<li><b>{c.get('name_pl')}</b> ({c.get('age_range', '')})</li>" for c in story_chars) + "</ul>")
         bp = self.orch.band_plan()
+        bank = bp.get("clip_bank") or {}
+        if bank.get("enabled"):
+            br = self.orch.band_report()
+            h.append(f"<h4>Bank klipów</h4><p>Klipy z banku: <b>{len(bank.get('matched_bank_clip_ids') or [])}</b>"
+                     f" · miejsca w planie: {bank.get('matched', 0)} · nowe klipy AI: <b>{est['new_ai']}</b>"
+                     f" · ujęcia fabularne: <b>{br.get('montage_shots', {}).get('narrative', 0)}</b><br>"
+                     f"Udział w osi czasu: <b>{100 * bank.get('timeline_share', 0):.1f}%</b>"
+                     f" · udział w występie: {100 * bank.get('bank_share_planned', 0):.1f}%"
+                     f" · szacowana oszczędność: <b>{fmt_s(est['bank_seconds_saved'])}</b></p>")
+            if bank.get("unavailable"):
+                h.append(f"<p>Ujęcia zespołu bez źródła: {bank['unavailable']}.")
+                if bank.get("generate_missing"):
+                    h.append(" Definicja zespołu w banku wymaga uzupełnienia.")
+                h.append("</p>")
+            if bank.get("reason_pl"):
+                h.append(f"<p>{bank['reason_pl']}</p>")
         if band or bp:
             stt = bp.get("stats") or {}
             pl, tg = stt.get("planned") or {}, stt.get("target") or {}
@@ -2457,6 +2499,8 @@ class ProductionView(QWidget):
                 continue
             g = ov["items"].get(it["slot"]) or {}
             status_txt = g.get("status_pl") or ITEM_PL.get(it["status"], it["status"])
+            if it.get("bank_clip_id"):
+                status_txt = ("BANK — Google Flow" if it.get("bank_origin") == "Veo" else "BANK") + f" · {status_txt}"
             if g.get("reason_pl") and g.get("status") not in ("ready",):
                 status_txt += f"\n{g['reason_pl']}"
             self._add_item(self.sb_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {KIND_PL[kind]} · {int(a // 60)}:{a % 60:04.1f}\n"
@@ -2555,6 +2599,14 @@ class ProductionView(QWidget):
 
     def _sb_selected(self):
         d = self._sb_cur()
+        is_bank = bool(d and d.get("bank_material"))
+        self.btn_sb_bank_play.setVisible(bool(d and d.get("bank_video")))
+        self.btn_sb_bank_swap.setVisible(bool(d and d.get("bank_clip_id")))
+        self.btn_sb_bank_swap.setEnabled(not self.busy())
+        self.sb_versions.setEnabled(not is_bank)
+        self.sb_prompt.setEnabled(not is_bank)
+        for b in self.sb_image_actions:
+            b.setVisible(not is_bank)
         if not d:
             return
         p = self._abs(d.get("path"))
@@ -2582,8 +2634,50 @@ class ProductionView(QWidget):
             self.sb_versions.addItem(iid + (" (wybrana)" if iid == slot.get("chosen") else ""), iid)
         self.sb_prompt.setPlainText(slot.get("prompt_override") or d.get("prompt") or "")
 
+    def _sb_bank_play(self):
+        d = self._sb_cur() or {}
+        p = self._abs(d.get("bank_video"))
+        if not p or not p.is_file():
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle("BANK — Google Flow" if d.get("bank_origin") == "Veo" else "Klip z banku")
+        size = (420, 720) if self._vertical() else (800, 480)
+        dlg.resize(*size)
+        layout = QVBoxLayout(dlg)
+        video = QVideoWidget(dlg)
+        layout.addWidget(video, 1)
+        player = QMediaPlayer(dlg)
+        player.setVideoOutput(video)
+        player.setSource(QUrl.fromLocalFile(str(p)))
+        toggle = QPushButton("Odtwórz / wstrzymaj", dlg)
+        toggle.clicked.connect(lambda: player.pause() if player.isPlaying() else player.play())
+        layout.addWidget(toggle)
+        player.play()
+        dlg.exec()
+        player.stop()
+
+    def _sb_bank_swap(self):
+        d = self._sb_cur() or {}
+        if not d.get("bank_clip_id") or self.busy():
+            return
+        try:
+            choices = self.orch.bank_alternatives(d["clip_id"])
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Bank klipów", str(e))
+            return
+        if not choices:
+            QMessageBox.information(self, "Bank klipów", "Brak innych zaakceptowanych klipów pasujących do tego ujęcia.")
+            return
+        labels = [f"{c['clip_id']} · {c['framing']} · {', '.join(c['instruments']) or c['origin']}" for c in choices]
+        chosen, ok = QInputDialog.getItem(self, "Zamień klip z banku", "Wybierz klip", labels, 0, False)
+        if ok:
+            self.reselect_bank((d["clip_id"], choices[labels.index(chosen)]["clip_id"]))
+
     def _sb_zoom(self):
         d = self._sb_cur()
+        if d and d.get("bank_video"):
+            self._sb_bank_play()
+            return
         p = self._abs(d.get("path")) if d else None
         if p and p.exists():
             ImageDialog(p, d.get("clip_id") or d["slot"], self).exec()
@@ -2739,6 +2833,8 @@ class ProductionView(QWidget):
             if not self._kind_ok(flt, kind):
                 continue
             extra = " · proceduralny" if it.get("procedural") else (f" · {it['seconds']:.0f} s" if it.get("seconds") else "")
+            if it.get("bank_clip_id"):
+                extra = " · BANK — Google Flow" if it.get("bank_origin") == "Veo" else " · BANK"
             self._add_item(self.sh_gallery, it.get("path"), f"#{n} · {it['clip_id']} · {KIND_PL[kind]}{extra}\n"
                                                             f"{ITEM_PL.get(it['status'], it['status'])}", {**it, "shot_kind": kind},
                            it["status"])
@@ -2761,6 +2857,11 @@ class ProductionView(QWidget):
 
     def _sh_selected(self):
         d = self._sh_cur()
+        editable = not (d and d.get("bank_material"))
+        for b in self.sh_video_actions:
+            b.setVisible(editable)
+        self.sh_versions.setEnabled(editable)
+        self.sh_prompt.setEnabled(editable)
         if not d:
             return
         p = self._abs(d.get("path"))

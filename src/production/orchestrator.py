@@ -175,7 +175,16 @@ class Orchestrator:
         """Planner result of the director plan: target vs planned screen-time shares, budget split, line-up."""
         d = self.state.director_dir()
         ep = _read_json(d / "editing_plan.json") if d else None
-        return (ep or {}).get("performance") or {}
+        plan = (ep or {}).get("performance") or {}
+        previous = plan.get("clip_bank") or {}
+        if previous.get("enabled") and not previous.get("matched") and "reason_pl" not in previous:
+            from src.clipbank import integrate as CB
+            budget = (ep.get("config") or {}).get("budget") or {}
+            clips = [c for c in ep.get("clips") or [] if (c.get("shot_kind") or "narrative") != "narrative"]
+            checked = CB.apply_bank_to_performance(clips, ep.get("shots") or [], {}, budget)
+            plan["clip_bank"] = {**previous, "reason_pl": checked["reason_pl"] or
+                                 "Dostępne są pasujące klipy. Użyj „Dobierz ponownie klipy z banku”."}
+        return plan
 
     BAND_TOLERANCE = 0.05  # 1.0.4: ± 5 percentage points between the set and the planned band share
 
@@ -207,14 +216,15 @@ class Orchestrator:
                     if k != "narrative":
                         band_by_third[i] += ov
         tot = sum(sec.values()) or 1.0
-        clips = {k: sum(1 for c in ck.values() if c == k) for k in kinds}
+        ai = [c for c in ep.get("clips") or [] if c.get("consumes_ai_budget", True)]
+        clips = {k: sum(1 for c in ai if (c.get("shot_kind") or "narrative") == k) for k in kinds}
         perf = ep.get("performance") or {}
         st = perf.get("settings") or {}
         target_share = float(st.get("band_share") or 0.0)
         planned_share = (sec["performance_concert"] + sec["performance_studio"]) / tot
         budget = (ep.get("config") or {}).get("budget") or {}
         max_clips = budget.get("max_clips")
-        n_clips = len(ck)
+        n_clips = len(ai)
         conflict = None
         dev = planned_share - target_share
         if target_share > 0 and abs(dev) > self.BAND_TOLERANCE:
@@ -265,6 +275,9 @@ class Orchestrator:
         scenario versions stay; the scenario then needs a new acceptance (the accepted export stays as a version)."""
         d = self.get_director()
         d.load_context()
+        catalog = d.ctx.get("clip_bank")
+        if catalog and (catalog["band"] or catalog["explicit"]):
+            return self.reselect_bank()
         if d.settings["budget"].get("band_share") != self.band_budget().get("band_share"):
             d.update_settings({"budget": self.band_budget()})
         if d.accepted:
@@ -561,7 +574,8 @@ class Orchestrator:
         self._check()
         self._repair_prompts(d)
         self._repair_band_definitions(d)
-        d.export(note="P7.1 tryb prosty")
+        folder, _ = d.export(note="P7.1 tryb prosty")
+        self._install_bank_plan(folder)
         try:
             d.stop_llm()  # free VRAM for P4/P5
         except Exception:  # noqa: BLE001
@@ -641,6 +655,8 @@ class Orchestrator:
         from src.director import bandcheck as BC
         from src.director import performance as PERF
         try:
+            if ((d.out("bible") or {}).get("data", {}).get("band") or {}).get("source") == "clip_bank":
+                return None
             if not PERF.enabled(d.settings["budget"]) or not BC.check_definitions((d.out("bible") or {}).get("data") or {}):
                 return None
             self.emit("scenario", label_pl="Scenariusz: poprawa błędnych definicji zespołu…")
@@ -652,6 +668,74 @@ class Orchestrator:
         self.state.update(lambda s: s.setdefault("x_band_repairs", []).append(
             {k: rep.get(k) for k in ("at", "mode", "check_before", "check_after", "error")}))
         return rep
+
+    def _install_bank_plan(self, folder=None):
+        from src.clipbank.integrate import install_plan
+        folder = folder or self.state.director_dir()
+        if folder:
+            install_plan(self.pdir, _read_json(folder / "editing_plan.json") or {})
+
+    def bank_alternatives(self, cid):
+        from src.clipbank.integrate import alternatives
+        d = self.get_director()
+        ctx = d.load_context()
+        catalog = ctx.get("clip_bank")
+        m = d.out("montage") or {}
+        clip = next((c for c in m.get("clips") or [] if c["id"] == cid and c.get("bank_clip_id")), None)
+        if not catalog or not clip:
+            return []
+        uses = [s for s in m["shots"] if s.get("clip_id") == cid]
+        return [r for r in alternatives(clip, catalog, uses, ctx) if r["clip_id"] != clip["bank_clip_id"]]
+
+    def reselect_bank(self, replacement=None):
+        if any(self.worker_running(stage) for stage in ("storyboard", "shots", "edit")):
+            raise RuntimeError("Poczekaj na zakończenie bieżącego etapu produkcji.")
+        if self.state.format_mismatch("scenario"):
+            raise ValueError("Format scenariusza różni się od formatu projektu. Zaktualizuj scenariusz dla wybranego formatu.")
+        d = self.get_director()
+        old_bible = (d.out("bible") or {}).get("data") or {}
+        old_band = old_bible.get("band") or {}
+        gate = self.state.gate("scenario")
+        accepted = bool(gate.get("accepted") or d.accepted)
+        later = {stage: self.state.gate(stage) for stage in ("storyboard", "shots")}
+        report = d.reselect_bank(replacement)
+        new_band = (d.out("bible") or {}).get("data", {}).get("band") or {}
+        folder, _ = d.export(note="Ponowny dobór klipów z banku")
+        if new_band.get("source") == "clip_bank" and old_band.get("bank_band_id") != new_band.get("bank_band_id"):
+            self._retire_band_selections(old_band, (d.out("montage") or {}).get("clips") or [])
+        self._install_bank_plan(folder)
+        if accepted:
+            d.accept_scenario(version=folder.name)
+            self.state.accept("scenario", gate.get("kind") or "manual")
+            self.refresh_image_plan(force=True)
+        for stage, get_items in (("storyboard", self.state.storyboard_items), ("shots", self.state.shot_items)):
+            self.state.unaccept(stage)
+            items = get_items()
+            if accepted and later[stage].get("accepted") and items and all(i["status"] == "accepted" for i in items):
+                self.state.accept(stage, later[stage].get("kind") or "manual")
+        self.set_storyboard_auto(False)
+        self.state.unaccept("edit")
+        self.state.update(lambda s: s.pop("x_edit", None))
+        self.emit("scenario", label_pl=report.get("reason_pl") or f"Dopasowane miejsca w planie: {report['matched']}.", percent=100)
+        return report
+
+    def _retire_band_selections(self, band, clips):
+        sections = band.get("sections") or {}
+        ids = set(sections.get("musicians") or []) | {sections.get("concert_stage"), sections.get("studio")}
+        perf = {c["id"] for c in clips if c.get("shot_kind") in ("performance_concert", "performance_studio")}
+        images = self.image_store()
+        videos = self.video_store()
+        with images.transaction():
+            for slot in images.data["slots"].values():
+                if slot.get("target") in (perf if slot.get("kind") == "clip" else ids):
+                    slot.update(chosen=None, accepted=False, locked=False, status="pending")
+            images.save()
+        with videos.transaction():
+            for cid in perf:
+                slot = videos.clip(cid)
+                if slot and not (videos.chosen_video(cid) or {}).get("bank_clip_id"):
+                    slot.update(chosen=None, accepted=False, locked=False, status="pending", production_ready=False)
+            videos.save()
 
     def scenario_check(self) -> dict:
         """1.0.2: is the current scenario complete and valid (accept is allowed only then)?
@@ -702,6 +786,7 @@ class Orchestrator:
             d.export(note="akceptacja")
         if not d.accepted:
             d.accept_scenario()
+        self._install_bank_plan()
         self.state.accept("scenario", kind)
 
     def scenario_view(self):
@@ -723,13 +808,28 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ estimates (local benchmarks)
     def estimate(self) -> dict:
+        from src.clipbank.integrate import is_bank_material
+        from src.director import clipcheck as CC
         from src.postprocess import profiles as PF
+        from src.videogen.procedural import classify_procedural
         d = self.state.director_dir()
         ep = _read_json(d / "editing_plan.json") if d else {}
         gq = _read_json(d / "generation_queue.json") if d else {}
         shots = len((ep or {}).get("shots") or [])
-        clips = (gq or {}).get("clips") or []
-        n_proc = sum(1 for c in clips if ((c.get("neutral") or c).get("procedural") or (c.get("actual") or {}).get("procedural")))
+        all_clips = (gq or {}).get("clips") or []
+        clips = [c for c in all_clips if not is_bank_material(c.get("neutral") or c)]
+        n_bank = sum(bool((c.get("neutral") or c).get("bank_clip_id")) for c in all_clips)
+        video_slots = (self.state.videos() or {}).get("clips") or {}
+        ready = {i["clip_id"] for i in self.state.shot_items() if i.get("status") in ("accepted", "review") and not i.get("stale")}
+        n_proc = new_ai = 0
+        for raw in clips:
+            c = raw.get("neutral") or raw
+            cid = c.get("clip_id")
+            force_ai = bool((video_slots.get(cid) or {}).get("force_ai"))
+            kind, details = CC.material_of({**c, "image_prompt_en": c.get("keyframe_prompt_en")})
+            procedural = classify_procedural(c, p4_material={"kind": kind, **details}, force_ai=force_ai)[0]
+            n_proc += procedural
+            new_ai += not procedural and cid not in ready
         n_clips = len(clips)
         ia = self.state.images() or {}
         n_refs = sum(1 for s in (ia.get("slots") or {}).values() if s.get("kind") != "clip") or 6
@@ -741,6 +841,7 @@ class Orchestrator:
         p4 = DEFAULT_SECONDS["server_start"] + (n_refs * 2 + n_clips) * img_s
         p5 = DEFAULT_SECONDS["server_start"] + (n_clips - n_proc) * clip_s + n_proc * DEFAULT_SECONDS["clip_procedural"]
         return {"shots": shots, "clips": n_clips, "procedural_clips": n_proc, "images": n_refs * 2 + n_clips,
+                "new_ai": new_ai, "bank_seconds_saved": round(n_bank * (img_s + clip_s)),
                 "seconds": {"P4": round(p4), "P5": round(p5), "P6": DEFAULT_SECONDS["p6"], "P7": round(p7)},
                 "total_seconds": round(p4 + p5 + DEFAULT_SECONDS["p6"] + p7), "basis_pl": "pomiary RTX 5070 Ti (P4–P7) i historia projektu"}
 
@@ -850,7 +951,8 @@ class Orchestrator:
         if self.worker_running("storyboard") or not self.state.gate("scenario").get("accepted"):
             return False
         from src.imagegen import plan as P
-        if not force and q.get("planner") == P.PLAN_VERSION and q.get("jobs"):
+        version = self.state.director_dir()
+        if not force and q.get("planner") == P.PLAN_VERSION and version and q.get("director_version") == version.name:
             return False
         from src.imagegen.runner import Runner
         Runner(self.pdir, mode=self.storyboard_mode()).load_queue()
@@ -865,6 +967,19 @@ class Orchestrator:
         from src.imagegen import plan as P
         q = _read_json(self.pdir / "assets" / "image_queue.json") or {}
         ia = self.state.images() or {}
+        q.setdefault("jobs", {})
+        ia.setdefault("slots", {})
+        ia.setdefault("images", {})
+        for item in self.state.storyboard_items():
+            if not item.get("bank_material"):
+                continue
+            k = item["slot"]
+            ready = item["status"] == "accepted"
+            q["jobs"][k] = {"status": "done" if ready else "failed",
+                            "last_error": item.get("bank_blocked_pl") or "Dobierz ponownie klipy z banku."}
+            ia["slots"][k] = {"chosen": k if ready else None, "accepted": ready}
+            if ready:
+                ia["images"][k] = {"path": item["path"]}
         names = {}
         vdir = self.state.director_dir()
         if vdir and (vdir / "visual_bible.json").exists():
@@ -1014,6 +1129,7 @@ class Orchestrator:
         st.set_running("edit", label_pl="Montaż i eksport")
         t0 = time.perf_counter()
         try:
+            self._install_bank_plan()
             prev = (st.data.get("x_edit") or {}).get("plan_key")
             plan_key = json.dumps({k: edit_settings.get(k) for k in ("mode", "intensity", "transitions")}, sort_keys=True)
             cur = STORE.EditingStore(self.pdir).load()
@@ -1117,6 +1233,7 @@ class Orchestrator:
         self.image_store().choose(slot, iid)
 
     def set_clip_prompt(self, cid, text):
+        self._require_editable_video(cid)
         from src.videogen import plan as VP
         vs = self.video_store()
         with vs.transaction():
@@ -1131,10 +1248,16 @@ class Orchestrator:
         return c.get("custom_prompt") or v.get("prompt") or ""
 
     def accept_clip(self, cid, value=True):
+        self._require_editable_video(cid)
         self.video_store().set_accepted(cid, value)
 
     def reject_clip(self, cid, reason_pl="odrzucony w trybie prostym"):
+        self._require_editable_video(cid)
         self.video_store().set_rejected(cid, reason_pl)
+
+    def _require_editable_video(self, cid):
+        if cid in self.state.bank_materials():
+            raise ValueError(f"{cid}: zmień źródło ujęcia przez dobór klipów z banku w storyboardzie.")
 
     # ------------------------------------------------------------------ 1.0.3 automatic regeneration of rejected material
     def auto_regen_enabled(self) -> bool:
@@ -1166,7 +1289,7 @@ class Orchestrator:
         else:
             vs = self.video_store()
             rejected = (vs.clip(key) or {}).get("chosen")
-            vs.set_rejected(key, reason_pl)
+            self.reject_clip(key, reason_pl)
         if not self.auto_regen_enabled():
             return None
         return self.request_regen(what, key, rejected)
@@ -1177,6 +1300,8 @@ class Orchestrator:
 
     def request_regen(self, what, key, rejected=None):
         """One regeneration task per rejection; never a duplicate while one for the same item is open."""
+        if what == "clip" or key.startswith("clip:"):
+            self._require_editable_video(key if what == "clip" else key.split(":")[1])
         st = self.state
         for t in self.open_regen(what):
             if t["params"].get("key") == key:
@@ -1252,6 +1377,7 @@ class Orchestrator:
         return [k for k in keys if k not in left]
 
     def choose_clip(self, cid, vid):
+        self._require_editable_video(cid)
         self.video_store().choose(cid, vid)
 
     # ------------------------------------------------------------------ P7 §8 modes A / B / C

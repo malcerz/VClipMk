@@ -154,6 +154,9 @@ def load_project_bundle(project_dir: str | Path, version: str | None = None, pro
     visual_bible = _load_json(ddir / "visual_bible.json", required=True)
     screenplay = _load_json(ddir / "screenplay.json", required=False)
     generation_queue = _load_json(ddir / "generation_queue.json", required=True)
+    if any(c.get("bank_clip_id") for c in editing_plan.get("clips") or []):
+        from src.clipbank.integrate import install_plan
+        install_plan(pdir, editing_plan)
     image_assets = _load_json(pdir / "assets" / "image_assets.json", required=False)
     image_queue = _load_json(pdir / "assets" / "image_queue.json", required=False)
     video_assets = _load_json(pdir / "assets" / "video_assets.json", required=False) or {
@@ -274,6 +277,12 @@ def validate_sources(
         vrec = videos_map.get(vid) if vid else None
         vp = bundle.clip_paths.get(cid)
         probe = bundle.clip_probes.get(cid)
+        planned = bundle.clip_neutral_by_id.get(cid) or {}
+        if planned.get("material") == "bank_unavailable" or (planned.get("bank_clip_id") and
+                (vrec or {}).get("bank_clip_id") != planned["bank_clip_id"]):
+            blocking.append({"kind": "bank_material_missing", "clip_id": cid,
+                             "message_pl": planned.get("bank_blocked_pl") or f"{cid}: dobierz ponownie klipy z banku."})
+            continue
 
         st = {
             "clip_id": cid,

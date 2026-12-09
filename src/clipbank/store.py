@@ -318,17 +318,21 @@ class ClipBank:
         prof = meta.get("music_profile") or {}
         refs = {}
         if project_dir:
+            from src.imagegen.assets import AssetStore
             pdir = Path(project_dir)
-            for item in s["musicians"]:
-                cand = pdir / "assets" / "characters" / f"ref_{item['id']}.png"
-                if cand.exists():
-                    refs[item["id"]] = cand
-            for k in ("concert_stage", "studio"):
-                v = s.get(k)
-                if v:
-                    cand = pdir / "assets" / "locations" / f"ref_{v['id']}.png"
-                    if cand.exists():
-                        refs[v["id"]] = cand
+            store = AssetStore(pdir)
+            items = [("char", "characters", m) for m in s["musicians"]]
+            items += [("loc", "locations", s[k]) for k in ("concert_stage", "studio") if s.get(k)]
+            for kind, folder, item in items:
+                target = item["id"]
+                for slot in store.data["slots"].values():
+                    if slot.get("kind") == kind and slot.get("target") == target and slot.get("accepted"):
+                        candidate = store.chosen_path(slot["key"])
+                        if candidate and candidate.is_file():
+                            refs[target if slot["view"] == "master" else f"{target}_{slot['view']}"] = candidate
+                legacy = pdir / "assets" / folder / f"ref_{target}.png"
+                if legacy.is_file():
+                    refs.setdefault(target, legacy)
         return self.create_band(
             name=name,
             genre=genre or str(prof.get("genre_text") or ""),

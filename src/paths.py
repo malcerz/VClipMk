@@ -94,7 +94,14 @@ def _env_map(root, sep):
 
 # Windows processes (GUI, workers, setup scripts).
 ENV = _env_map(str(ROOT), os.sep)
-_FLAG_VARS = {"PIP_REQUIRE_VIRTUALENV": "1", "PIP_NO_INPUT": "1"}
+_FLAG_VARS = {
+    "PIP_REQUIRE_VIRTUALENV": "1",
+    "PIP_NO_INPUT": "1",
+    # Qt preview must not initialize hardware backends that write native caches on C:.
+    "QT_FFMPEG_DECODING_HW_DEVICE_TYPES": ",",
+    "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES": ",",
+    "QT_DISABLE_HW_TEXTURES_CONVERSION": "1",
+}
 ENV.update(_FLAG_VARS)
 # WSL2 processes (SongFormer): Linux paths; OS-specific caches live under cache/wsl.
 WSL_ENV = _env_map(WSL_ROOT, "/")

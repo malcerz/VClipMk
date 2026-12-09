@@ -257,12 +257,26 @@ class Runner:
 
     # ----------------------------------------------------------- queue
     def load_queue(self):
+        from src.clipbank.integrate import install_plan
+        ep = Path(self.exp["dir"]) / "editing_plan.json"
+        if ep.exists():
+            install_plan(self.pdir, json.loads(ep.read_text(encoding="utf-8")))
         q = json.loads(self.qfile.read_text(encoding="utf-8")) if self.qfile.exists() else {"jobs": {}}
         jobs = P.build_plan(self.exp, self.budget, self.opt.get("plan"))
         old = q.get("jobs") or {}
         self._replanned = bool(old) and q.get("planner") != P.PLAN_VERSION  # 1.0.4: prompts changed by the planner itself
         q["jobs"] = {}
         for j in P.order_jobs(jobs):
+            external = j.get("external_reference")
+            if external:
+                key = j["slot"]
+                sha = paths.sha256_file(external)
+                with self.store.transaction():
+                    current = self.store.chosen_image(key) or {}
+                    if current.get("bank_ref_sha256") != sha:
+                        self.store.add_image(key, src_path=external, meta={"model": "import", "bank_ref_sha256": sha,
+                                                                         "prompt": "Referencja z banku klipów"}, choose=True)
+                    self.store.set_accepted(key)
             prev = old.get(j["slot"]) or {}
             j["priority"] = prev.get("priority", 0)
             j["status"] = prev.get("status", "pending")
@@ -339,6 +353,8 @@ class Runner:
         jobs = self.q["jobs"]
         want = []
         for k, j in jobs.items():
+            if j.get("external_reference"):
+                continue
             s = self.store.slot(k)
             have = bool(s and s.get("chosen")) and (s.get("status") != "stale")
             if slots is not None:

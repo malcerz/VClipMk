@@ -79,7 +79,8 @@ def deps(budget, level="montage"):
     if st["band_share"] <= 0:
         return {}
     if level in ("bible", "story"):  # who plays and where — not how much
-        return {"band": True, "venue": st["band_venue"], "v": PLANNER_VERSION}
+        return {"band": True, "venue": st["band_venue"], "v": PLANNER_VERSION,
+                **({"bank": st["clip_bank_band_id"]} if st["use_clip_bank"] else {})}
     return {"band": st, "v": PLANNER_VERSION}
 
 
@@ -640,8 +641,7 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
             continue
         same_venue = [c for c in clips if c["shot_kind"] == w["kind"]]
         no_voc_same = [c for c in same_venue if c.get("vocal_mode") == "no_vocals"]
-        no_voc_any = [c for c in clips if c.get("vocal_mode") == "no_vocals"]
-        pool = no_voc_same or no_voc_any
+        pool = no_voc_same
         if not pool:
             # Safety fallback: never reuse a vocal-bound clip; downgrade least-used same-venue clip to no_vocals
             fallback_c = min(same_venue or clips, key=lambda x: len(x["used_by_shots"]))

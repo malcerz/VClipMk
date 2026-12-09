@@ -313,6 +313,12 @@ def _band_story(band):
     who = "; ".join(f"{m['id']} {m.get('name_pl')}" + (f" ({m.get('instrument_en')})" if m.get("instrument_en") else "")
                     for m in band.get("members") or [])
     where = {"concert": "scena koncertowa", "studio": "studio / sala prób", "mixed": "scena koncertowa i studio"}.get(band.get("venue"), "scena")
+    bank = ""
+    if "bank_clips" in band:
+        catalog = json.dumps(band["bank_clips"][:100], ensure_ascii=False)
+        bank = (f" Bank zespołu {band['bank_name']} zawiera zaakceptowane klipy w bieżącym formacie: {catalog}. "
+                "Uwzględnij dostępne kadry w performance_affinity i performance_link_pl. Dobór materiału wykona planer. "
+                "Zachowaj tożsamość wybranego zespołu.")
     return ("\n\nTELEDYSK ŁĄCZY FABUŁĘ Z WYSTĘPEM ZESPOŁU. Muzycy (stałe ID, ten sam wygląd w każdym ujęciu): " + who
             + f". Miejsce występu: {where}. Ile czasu ekranowego dostaje zespół, a gdzie dokładnie zaczynają się ujęcia występu, "
             "ustala program montażowy — Ty nie wpisujesz czasów ani ujęć zespołu do scen. Sceny opisują fabułę; muzycy NIE są "
@@ -320,7 +326,7 @@ def _band_story(band):
             "jako miejsca akcji. Dla każdej sceny podaj performance_affinity: high = ujęcia zespołu dobrze "
             "pasują (np. refren, partia instrumentalna, kulminacja), low = scena wymaga ciągłości fabuły (np. kluczowy moment "
             "historii w zwrotce), medium = obojętnie; oraz performance_link_pl: jedno zdanie, jak występ łączy się z tą sceną "
-            "(kontrast, komentarz, wspólny motyw, światło, rekwizyt).")
+            "(kontrast, komentarz, wspólny motyw, światło, rekwizyt)." + bank)
 
 
 def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce=None, band=None):

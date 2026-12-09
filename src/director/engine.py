@@ -27,6 +27,7 @@ from pathlib import Path
 from src import __version__, paths
 from src.director import budget as B
 from src.director import performance as PERF
+from src.clipbank import integrate as CB_INT
 from src.director import planner as P
 from src.director import stages as ST
 from src.director import validate as V
@@ -139,6 +140,8 @@ class Director:
                                project_dir=self.pdir)
         from src.production import formats as FMT  # 1.0.1 project format (16:9 / 9:16) -> composition instruction
         self.ctx["framing_pl"] = FMT.framing_pl(self.settings["budget"].get("aspect"))
+        if self.settings["budget"].get("use_clip_bank"):
+            self.ctx["clip_bank"] = CB_INT.inventory(self.ctx, self.settings["budget"])
         return self.ctx
 
     def time_range(self):
@@ -154,6 +157,9 @@ class Director:
         if stage == "concepts":
             return fingerprint([fp("interpretation"), user])
         band = PERF.deps(b, "bible")  # 1.0.3: empty when the band is off (fingerprints of earlier projects unchanged)
+        catalog = self.ctx.get("clip_bank")
+        if band and catalog:
+            band["definition"] = catalog["band"]
         if stage == "bible":
             return fingerprint([fp("concepts"), s.get("chosen_concept"), b["max_characters"], b["max_locations"], b.get("aspect"), b.get("width"), b.get("height")]
                                + ([band] if band else []))
@@ -170,6 +176,12 @@ class Director:
                          if b.get(k) not in (None, neutral)})
             if PERF.deps(b):  # 1.0.3: band share / venue / A2V (only when the band is on)
                 deps["band"] = PERF.deps(b)
+            if catalog:
+                deps["bank_inventory"] = [
+                    [c[k] for k in ("clip_id", "aspect", "status", "accepted", "venue", "vocal_mode",
+                                    "duration_seconds", "framing", "instruments", "visible_musicians", "bpm")]
+                    for c in sorted(catalog["clips"], key=lambda c: c["clip_id"])
+                ]
             return fingerprint([fp("story"), self.ctx["inputs_fingerprint"], deps])
         if stage == "shot_plan":
             a = b.get("aspect")
@@ -360,6 +372,9 @@ class Director:
         without the story's characters and places, then every definition is checked (role, instrument, visibility,
         purpose of the venue, no copy of a story character / location) and only a faulty one is regenerated."""
         story_only = _story_only(bible_data)
+        catalog = self.ctx.get("clip_bank")
+        if catalog and (catalog["band"] or catalog["explicit"]):
+            return CB_INT.band_bible(story_only, catalog), {"errors": [], "fallback_items": []}
         prof = self.band_profile()
         lineup = PERF.lineup(prof)
         style = _band_style_text(story_only)
@@ -560,6 +575,15 @@ class Director:
         if PERF.enabled(self.settings["budget"]):
             st = PERF.settings_of(self.settings["budget"])
             band = {"members": PERF.band_members(self.out("bible")["data"]), "venue": st["band_venue"]}
+            catalog = self.ctx.get("clip_bank")
+            if catalog:
+                band["bank_name"] = (catalog["band"] or {}).get("name") or catalog["requested"]
+                band["bank_clips"] = [
+                    {k: c[k] for k in ("clip_id", "venue", "framing", "instruments", "vocal_mode", "duration_seconds")}
+                    for c in catalog["clips"] if c["aspect"] == catalog["aspect"] and c["accepted"]
+                    and c["status"] == "accepted" and c["vocal_mode"] == "no_vocals"
+                    and Path(c["file_path"]).is_file()
+                ]
         r = ST.story(self.llm, self.ctx, self._user(), self.out("interpretation"), self.concept(), self.out("bible")["data"],
                      locked_scenes=locked, nonce=nonce, band=band)
         # 1.0.2: scenes that do not cover the music segments make an unusable scenario (no shots, no clips):
@@ -604,17 +628,18 @@ class Director:
         prev = self.out("montage") or {}
         prev_band = any((c.get("shot_kind") or "narrative") != "narrative" for c in prev.get("clips") or [])
         perf_info = None
-        if PERF.enabled(b) or prev_band:
+        if PERF.enabled(b) or prev_band or self.ctx.get("clip_bank"):
             clips, cinfo, conflicts, perf_info = self._montage_with_band(sf, shots, fps, b, scenes, prev)
         else:
             clips, cinfo, conflicts = P.allocate_clips(sf, shots, fps, b)
         f0, f1 = round(t_range[0] * fps), round(t_range[1] * fps)
         errs = P.validate_timeline(shots, clips, fps, f0, f1)
         bible_d = self.out("bible")["data"]
-        est, warns = B.estimate(b, len(clips), len(shots), len(bible_d.get("characters") or []),
+        new_clips = sum(c.get("consumes_ai_budget", True) for c in clips)
+        est, warns = B.estimate(b, new_clips, len(shots), len(bible_d.get("characters") or []),
                                 len(bible_d.get("locations") or []), len(sf), t_range[1] - t_range[0])
-        if len(clips) > int(b["max_clips"]):
-            conflicts.append({"kind": "clips_over_budget", "message_pl": f"{len(clips)} klipów > budżet {b['max_clips']}"})
+        if new_clips > int(b["max_clips"]):
+            conflicts.append({"kind": "clips_over_budget", "message_pl": f"{new_clips} klipów AI > budżet {b['max_clips']}"})
         for s in shots:
             s["timecode_in"] = timecode(s["start_frame"], fps)
             s["timecode_out"] = timecode(s["end_frame"], fps)
@@ -652,14 +677,13 @@ class Director:
         pclips, pinfo, pconf = PERF.allocate_performance(shots, pb, clip_s, fps, self.ctx, members, st,
                                                          id_of=lambda i: f"PERF_{i + 1:03d}")
         self.ctx.pop("_band_solos", None)
-        from src.clipbank import integrate as CB_INT
-        bank_info = CB_INT.apply_bank_to_performance(pclips, shots, self.ctx, b, project_id=self.pdir.name)
+        bank_info = CB_INT.apply_bank_to_performance(pclips, shots, self.ctx, b, catalog=self.ctx.get("clip_bank"))
         conflicts += pconf
         clips = clips + pclips
         prev_clips = [dict(c) for c in prev.get("clips") or []]
         mapping = PERF.stable_ids(clips, shots, prev_clips)
         kept = sorted(set(mapping.values()) & {c["id"] for c in prev_clips})
-        ai_clips_used = sum(1 for c in clips if c.get("material") != "clip_bank")
+        ai_clips_used = sum(c.get("consumes_ai_budget", True) for c in clips)
         if ai_clips_used > int(b["max_clips"]):
             conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{ai_clips_used} klipów AI > budżet {b['max_clips']}"})
         info = {"settings": st, "stats": kstats, "allocation": pinfo, "clip_bank": bank_info,
@@ -672,6 +696,66 @@ class Director:
                                     "używane są ujęcia z profilu, sylwetki, plany ogólne i instrumenty.")
                 if not st.get("band_lipsync_confirmed") else "Synchronizacja ust oznaczona przez użytkownika jako potwierdzona."}
         return clips, cinfo, conflicts, info
+
+    def reselect_bank(self, replacement=None):
+        """Reassign performance material in the current plan without calling the LLM."""
+        self.load_context()
+        montage = self.out("montage")
+        bible = self.out("bible")
+        prompts = self.out("prompts")
+        if not (montage and bible and prompts and self.out("consistency")):
+            raise ValueError("Najpierw ukończ scenariusz.")
+        catalog = self.ctx.get("clip_bank")
+        source_band = (bible["data"].get("band") or {}).get("bank_band_id")
+        perf = [c for c in montage["clips"] if (c.get("shot_kind") or "narrative") != "narrative"]
+        previous = {c["id"]: c.get("bank_clip_id") for c in perf}
+        if replacement:
+            cid, wanted = replacement
+            clip = next((c for c in perf if c["id"] == cid and c.get("bank_clip_id")), None)
+            uses = [s for s in montage["shots"] if s.get("clip_id") == cid]
+            if not clip or not catalog or wanted not in {r["clip_id"] for r in CB_INT.alternatives(clip, catalog, uses, self.ctx)}:
+                raise ValueError("Wybrany klip nie pasuje do ujęcia.")
+            previous[cid] = wanted
+        info = CB_INT.apply_bank_to_performance(perf, montage["shots"], self.ctx, self.settings["budget"],
+                                               catalog=catalog, replacements=previous if replacement else None)
+        if replacement and clip.get("bank_clip_id") != wanted:
+            raise ValueError("Wybrany klip nie mieści się w limicie udziału banku.")
+        if catalog and (catalog["band"] or catalog["explicit"]):
+            bible["data"] = CB_INT.band_bible(bible["data"], catalog)
+            band = bible["data"]["band"]
+            members = PERF.band_members(bible["data"])
+            target_band = band.get("bank_band_id")
+            for c in perf:
+                if source_band != target_band:
+                    c["member_ids"] = [m["id"] for m in members if not c.get("audio_binding") or m.get("sings")]
+                    if c.get("framing") != "vocalist_profile" and not c.get("audio_binding"):
+                        c["framing"] = "full_band" if members else "gear_detail"
+                if source_band != target_band or previous.get(c["id"]) or c.get("consumes_ai_budget") is False:
+                    prompts["clips"][c["id"]] = self.performance_prompt(c, bible["data"])
+            self._write("bible", bible)
+            self._mark_output_changed("bible", bible, keep_downstream=True)
+            self.state["stages"]["bible"]["deps_fp"] = self._deps("bible")
+            montage.setdefault("performance", {})["lineup"] = band["lineup"]
+        for c in perf:
+            if previous.get(c["id"]) and c.get("consumes_ai_budget", True):
+                prompts["clips"][c["id"]] = self.performance_prompt(c, bible["data"])
+        performance = montage.setdefault("performance", {})
+        performance.update(clip_bank=info, settings=PERF.settings_of(self.settings["budget"]))
+        performance.setdefault("budget", {}).update(from_bank=info["matched"],
+                                                     ai_used=sum(c.get("consumes_ai_budget", True) for c in montage["clips"]))
+        for stage, data in (("montage", montage), ("prompts", prompts)):
+            self._write(stage, data)
+            self._mark_output_changed(stage, data, keep_downstream=True)
+            self.state["stages"][stage]["deps_fp"] = self._deps(stage)
+        self.save()
+        return info
+
+    @staticmethod
+    def performance_prompt(clip, bible):
+        if clip.get("consumes_ai_budget", True):
+            return PERF.template_prompt(clip, bible)
+        origin = "BANK — Google Flow" if clip.get("bank_origin") == "Veo" else "BANK"
+        return {"clip_id": clip["id"], "description_pl": origin if clip.get("bank_clip_id") else clip["bank_blocked_pl"]}
 
     def _stage_shot_plan(self):
         t0, n0 = time.perf_counter(), len(self.llm.calls)
@@ -738,10 +822,14 @@ class Director:
             res["validation"]["retries"] += r["validation"]["retries"]
         if perf:
             self.on_progress("prompts", 0.95, "Prompty ujęć zespołu")
-            todo = [c for c in perf if c["id"] not in keep and c["id"] not in carry]
+            todo = []
             for c in perf:
-                if c["id"] in prev["clips"] and (c["id"] in keep or c["id"] in carry):
+                if not c.get("consumes_ai_budget", True):
+                    res["clips"][c["id"]] = self.performance_prompt(c, self.out("bible")["data"])
+                elif c["id"] in prev["clips"] and prev["clips"][c["id"]].get("image_prompt_en") and (c["id"] in keep or c["id"] in carry):
                     res["clips"][c["id"]] = prev["clips"][c["id"]]
+                else:
+                    todo.append(c)
             r = ST.performance_prompts(self.llm, self.ctx, self.concept(), self.out("bible")["data"], todo)
             res["clips"].update(r["clips"])
             res["validation"]["errors"].update(r["validation"]["errors"])
@@ -757,7 +845,7 @@ class Director:
         t0, n0 = time.perf_counter(), len(self.llm.calls)
         pr = self.out("prompts")
         bible_d = self.out("bible")["data"]
-        issues = ST.consistency(self.llm, bible_d, pr["clips"])
+        issues = ST.consistency(self.llm, bible_d, {cid: p for cid, p in pr["clips"].items() if p.get("image_prompt_en")})
         fixed = []
         m = self.out("montage")
         scenes = {s["id"]: s for s in self.out("story")["data"]["scenes"]}
@@ -799,7 +887,8 @@ class Director:
         e, w = V.bible(bible_d, self.settings["budget"], set(self._locked("characters")) | set(self._locked("locations")))
         out["errors"] += [f"bible: {x}" for x in e]
         from src.director import bandcheck as BC  # 1.0.5: band defined independently of the story, checked per item
-        out["errors"] += [f"zespół: {x}" for x in BC.flat(BC.check_definitions(bible_d))]
+        if (bible_d.get("band") or {}).get("source") != "clip_bank":
+            out["errors"] += [f"zespół: {x}" for x in BC.flat(BC.check_definitions(bible_d))]
         out["errors"] += [f"story: {x}" for x in V.story_structure(story_d.get("scenes") or [], self.ctx)]
         for s in scenes.values():
             out["errors"] += [f"story: {x}" for x in V.scene(s, self.ctx, bible_d)]
@@ -808,6 +897,8 @@ class Director:
             out["errors"] += [f"timeline: {x}" for x in m.get("timeline_errors") or []]
             out["errors"] += [f"timeline: {x}" for x in P.validate_timeline(m["shots"], m["clips"], m["fps"], *m["range_frames"])]
             for c in m["clips"]:
+                if not c.get("consumes_ai_budget", True):
+                    continue
                 p = pr["clips"].get(c["id"])
                 if p is None:
                     out["errors"].append(f"prompts: brak promptu dla {c['id']}")

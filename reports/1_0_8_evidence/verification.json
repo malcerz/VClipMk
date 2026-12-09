@@ -1,0 +1,29 @@
+{
+  "library": {
+    "band": "MalcerzPostWave",
+    "pending_in_active_bank": 19,
+    "clips_examined": {
+      "16:9": {"concert": 6, "studio": 1},
+      "9:16": {"concert": 8, "studio": 4}
+    }
+  },
+  "copy_results": [
+    {"format": "9:16", "cap": 0.0, "plan_slots": 0, "unique_mp4": 0, "performance_share": 0.0, "timeline_share": 0.0},
+    {"format": "9:16", "cap": 0.5, "plan_slots": 6, "unique_mp4": 6, "performance_share": 0.4996, "timeline_share": 0.3492},
+    {"format": "9:16", "cap": 1.0, "plan_slots": 14, "unique_mp4": 8, "performance_share": 1.0, "timeline_share": 0.6989},
+    {"format": "16:9", "cap": 0.0, "plan_slots": 0, "unique_mp4": 0, "performance_share": 0.0, "timeline_share": 0.0},
+    {"format": "16:9", "cap": 0.5, "plan_slots": 6, "unique_mp4": 6, "performance_share": 0.4996, "timeline_share": 0.3492},
+    {"format": "16:9", "cap": 1.0, "plan_slots": 14, "unique_mp4": 6, "performance_share": 1.0, "timeline_share": 0.6989}
+  ],
+  "checks": {
+    "bank_mp4_and_thumbnails": "pass",
+    "qt_decoded_frame": [720, 1280],
+    "clip_swap": "pass",
+    "vocal_binding": "pass",
+    "p4_p5_queue_exclusion_including_force": "pass",
+    "story_analysis_vocal_map_alignment_hashes": "unchanged",
+    "excerpt": {"width": 480, "height": 854, "video_seconds": 4.291667, "audio_seconds": 4.296},
+    "render_and_plan_monitor": {"watcher_overflows": 0, "write_guard_violations": 0, "suspect_events": 0},
+    "qt_software_monitor": {"watcher_overflows": 0, "write_guard_violations": 0, "suspect_events": 0}
+  }
+}

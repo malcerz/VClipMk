@@ -165,6 +165,9 @@ class VideoRunner:
 
     # ----------------------------------------------------------- queue
     def load_queue(self):
+        from src.clipbank.integrate import install_plan
+        install_plan(self.pdir, self.exp["editing_plan"])
+        self.store.reload()
         q = json.loads(self.qfile.read_text(encoding="utf-8")) if self.qfile.exists() else {"jobs": {}}
         jobs = VP.build_plan(self.exp, self.img_store, self.store, profile=self.profile, overrides=self.overrides)
         old = q.get("jobs") or {}

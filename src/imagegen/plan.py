@@ -19,6 +19,7 @@ import json
 import re
 from pathlib import Path
 
+from src.clipbank.integrate import is_bank_material
 from src.director import clipcheck as CC
 from src.imagegen import models as M
 from src.imagegen import workflows as W
@@ -93,7 +94,7 @@ def _clip_prompt(c):
 
 
 # ------------------------------------------------------------------ 1.0.4 shot variety
-PLAN_VERSION = "1.0.4"
+PLAN_VERSION = "1.0.8"
 # the composition sentence the 9:16 rules put into every Director prompt: "full figure" contradicts close-ups and makes
 # every frame the same centred full-figure picture; the orientation is added once at the end (formats.framing_en)
 _FORMAT_SENTENCE = re.compile(r"\s*Vertical 9:16 (?:portrait )?composition,[^.]*\.\s*", re.I)
@@ -130,6 +131,8 @@ def diversify(exp, threshold=0.5):
     out = {}
     groups = {}
     for c in exp["queue"]["clips"]:
+        if is_bank_material(c["neutral"]):
+            continue
         p = _clip_prompt(c)
         if CC.is_procedural(p):
             continue
@@ -172,6 +175,8 @@ def usage(exp):
     bible = exp["bible"]
     used = {"char": {}, "loc": {}, "prop": {}}
     for c in exp["queue"]["clips"]:
+        if is_bank_material(c["neutral"]):
+            continue
         p = _clip_prompt(c)
         if CC.is_procedural(p):
             continue
@@ -227,18 +232,23 @@ def build_plan(exp, budget, options=None):
                 continue  # never needed by any clip: no reference
             if kind == "char" and not any(u.get("presence") in REF_PRESENCE for u in used[kind][iid]):
                 continue  # only a shadow in every clip: nothing to keep consistent
-            for view in views[kind]:
+            bank_refs = item.get("bank_refs") or {}
+            ref_views = {**bank_refs, "master": bank_refs.get("master") or next(iter(bank_refs.values()))} if bank_refs else {}
+            for view in (v for v in views[kind] if not ref_views or v in ref_views):
                 spec = VIEWS[kind][view]
                 size = spec["size"] or (kw, kh)
-                dep = f"{kind}:{iid}:{spec['from']}" if spec["from"] else None
+                dep = f"{kind}:{iid}:{spec['from']}" if spec["from"] and not ref_views else None
                 gen = o["t2i"] if dep is None else o["edit"]
                 jobs.append({"slot": f"{kind}:{iid}:{view}", "kind": kind, "target": iid, "view": view, "label_pl": spec["pl"],
                              "generator": gen, "prompt": reference_prompt(kind, item, view, bible), "width": size[0],
                              "height": size[1], "refs": [dep] if dep else [], "depends_on": [dep] if dep else [],
-                             "stage": 0 if dep is None else 1, "used_by": [u["clip"] for u in used[kind][iid]]})
+                             "stage": 0 if dep is None else 1, "used_by": [u["clip"] for u in used[kind][iid]],
+                             **({"external_reference": ref_views[view]} if ref_views else {})})
     have = {j["slot"] for j in jobs}
     variety = diversify(exp) if o.get("variety", True) else {}
     for c in exp["queue"]["clips"]:
+        if is_bank_material(c["neutral"]):
+            continue
         p = _clip_prompt(c)
         cid = p["clip_id"]
         var = variety.get(cid)
