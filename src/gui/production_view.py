@@ -814,11 +814,14 @@ class ProductionView(QWidget):
         al.addWidget(self.band_info)
         f.addRow("Występ zespołu", av)
 
-        # 1.0.6: Analyzer selector (ACE-Step fast / Music Flamingo detailed / Auto)
+        # 1.0.6 + 1.0.7: Analyzer selector (ACE-Step default for fast profile; Music Flamingo & Auto selectable)
+        self._understanding_user = False
         self.understanding_mode = QComboBox()
-        self.understanding_mode.addItem("Automatyczny", "auto")
         self.understanding_mode.addItem("ACE-Step — szybka analiza", "acestep")
+        self.understanding_mode.addItem("Automatyczny", "auto")
         self.understanding_mode.addItem("Music Flamingo — szczegółowa analiza", "music_flamingo")
+        self.understanding_mode.setCurrentIndex(1)  # auto by default; fast profile selects acestep
+        self.understanding_mode.activated.connect(lambda _: setattr(self, "_understanding_user", True))
         f.addRow("Analizator muzyki", self.understanding_mode)
 
         # 1.0.6: Global Clip Bank controls
@@ -858,6 +861,9 @@ class ProductionView(QWidget):
         self.btn_bank_save_new = QPushButton("Zapisz zaakceptowane klipy zespołu do banku")
         self.btn_bank_save_new.clicked.connect(self._bank_save_proposed)
         cbl.addWidget(self.btn_bank_save_new)
+        self.btn_open_bank = QPushButton("Otwórz Bank klipów (import Google Flow / zarządzanie)")
+        self.btn_open_bank.clicked.connect(self.open_clip_bank)
+        cbl.addWidget(self.btn_open_bank)
         f.addRow("Bank klipów", cb_box)
         self._refresh_bank_bands()
 
@@ -948,6 +954,26 @@ class ProductionView(QWidget):
                 pass
         self._refresh_bank_bands()
         QMessageBox.information(self, "Bank klipów", f"Zapisano {saved} klipów do globalnego banku ({bid}).")
+
+    def open_clip_bank(self):
+        """1.0.7: Open the ClipBank management & Google Flow import view directly from Simple UI."""
+        from src.gui.clipbank_tab import ClipBankTab
+        dlg = getattr(self, "_clipbank_dialog", None)
+        if dlg is None:
+            dlg = QDialog(self)
+            dlg.setWindowTitle("VClipMk — Bank klipów zespołu")
+            dlg.resize(1120, 680)
+            dl = QVBoxLayout(dlg)
+            tab = ClipBankTab(parent=dlg, auto_scan_incoming=True)
+            tab.bank_changed.connect(self._refresh_bank_bands)
+            dl.addWidget(tab)
+            dlg._tab = tab
+            self._clipbank_dialog = dlg
+        else:
+            dlg._tab.refresh()
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def _band_slider_moved(self, v):
         snapped = int(round(v / 5.0) * 5)
@@ -1633,6 +1659,14 @@ class ProductionView(QWidget):
             self._res_changed(user=False)
         if hasattr(self, "ed_res") and not getattr(self, "_loading_edit", False):
             self._apply_profile_to_edit(prof)
+        # 1.0.7: fast profile defaults to ACE-Step fast analysis (unless user explicitly chose another analyzer)
+        if hasattr(self, "understanding_mode") and not getattr(self, "_understanding_user", False):
+            want = "acestep" if str(k or "").lower() in ("fast", "preview", "quick", "szybki") else "auto"
+            idx = self.understanding_mode.findData(want)
+            if idx >= 0:
+                self.understanding_mode.blockSignals(True)
+                self.understanding_mode.setCurrentIndex(idx)
+                self.understanding_mode.blockSignals(False)
 
     # ---------------------------------------------------------------- 1.0.1 format / resolutions
     def _load_format(self):

@@ -1,12 +1,16 @@
-"""1.0.6: 'Bank klipów' tab and Vocal Timeline widget for Simple & Advanced UI."""
+"""1.0.6 + 1.0.7: 'Bank klipów' tab (with Google Flow / ZIP / Takeout import,
+drag-and-drop, Incoming/ watcher, batch accept/reject, metadata editor,
+band gallery, library size stats, Flow Pack export) and Vocal Timeline widget.
+"""
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -19,16 +23,24 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
-from src.clipbank.store import ClipBank, ClipInUseError, default_bank
+from src.clipbank.flow_pack import export_band_flow_pack
+from src.clipbank.importer import import_items, scan_incoming
+from src.clipbank.store import ClipBank, ClipInUseError, ORIGINS, default_bank
 from src.lyrics import vocal_timeline as VT
+
+STATUS_PL = {"pending": "Oczekuje", "accepted": "Zaakceptowany", "rejected": "Odrzucony"}
+ORIGIN_PL = {"Veo": "Veo (Flow)", "Omni": "Omni", "LTX": "LTX", "Wan": "Wan", "import": "Import własny"}
 
 
 class VocalTimelineBar(QWidget):
@@ -176,93 +188,138 @@ class VocalTimelinePanel(QGroupBox):
             QMessageBox.warning(self, "Błąd", str(e))
 
 
-class _ImportClipDialog(QDialog):
-    def __init__(self, bands: list[dict], parent=None):
+class _EditMetadataDialog(QDialog):
+    def __init__(self, clip: dict, bands: list[dict], parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Importuj klip do Banku klipów")
+        self.setWindowTitle(f"Edycja metadanych — {clip['clip_id']}")
+        self.setMinimumWidth(460)
         lay = QVBoxLayout(self)
         form = QFormLayout()
+
         self.cb_band = QComboBox()
         for b in bands:
             self.cb_band.addItem(f"{b['name']} ({b['band_id']})", b["band_id"])
+        idx = self.cb_band.findData(clip["band_id"])
+        if idx >= 0:
+            self.cb_band.setCurrentIndex(idx)
         form.addRow("Zespół:", self.cb_band)
-
-        file_row = QHBoxLayout()
-        self.ed_path = QLineEdit()
-        btn_browse = QPushButton("Wybierz plik…")
-        btn_browse.clicked.connect(self._browse)
-        file_row.addWidget(self.ed_path)
-        file_row.addWidget(btn_browse)
-        form.addRow("Plik wideo:", file_row)
 
         self.cb_venue = QComboBox()
         self.cb_venue.addItem("Koncert", "concert")
         self.cb_venue.addItem("Studio", "studio")
+        self.cb_venue.setCurrentIndex(0 if clip["venue"] == "concert" else 1)
         form.addRow("Miejsce:", self.cb_venue)
 
         self.cb_framing = QComboBox()
         for f in ("full_band", "single_musician", "drums", "instrument_closeup", "hands",
                   "vocalist_silent", "backlit_silhouette", "stage_pov", "crowd_pov", "control_room", "gear_detail"):
             self.cb_framing.addItem(f, f)
-        form.addRow("Kadr:", self.cb_framing)
+        fi = self.cb_framing.findData(clip["framing"])
+        if fi >= 0:
+            self.cb_framing.setCurrentIndex(fi)
+        form.addRow("Rodzaj ujęcia:", self.cb_framing)
 
-        self.ed_genre = QLineEdit()
+        self.cb_origin = QComboBox()
+        for o in ORIGINS:
+            self.cb_origin.addItem(ORIGIN_PL.get(o, o), o)
+        oi = self.cb_origin.findData(clip.get("origin") or "import")
+        if oi >= 0:
+            self.cb_origin.setCurrentIndex(oi)
+        form.addRow("Pochodzenie:", self.cb_origin)
+
+        self.ed_genre = QLineEdit(clip.get("genre") or "")
         form.addRow("Gatunek:", self.ed_genre)
-        self.ed_instr = QLineEdit()
-        self.ed_instr.setPlaceholderText("np. electric guitar, bass guitar, drums")
+
+        self.ed_instr = QLineEdit(", ".join(clip.get("instruments") or []))
         form.addRow("Instrumenty:", self.ed_instr)
+
+        self.ed_model = QLineEdit(clip.get("model") or "")
+        form.addRow("Model:", self.ed_model)
+
+        self.sp_bpm = QDoubleSpinBox()
+        self.sp_bpm.setRange(0.0, 300.0)
+        self.sp_bpm.setDecimals(1)
+        self.sp_bpm.setValue(float(clip["bpm"]) if clip.get("bpm") else 0.0)
+        self.sp_bpm.setSpecialValueText("nieokreślony")
+        form.addRow("BPM:", self.sp_bpm)
+
+        self.ed_prompt = QTextEdit(clip.get("prompt") or "")
+        self.ed_prompt.setMaximumHeight(90)
+        form.addRow("Prompt:", self.ed_prompt)
         lay.addLayout(form)
 
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
-    def _browse(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Wybierz klip wideo", "", "Wideo (*.mp4 *.mov *.mkv *.webm)")
-        if p:
-            self.ed_path.setText(p)
-
     def values(self) -> dict:
         return {
             "band_id": self.cb_band.currentData(),
-            "video_path": self.ed_path.text().strip(),
             "venue": self.cb_venue.currentData(),
             "framing": self.cb_framing.currentData(),
+            "origin": self.cb_origin.currentData(),
             "genre": self.ed_genre.text().strip(),
             "instruments": [x.strip() for x in self.ed_instr.text().split(",") if x.strip()],
+            "model": self.ed_model.text().strip(),
+            "bpm": self.sp_bpm.value() if self.sp_bpm.value() > 0 else None,
+            "prompt": self.ed_prompt.toPlainText().strip(),
         }
 
 
 class ClipBankTab(QWidget):
-    """Dedicated 'Bank klipów' tab with preview, filtering, import, accept, and safe delete."""
+    """Dedicated 'Bank klipów' tab with Google Flow / ZIP / Takeout import,
+    drag-and-drop, Incoming/ watcher, band gallery, batch accept/reject, metadata
+    editing, library size stats, and Google Flow production pack export.
+    """
 
     bank_changed = Signal()
 
-    def __init__(self, bank: ClipBank | None = None, parent=None):
+    def __init__(self, bank: ClipBank | None = None, parent=None, auto_scan_incoming: bool = False):
         super().__init__(parent)
         self.bank = bank or default_bank()
         self._clips: list[dict] = []
+        self._bands: list[dict] = []
+        self.setAcceptDrops(True)
 
         lay = QVBoxLayout(self)
 
-        # Header & actions
+        # Header & primary actions
         top = QHBoxLayout()
-        self.lbl_root = QLabel(f"<b>Globalny Bank klipów zespołu:</b> {self.bank.root}")
-        top.addWidget(self.lbl_root)
-        top.addStretch(1)
-        self.btn_new_band = QPushButton("Utwórz nowy zespół")
+        self.lbl_stats = QLabel("")
+        top.addWidget(self.lbl_stats, 1)
+        self.btn_new_band = QPushButton("Utwórz zespół")
         self.btn_new_band.clicked.connect(self._on_new_band)
         top.addWidget(self.btn_new_band)
-        self.btn_import = QPushButton("Importuj klip…")
-        self.btn_import.clicked.connect(self._on_import)
-        top.addWidget(self.btn_import)
-        self.btn_refresh = QPushButton("Odśwież")
-        self.btn_refresh.clicked.connect(self.refresh)
-        top.addWidget(self.btn_refresh)
+        self.btn_import_files = QPushButton("Importuj pliki / ZIP / JSON…")
+        self.btn_import_files.clicked.connect(self._on_import_files)
+        top.addWidget(self.btn_import_files)
+        self.btn_import_dir = QPushButton("Importuj katalog…")
+        self.btn_import_dir.clicked.connect(self._on_import_dir)
+        top.addWidget(self.btn_import_dir)
+        self.btn_scan_inc = QPushButton("Skanuj Incoming/")
+        self.btn_scan_inc.setToolTip(f"Skanuj {self.bank.incoming_dir} bez usuwania plików źródłowych")
+        self.btn_scan_inc.clicked.connect(lambda: self._scan_incoming(notify_empty=True))
+        top.addWidget(self.btn_scan_inc)
+        self.cb_watch_inc = QCheckBox("Monitoruj Incoming/")
+        self.cb_watch_inc.toggled.connect(self._toggle_watcher)
+        top.addWidget(self.cb_watch_inc)
+        self.btn_export_flow = QPushButton("Eksportuj pakiet (Google Flow)…")
+        self.btn_export_flow.clicked.connect(self._on_export_flow_pack)
+        top.addWidget(self.btn_export_flow)
         lay.addLayout(top)
 
-        # Filters
+        # Band gallery (horizontal strip)
+        gal_box = QGroupBox("Zespoły w banku (przeciągnij pliki MP4 / JSON / ZIP / katalog na okno, aby zaimportować)")
+        gl = QVBoxLayout(gal_box)
+        self.band_gallery = QListWidget()
+        self.band_gallery.setFlow(QListWidget.LeftToRight)
+        self.band_gallery.setMaximumHeight(68)
+        self.band_gallery.itemClicked.connect(self._on_gallery_click)
+        gl.addWidget(self.band_gallery)
+        lay.addWidget(gal_box)
+
+        # Filters row
         flt = QHBoxLayout()
         flt.addWidget(QLabel("Zespół:"))
         self.cb_band = QComboBox()
@@ -272,8 +329,8 @@ class ClipBankTab(QWidget):
         flt.addWidget(QLabel("Format:"))
         self.cb_aspect = QComboBox()
         self.cb_aspect.addItem("Wszystkie", None)
-        self.cb_aspect.addItem("16:9 (poziomy)", "16:9")
-        self.cb_aspect.addItem("9:16 (pionowy)", "9:16")
+        self.cb_aspect.addItem("16:9", "16:9")
+        self.cb_aspect.addItem("9:16", "9:16")
         self.cb_aspect.currentIndexChanged.connect(self._reload_table)
         flt.addWidget(self.cb_aspect)
 
@@ -285,61 +342,131 @@ class ClipBankTab(QWidget):
         self.cb_venue.currentIndexChanged.connect(self._reload_table)
         flt.addWidget(self.cb_venue)
 
+        flt.addWidget(QLabel("Status:"))
+        self.cb_status = QComboBox()
+        self.cb_status.addItem("Wszystkie", None)
+        self.cb_status.addItem("Oczekuje na akceptację", "pending")
+        self.cb_status.addItem("Zaakceptowane", "accepted")
+        self.cb_status.addItem("Odrzucone", "rejected")
+        self.cb_status.currentIndexChanged.connect(self._reload_table)
+        flt.addWidget(self.cb_status)
+
+        flt.addWidget(QLabel("Pochodzenie:"))
+        self.cb_origin = QComboBox()
+        self.cb_origin.addItem("Wszystkie", None)
+        for o in ORIGINS:
+            self.cb_origin.addItem(ORIGIN_PL.get(o, o), o)
+        self.cb_origin.currentIndexChanged.connect(self._reload_table)
+        flt.addWidget(self.cb_origin)
+
+        self.ed_genre = QLineEdit()
+        self.ed_genre.setPlaceholderText("Gatunek…")
+        self.ed_genre.setMaximumWidth(120)
+        self.ed_genre.textChanged.connect(self._reload_table)
+        flt.addWidget(self.ed_genre)
+
+        self.ed_instr = QLineEdit()
+        self.ed_instr.setPlaceholderText("Instrument…")
+        self.ed_instr.setMaximumWidth(120)
+        self.ed_instr.textChanged.connect(self._reload_table)
+        flt.addWidget(self.ed_instr)
+
         self.ed_search = QLineEdit()
-        self.ed_search.setPlaceholderText("Filtruj po gatunku, instrumencie, prompcie…")
+        self.ed_search.setPlaceholderText("Szukaj (prompt, ID)…")
         self.ed_search.textChanged.connect(self._reload_table)
         flt.addWidget(self.ed_search, 1)
         lay.addLayout(flt)
 
-        # Main split: table + preview
+        # Main split: multi-select table + preview & actions
         mid = QHBoxLayout()
-        self.table = QTableWidget(0, 9)
+        self.table = QTableWidget(0, 10)
         self.table.setHorizontalHeaderLabels([
-            "ID klipu", "Zespół", "Format", "Miejsce", "Kadr", "Wokal", "Długość", "Akceptacja", "Użycia"
+            "ID klipu", "Zespół", "Format", "Miejsce", "Kadr", "Pochodzenie", "Audio", "Długość", "Status", "Użycia"
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
-        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setSelectionMode(QTableWidget.ExtendedSelection)
         self.table.itemSelectionChanged.connect(self._on_select)
         mid.addWidget(self.table, 3)
 
-        prev_box = QGroupBox("Podgląd i metadane")
+        prev_box = QGroupBox("Podgląd i zarządzanie")
         pv = QVBoxLayout(prev_box)
         self.lbl_thumb = QLabel("Wybierz klip")
         self.lbl_thumb.setAlignment(Qt.AlignCenter)
-        self.lbl_thumb.setMinimumSize(280, 180)
+        self.lbl_thumb.setMinimumSize(280, 170)
         pv.addWidget(self.lbl_thumb)
         self.lbl_meta = QLabel("")
         self.lbl_meta.setWordWrap(True)
         pv.addWidget(self.lbl_meta, 1)
 
-        act = QHBoxLayout()
-        self.btn_open = QPushButton("Otwórz wideo")
+        act1 = QHBoxLayout()
+        self.btn_open = QPushButton("Podgląd wideo")
         self.btn_open.clicked.connect(self._on_open_video)
-        act.addWidget(self.btn_open)
-        self.btn_accept = QPushButton("Akceptuj / Cofnij")
-        self.btn_accept.clicked.connect(self._on_toggle_accept)
-        act.addWidget(self.btn_accept)
-        self.btn_delete = QPushButton("Usuń klip")
+        act1.addWidget(self.btn_open)
+        self.btn_edit = QPushButton("Edytuj metadane…")
+        self.btn_edit.clicked.connect(self._on_edit_meta)
+        act1.addWidget(self.btn_edit)
+        pv.addLayout(act1)
+
+        act2 = QHBoxLayout()
+        self.btn_accept = QPushButton("Akceptuj zaznaczone")
+        self.btn_accept.clicked.connect(lambda: self._on_bulk_status("accepted"))
+        act2.addWidget(self.btn_accept)
+        self.btn_reject = QPushButton("Odrzuć zaznaczone")
+        self.btn_reject.clicked.connect(lambda: self._on_bulk_status("rejected"))
+        act2.addWidget(self.btn_reject)
+        self.btn_delete = QPushButton("Usuń")
         self.btn_delete.clicked.connect(self._on_delete)
-        act.addWidget(self.btn_delete)
-        pv.addLayout(act)
+        act2.addWidget(self.btn_delete)
+        pv.addLayout(act2)
         mid.addWidget(prev_box, 2)
         lay.addLayout(mid, 1)
 
-        self.refresh()
+        self._watch_timer = QTimer(self)
+        self._watch_timer.setInterval(8000)
+        self._watch_timer.timeout.connect(lambda: self._scan_incoming(notify_empty=False))
 
+        self.refresh()
+        if auto_scan_incoming:
+            QTimer.singleShot(500, lambda: self._scan_incoming(notify_empty=False))
+
+    # ------------------------------------------------------------------ drag & drop
+    def dragEnterEvent(self, ev):
+        if ev.mimeData().hasUrls():
+            ev.acceptProposedAction()
+
+    def dropEvent(self, ev):
+        paths_in = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
+        if paths_in:
+            self._run_import(paths_in)
+
+    # ------------------------------------------------------------------ data & filters
     def refresh(self):
+        st = self.bank.library_stats()
+        self.lbl_stats.setText(
+            f"<b>Bank klipów:</b> {self.bank.root} · Zespoły: {st['bands']} · "
+            f"Klipy: {st['total_clips']} (zaakceptowane: {st['accepted']}, oczekujące: {st['pending']}, odrzucone: {st['rejected']}) · "
+            f"16:9: {st['aspect_16_9']} / 9:16: {st['aspect_9_16']} · Rozmiar: {st['size_mb']:.1f} MB"
+        )
+        self._bands = self.bank.list_bands()
+
         cur_bid = self.cb_band.currentData()
         self.cb_band.blockSignals(True)
         self.cb_band.clear()
         self.cb_band.addItem("Wszystkie zespoły", None)
-        for b in self.bank.list_bands():
+        self.band_gallery.clear()
+        all_it = QListWidgetItem("Wszystkie zespoły")
+        all_it.setData(Qt.UserRole, None)
+        self.band_gallery.addItem(all_it)
+
+        for b in self._bands:
             cnt = b.get("clip_counts") or {}
-            self.cb_band.addItem(
-                f"{b['name']} (16:9: {cnt.get('16:9', 0)}, 9:16: {cnt.get('9:16', 0)})",
-                b["band_id"],
-            )
+            label = f"{b['name']} (16:9: {cnt.get('16:9', 0)}, 9:16: {cnt.get('9:16', 0)})"
+            self.cb_band.addItem(label, b["band_id"])
+            git = QListWidgetItem(f"{b['name']}\n{b['genre'] or '—'} · {cnt.get('total', 0)} kl.")
+            git.setData(Qt.UserRole, b["band_id"])
+            self.band_gallery.addItem(git)
+
         if cur_bid:
             idx = self.cb_band.findData(cur_bid)
             if idx >= 0:
@@ -347,24 +474,36 @@ class ClipBankTab(QWidget):
         self.cb_band.blockSignals(False)
         self._reload_table()
 
+    def _on_gallery_click(self, item: QListWidgetItem):
+        bid = item.data(Qt.UserRole)
+        idx = self.cb_band.findData(bid)
+        if idx >= 0:
+            self.cb_band.setCurrentIndex(idx)
+
     def _reload_table(self):
         self._clips = self.bank.list_clips(
             band_id=self.cb_band.currentData(),
             aspect=self.cb_aspect.currentData(),
             venue=self.cb_venue.currentData(),
+            status=self.cb_status.currentData(),
+            origin=self.cb_origin.currentData(),
+            genre=self.ed_genre.text(),
+            instrument=self.ed_instr.text(),
             search=self.ed_search.text(),
         )
         self.table.setRowCount(len(self._clips))
         for r, c in enumerate(self._clips):
+            audio_lbl = "usunięte (kopia)" if c.get("has_original_audio") else "brak"
             vals = [
                 c["clip_id"],
                 c["band_id"],
                 f"{c['aspect']} ({c['width']}×{c['height']})",
                 "Koncert" if c["venue"] == "concert" else "Studio",
                 c["framing"],
-                c["vocal_mode"],
+                ORIGIN_PL.get(c.get("origin"), c.get("origin") or "import"),
+                audio_lbl,
                 f"{c['duration_seconds']:.1f} s",
-                "TAK" if c["accepted"] else "NIE",
+                STATUS_PL.get(c.get("status"), c.get("status") or ""),
                 str(len(c.get("usage_history") or [])),
             ]
             for col, v in enumerate(vals):
@@ -373,11 +512,13 @@ class ClipBankTab(QWidget):
                 self.table.setItem(r, col, it)
         self._on_select()
 
+    def _selected_clips(self) -> list[dict]:
+        rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
+        return [self._clips[r] for r in rows if 0 <= r < len(self._clips)]
+
     def _selected_clip(self) -> dict | None:
-        row = self.table.currentRow()
-        if 0 <= row < len(self._clips):
-            return self._clips[row]
-        return None
+        sel = self._selected_clips()
+        return sel[0] if sel else None
 
     def _on_select(self):
         c = self._selected_clip()
@@ -387,22 +528,23 @@ class ClipBankTab(QWidget):
             self.lbl_meta.setText("")
             return
         if c.get("thumb_path") and Path(c["thumb_path"]).exists():
-            pm = QPixmap(c["thumb_path"]).scaled(280, 200, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pm = QPixmap(c["thumb_path"]).scaled(280, 190, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.lbl_thumb.setPixmap(pm)
         else:
             self.lbl_thumb.setPixmap(QPixmap())
             self.lbl_thumb.setText(f"{c['aspect']} · {c['width']}×{c['height']}")
         used = sorted({u["project_id"] for u in c.get("usage_history") or []})
         self.lbl_meta.setText(
-            f"<b>{c['clip_id']}</b> ({c['band_id']})<br>"
-            f"Gatunek: {c['genre'] or '—'} · Styl: {c['style'] or '—'}<br>"
-            f"Instrumenty: {', '.join(c['instruments']) or '—'}<br>"
-            f"BPM: {c['bpm'] or '—'} · Ruch: {c['motion_intensity']}<br>"
-            f"Model: {c['model'] or '—'} · Seed: {c['seed'] if c['seed'] is not None else '—'}<br>"
-            f"SHA-256: <code>{c['sha256'][:16]}…</code><br>"
-            f"Użyty w projektach: {', '.join(used) or 'brak'}"
+            f"<b>{c['clip_id']}</b> ({c['band_id']}) · <b>{STATUS_PL.get(c.get('status'), c.get('status'))}</b><br>"
+            f"Pochodzenie: {ORIGIN_PL.get(c.get('origin'), c.get('origin'))} · Model: {c['model'] or '—'}<br>"
+            f"Wideo: {c['width']}×{c['height']} ({c['aspect']}) · {c['fps']} fps · {c.get('codec') or c['format']}<br>"
+            f"Gatunek: {c['genre'] or '—'} · Instrumenty: {', '.join(c['instruments']) or '—'}<br>"
+            f"BPM: {c['bpm'] or '—'} · ID zewn.: {c.get('external_id') or '—'}<br>"
+            f"SHA-256: <code>{c['sha256'][:16]}…</code> · Użycia ({len(c.get('usage_history') or [])}): {', '.join(used) or 'brak'}<br>"
+            f"<i>Prompt: {(c.get('prompt') or '—')[:180]}</i>"
         )
 
+    # ------------------------------------------------------------------ actions
     def _on_new_band(self):
         name, ok = QInputDialog.getText(self, "Nowy zespół w Banku klipów", "Nazwa wirtualnego zespołu:")
         if not ok or not name.strip():
@@ -412,32 +554,84 @@ class ClipBankTab(QWidget):
         self.refresh()
         self.bank_changed.emit()
 
-    def _on_import(self):
-        bands = self.bank.list_bands()
-        if not bands:
-            QMessageBox.information(self, "Bank klipów", "Najpierw utwórz zespół w Banku klipów.")
-            return
-        dlg = _ImportClipDialog(bands, self)
-        if dlg.exec() != QDialog.Accepted:
-            return
-        v = dlg.values()
-        if not v["video_path"]:
-            return
-        try:
-            self.bank.add_clip(
-                band_id=v["band_id"],
-                video_path=v["video_path"],
-                venue=v["venue"],
-                vocal_mode="no_vocals",
-                accepted=True,
-                genre=v["genre"],
-                instruments=v["instruments"],
-                framing=v["framing"],
-            )
+    def _run_import(self, items: list[str]):
+        bid = self.cb_band.currentData()
+        rep = import_items(self.bank, items, band_id=bid)
+        self.refresh()
+        if rep["pending_ids"]:
+            idx = self.cb_status.findData("pending")
+            if idx >= 0:
+                self.cb_status.setCurrentIndex(idx)
+        self.bank_changed.emit()
+        msg = (
+            f"Zaimportowano (oczekujące na akceptację): {len(rep['imported'])}\n"
+            f"Pominięto duplikaty (SHA-256): {len(rep['duplicates'])}\n"
+            f"Pominięto niekompletne / nieobsługiwane: {len(rep['skipped_incomplete'])}\n"
+            f"Błędy: {len(rep['errors'])}"
+        )
+        QMessageBox.information(self, "Import do Banku klipów", msg)
+
+    def _on_import_files(self):
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "Importuj klipy / manifest JSON / ZIP / Takeout", "",
+            "Obsługiwane (*.mp4 *.mov *.mkv *.webm *.json *.zip);;Wszystkie (*.*)",
+        )
+        if files:
+            self._run_import(files)
+
+    def _on_import_dir(self):
+        d = QFileDialog.getExistingDirectory(self, "Wybierz katalog z klipami i manifestami")
+        if d:
+            self._run_import([d])
+
+    def _toggle_watcher(self, on: bool):
+        if on:
+            self._watch_timer.start()
+        else:
+            self._watch_timer.stop()
+
+    def _scan_incoming(self, notify_empty: bool = False):
+        rep = scan_incoming(self.bank, band_id=self.cb_band.currentData(), stability_wait_s=0.1)
+        if rep["imported"]:
             self.refresh()
+            idx = self.cb_status.findData("pending")
+            if idx >= 0:
+                self.cb_status.setCurrentIndex(idx)
             self.bank_changed.emit()
+            QMessageBox.information(
+                self, "Katalog Incoming/",
+                f"Wykryto i zaimportowano {len(rep['imported'])} nowych klipów z Incoming/.\n"
+                "Klipy oczekują na ręczną akceptację. Pliki źródłowe nie zostały usunięte.",
+            )
+        elif notify_empty:
+            QMessageBox.information(
+                self, "Katalog Incoming/",
+                f"Brak nowych plików do zaimportowania w {self.bank.incoming_dir}\n"
+                f"(duplikaty: {len(rep['duplicates'])}, niekompletne: {len(rep['skipped_incomplete'])}).",
+            )
+
+    def _on_export_flow_pack(self):
+        bid = self.cb_band.currentData()
+        if not bid:
+            if not self._bands:
+                QMessageBox.information(self, "Eksport zespołu", "Najpierw utwórz zespół w Banku klipów.")
+                return
+            labels = [f"{b['name']} ({b['band_id']})" for b in self._bands]
+            chosen, ok = QInputDialog.getItem(self, "Eksport pakietu Google Flow", "Wybierz zespół:", labels, 0, False)
+            if not ok:
+                return
+            bid = self._bands[labels.index(chosen)]["band_id"]
+        try:
+            res = export_band_flow_pack(self.bank, bid, create_zip=True)
+            QMessageBox.information(
+                self, "Pakiet Google Flow wyeksportowany",
+                f"Zespół: {bid}\n"
+                f"Folder: {res['export_dir']}\n"
+                f"ZIP: {res['zip_path']}\n"
+                f"Prompty instrumentalne (bez śpiewu): 16:9 ({res['prompts_16x9_count']}), 9:16 ({res['prompts_9x16_count']}).",
+            )
         except Exception as e:
-            QMessageBox.warning(self, "Błąd importu", str(e))
+            QMessageBox.warning(self, "Błąd eksportu", str(e))
 
     def _on_open_video(self):
         c = self._selected_clip()
@@ -447,31 +641,44 @@ class ClipBankTab(QWidget):
             except Exception as e:
                 QMessageBox.warning(self, "Podgląd", str(e))
 
-    def _on_toggle_accept(self):
+    def _on_edit_meta(self):
         c = self._selected_clip()
         if not c:
             return
-        self.bank.set_accepted(c["clip_id"], not c["accepted"])
-        self._reload_table()
+        dlg = _EditMetadataDialog(c, self._bands, self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        try:
+            self.bank.update_clip_metadata(c["clip_id"], **dlg.values())
+            self.refresh()
+            self.bank_changed.emit()
+        except Exception as e:
+            QMessageBox.warning(self, "Błąd edycji", str(e))
+
+    def _on_bulk_status(self, status: str):
+        sel = self._selected_clips()
+        if not sel:
+            return
+        self.bank.bulk_set_status([c["clip_id"] for c in sel], status)
+        self.refresh()
         self.bank_changed.emit()
 
     def _on_delete(self):
-        c = self._selected_clip()
-        if not c:
+        sel = self._selected_clips()
+        if not sel:
             return
-        try:
-            self.bank.delete_clip(c["clip_id"], force=False)
-        except ClipInUseError as e:
-            ans = QMessageBox.warning(
-                self,
-                "Klip używany w zapisanych projektach",
-                str(e) + "\n\nCzy na pewno chcesz usunąć ten klip z Banku klipów?",
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if ans == QMessageBox.Yes:
-                self.bank.delete_clip(c["clip_id"], force=True)
-            else:
-                return
+        for c in sel:
+            try:
+                self.bank.delete_clip(c["clip_id"], force=False)
+            except ClipInUseError as e:
+                ans = QMessageBox.warning(
+                    self,
+                    "Klip używany w zapisanych projektach",
+                    str(e) + "\n\nCzy na pewno chcesz usunąć ten klip z Banku klipów?",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No,
+                )
+                if ans == QMessageBox.Yes:
+                    self.bank.delete_clip(c["clip_id"], force=True)
         self.refresh()
         self.bank_changed.emit()

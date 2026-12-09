@@ -52,6 +52,7 @@ REPORTS = ROOT / "reports"
 DATASETS = ROOT / "datasets"
 PROJECTS = ROOT / "projects"
 CLIP_BANK = ROOT / "ClipBank"
+CLIP_BANK_INCOMING = CLIP_BANK / "Incoming"
 OLLAMA_MODELS = MODELS / "ollama"
 OLLAMA_HOME = CACHE / "ollama_home"  # USERPROFILE/HOME of the dedicated ollama serve (keys, cache)
 WSL_ROOT = "/mnt/" + ROOT.drive[:1].lower() + ROOT.as_posix()[2:] if ROOT.drive else ROOT.as_posix()

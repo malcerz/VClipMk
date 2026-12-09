@@ -29,6 +29,22 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 VALID_ASPECTS = ("16:9", "9:16")
 ASPECT_DIR = {"16:9": "16x9", "9:16": "9x16"}
 VALID_VENUES = ("concert", "studio")
+VALID_STATUSES = ("pending", "accepted", "rejected")
+ORIGINS = ("Veo", "Omni", "LTX", "Wan", "import")
+
+
+def detect_origin(model: str = "", source_hint: str = "") -> str:
+    """Classify clip origin: Veo / Omni / LTX / Wan / import (import własny)."""
+    s = f"{model or ''} {source_hint or ''}".lower()
+    if "veo" in s or "google flow" in s or "flow" in s:
+        return "Veo"
+    if "omni" in s:
+        return "Omni"
+    if "ltx" in s:
+        return "LTX"
+    if "wan" in s:
+        return "Wan"
+    return "import"
 
 
 class ClipInUseError(RuntimeError):
@@ -93,20 +109,50 @@ def _make_thumbnail(video_path: Path, thumb_path: Path) -> bool:
         return False
 
 
+def _strip_audio_stream_copy(src: Path, dst: Path) -> bool:
+    """Create a working video-only copy with FFmpeg stream copy (zero video recompression)."""
+    dst = paths.ensure_inside(dst, "kopia robocza bez audio ClipBank")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".tmp" + dst.suffix)
+    try:
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", str(src), "-map", "0:v:0",
+             "-c:v", "copy", "-an", "-movflags", "+faststart", str(tmp)],
+            env=paths.child_env(), check=True, capture_output=True, creationflags=NO_WINDOW,
+        )
+        os.replace(tmp, dst)
+        return dst.exists()
+    except Exception:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        return False
+
+
 def _probe_video(video_path: Path) -> dict:
     try:
         from src.editing import timeline as TL
         pr = TL.probe_media(video_path)
         v = pr.get("video") or {}
+        a = pr.get("audio") or {}
         return {
             "width": int(v.get("width") or 0),
             "height": int(v.get("height") or 0),
             "fps": round(float(TL.parse_rational(v.get("fps_rational") or 24)), 3),
             "duration_seconds": round(float(v.get("duration") or 0.0), 3),
+            "codec": str(v.get("codec") or ""),
+            "has_audio": bool(pr.get("has_audio")),
+            "audio_codec": str(a.get("codec") or ""),
             "format": video_path.suffix.lstrip(".").lower() or "mp4",
         }
     except Exception:
-        return {"width": 0, "height": 0, "fps": 24.0, "duration_seconds": 0.0, "format": video_path.suffix.lstrip(".").lower() or "mp4"}
+        return {
+            "width": 0, "height": 0, "fps": 24.0, "duration_seconds": 0.0,
+            "codec": "", "has_audio": False, "audio_codec": "",
+            "format": video_path.suffix.lstrip(".").lower() or "mp4",
+        }
 
 
 SCHEMA_SQL = """
@@ -179,8 +225,10 @@ class ClipBank:
         self._init_db()
 
     def _init_dirs(self):
-        for sub in ("bands", "clips/16x9", "clips/9x16", "thumbnails", "metadata"):
+        for sub in ("bands", "clips/16x9", "clips/9x16", "originals/16x9", "originals/9x16",
+                    "thumbnails", "metadata", "Incoming"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
+        self.incoming_dir = self.root / "Incoming"
 
     def _conn(self) -> sqlite3.Connection:
         con = sqlite3.connect(str(self.db_path))
@@ -190,6 +238,21 @@ class ClipBank:
     def _init_db(self):
         with self._conn() as con:
             con.executescript(SCHEMA_SQL)
+            # 1.0.7 non-destructive schema migration for existing SQLite databases
+            cols = {r["name"] for r in con.execute("PRAGMA table_info(clips)").fetchall()}
+            migrations = [
+                ("codec", "TEXT DEFAULT ''"),
+                ("origin", "TEXT DEFAULT 'import'"),
+                ("status", "TEXT DEFAULT 'accepted'"),
+                ("has_original_audio", "INTEGER DEFAULT 0"),
+                ("original_relpath", "TEXT DEFAULT ''"),
+                ("silent_relpath", "TEXT DEFAULT ''"),
+                ("external_id", "TEXT DEFAULT ''"),
+                ("musician_refs_json", "TEXT DEFAULT '[]'"),
+            ]
+            for col, ddl in migrations:
+                if col not in cols:
+                    con.execute(f"ALTER TABLE clips ADD COLUMN {col} {ddl}")
 
     # ------------------------------------------------------------------ bands
     def create_band(
@@ -318,15 +381,19 @@ class ClipBank:
         venue: str,
         vocal_mode: str = "no_vocals",
         accepted: bool = True,
+        allow_pending: bool = False,
         genre: str = "",
         style: str = "",
         instruments: list[str] | None = None,
         visible_musicians: list[str] | None = None,
+        musician_refs: list[str] | None = None,
         bpm: float | None = None,
         tempo_character: str = "",
         motion_intensity: str = "medium",
         framing: str = "full_band",
         model: str = "",
+        origin: str | None = None,
+        external_id: str = "",
         prompt: str = "",
         seed: int | None = None,
         width: int | None = None,
@@ -338,10 +405,14 @@ class ClipBank:
         clip_id: str | None = None,
         extra_meta: dict | None = None,
     ) -> dict:
-        """Add an accepted, non-vocal band clip to the global ClipBank.
+        """Add a non-vocal band clip to the global ClipBank.
 
-        Raises ValueError if ``vocal_mode != "no_vocals"`` or ``audio_binding`` is set
-        (vocal-synced clips cannot be stored as universal reusable material) or if not accepted.
+        * Rejects vocal-synced clips (``vocal_mode != "no_vocals"`` or ``audio_binding`` set).
+        * Requires ``accepted=True`` unless ``allow_pending=True`` (used by external/Flow importer,
+          which marks clips ``status="pending", accepted=False`` until explicitly approved by the user).
+        * If the source clip has an audio stream (e.g. Veo / Google Flow), keeps the original file
+          untouched in ``originals/`` and builds a working video-only copy via FFmpeg stream copy
+          (``-c:v copy -an``, zero video recompression).
         """
         if not self.get_band(band_id):
             raise ValueError(f"Nieznany zespół w ClipBank: {band_id}")
@@ -351,7 +422,7 @@ class ClipBank:
             raise ValueError(
                 f"Klip wokalny / zsynchronizowany (vocal_mode={vocal_mode!r}) nie kwalifikuje się do globalnego banku klipów."
             )
-        if not accepted:
+        if not accepted and not allow_pending:
             raise ValueError("Do globalnego banku klipów kwalifikują się wyłącznie klipy zaakceptowane przez użytkownika.")
 
         src = Path(video_path)
@@ -366,21 +437,41 @@ class ClipBank:
         aspect = aspect_from_dims(w, h)
         fps_v = float(fps or probed["fps"] or 24.0)
         dur_v = float(duration_seconds or probed["duration_seconds"] or 0.0)
+        codec_v = str(probed.get("codec") or "")
+        has_audio = bool(probed.get("has_audio"))
         fmt_v = probed["format"] or src.suffix.lstrip(".").lower() or "mp4"
         sha = paths.sha256_file(src)
 
-        # Deduplicate by (band_id, sha256, aspect)
+        # Deduplicate by SHA-256 (across bank or same aspect)
         with self._conn() as con:
             dup = con.execute(
-                "SELECT clip_id FROM clips WHERE band_id = ? AND sha256 = ? AND aspect = ?",
-                (band_id, sha, aspect),
+                "SELECT clip_id FROM clips WHERE sha256 = ? AND aspect = ?",
+                (sha, aspect),
             ).fetchone()
             if dup:
-                return self.get_clip(dup["clip_id"])
+                existing = self.get_clip(dup["clip_id"])
+                if existing:
+                    existing["_duplicate"] = True
+                return existing
 
         cid = clip_id or f"CB_{uuid.uuid4().hex[:10].upper()}"
         dst = self.root / "clips" / ASPECT_DIR[aspect] / band_id / f"{cid}.{fmt_v}"
-        link_mode = _safe_link_or_copy(src, dst)
+        orig_rel = ""
+        silent_rel = ""
+        if has_audio:
+            # 1.0.7: preserve original untouched, create working video-only copy via stream copy (-c:v copy -an)
+            orig_dst = self.root / "originals" / ASPECT_DIR[aspect] / band_id / f"{cid}_orig.{fmt_v}"
+            link_mode = _safe_link_or_copy(src, orig_dst)
+            orig_rel = orig_dst.relative_to(self.root).as_posix()
+            stripped = _strip_audio_stream_copy(orig_dst, dst)
+            if not stripped:
+                # Fallback: keep linked file if container cannot be stream-copied, mark in meta
+                link_mode = _safe_link_or_copy(orig_dst, dst)
+            silent_rel = dst.relative_to(self.root).as_posix()
+        else:
+            link_mode = _safe_link_or_copy(src, dst)
+            orig_rel = dst.relative_to(self.root).as_posix()
+            silent_rel = orig_rel
 
         thumb_rel = ""
         thumb_dst = self.root / "thumbnails" / f"{cid}.jpg"
@@ -389,10 +480,14 @@ class ClipBank:
 
         band = self.get_band(band_id)
         ts = _now()
+        status_v = "accepted" if accepted else "pending"
+        origin_v = origin if origin in ORIGINS else detect_origin(model, (extra_meta or {}).get("source_hint", ""))
         meta = {
             **(extra_meta or {}),
             "link_mode": link_mode,
             "source_project": source_project,
+            "audio_stripped_stream_copy": bool(has_audio and orig_rel != silent_rel),
+            "original_audio_codec": probed.get("audio_codec") or "",
         }
         rec = {
             "clip_id": cid,
@@ -402,6 +497,7 @@ class ClipBank:
             "venue": venue,
             "instruments": list(instruments or []),
             "visible_musicians": list(visible_musicians or []),
+            "musician_refs": list(musician_refs or []),
             "vocal_mode": "no_vocals",
             "bpm": float(bpm) if bpm is not None else None,
             "tempo_character": tempo_character or "",
@@ -411,14 +507,21 @@ class ClipBank:
             "height": h,
             "aspect": aspect,
             "format": fmt_v,
+            "codec": codec_v,
             "fps": round(fps_v, 3),
             "duration_seconds": round(dur_v, 3),
             "model": model or "",
+            "origin": origin_v,
+            "external_id": external_id or "",
             "prompt": prompt or "",
             "seed": int(seed) if seed is not None else None,
             "sha256": sha,
-            "accepted": True,
+            "accepted": bool(accepted),
+            "status": status_v,
+            "has_original_audio": has_audio,
             "file_relpath": dst.relative_to(self.root).as_posix(),
+            "original_relpath": orig_rel,
+            "silent_relpath": silent_rel,
             "thumb_relpath": thumb_rel,
             "created_at": ts,
             "meta": meta,
@@ -433,22 +536,35 @@ class ClipBank:
                    (clip_id, band_id, genre, style, venue, instruments_json, visible_musicians_json,
                     vocal_mode, bpm, tempo_character, motion_intensity, framing, width, height, aspect,
                     format, fps, duration_seconds, model, prompt, seed, sha256, accepted,
-                    file_relpath, thumb_relpath, created_at, meta_json)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    file_relpath, thumb_relpath, created_at, meta_json,
+                    codec, origin, status, has_original_audio, original_relpath, silent_relpath,
+                    external_id, musician_refs_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                           ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (cid, band_id, rec["genre"], rec["style"], venue,
                  json.dumps(rec["instruments"], ensure_ascii=False),
                  json.dumps(rec["visible_musicians"], ensure_ascii=False),
                  rec["vocal_mode"], rec["bpm"], rec["tempo_character"], rec["motion_intensity"],
                  rec["framing"], w, h, aspect, fmt_v, rec["fps"], rec["duration_seconds"],
-                 rec["model"], rec["prompt"], rec["seed"], sha, 1,
-                 rec["file_relpath"], thumb_rel, ts, json.dumps(meta, ensure_ascii=False)),
+                 rec["model"], rec["prompt"], rec["seed"], sha, 1 if accepted else 0,
+                 rec["file_relpath"], thumb_rel, ts, json.dumps(meta, ensure_ascii=False),
+                 codec_v, origin_v, status_v, 1 if has_audio else 0, orig_rel, silent_rel,
+                 rec["external_id"], json.dumps(rec["musician_refs"], ensure_ascii=False)),
             )
             if source_project:
                 con.execute(
                     "INSERT INTO usage_history (clip_id, project_id, project_clip_id, used_at) VALUES (?, ?, ?, ?)",
                     (cid, source_project, (extra_meta or {}).get("project_clip_id", ""), ts),
                 )
-        return self.get_clip(cid)
+        out = self.get_clip(cid)
+        if out:
+            out["_duplicate"] = False
+        return out
+
+    def find_by_sha256(self, sha256: str) -> dict | None:
+        with self._conn() as con:
+            row = con.execute("SELECT clip_id FROM clips WHERE sha256 = ?", (sha256,)).fetchone()
+        return self.get_clip(row["clip_id"]) if row else None
 
     def get_clip(self, clip_id: str) -> dict | None:
         with self._conn() as con:
@@ -464,8 +580,13 @@ class ClipBank:
         return self._clip_row(row, usages)
 
     def _clip_row(self, r, usages=None) -> dict:
+        keys = set(r.keys())
         fp = self.root / r["file_relpath"]
         tp = (self.root / r["thumb_relpath"]) if r["thumb_relpath"] else None
+        orig_rel = r["original_relpath"] if "original_relpath" in keys and r["original_relpath"] else r["file_relpath"]
+        silent_rel = r["silent_relpath"] if "silent_relpath" in keys and r["silent_relpath"] else r["file_relpath"]
+        accepted = bool(r["accepted"])
+        status = (r["status"] if "status" in keys and r["status"] else ("accepted" if accepted else "pending"))
         return {
             "clip_id": r["clip_id"],
             "band_id": r["band_id"],
@@ -474,6 +595,7 @@ class ClipBank:
             "venue": r["venue"],
             "instruments": json.loads(r["instruments_json"] or "[]"),
             "visible_musicians": json.loads(r["visible_musicians_json"] or "[]"),
+            "musician_refs": json.loads(r["musician_refs_json"] or "[]") if "musician_refs_json" in keys else [],
             "vocal_mode": r["vocal_mode"],
             "bpm": r["bpm"],
             "tempo_character": r["tempo_character"],
@@ -483,15 +605,23 @@ class ClipBank:
             "height": r["height"],
             "aspect": r["aspect"],
             "format": r["format"],
+            "codec": r["codec"] if "codec" in keys else "",
             "fps": r["fps"],
             "duration_seconds": r["duration_seconds"],
             "model": r["model"],
+            "origin": (r["origin"] if "origin" in keys and r["origin"] else detect_origin(r["model"])),
+            "external_id": r["external_id"] if "external_id" in keys else "",
             "prompt": r["prompt"],
             "seed": r["seed"],
             "sha256": r["sha256"],
-            "accepted": bool(r["accepted"]),
+            "accepted": accepted,
+            "status": status,
+            "has_original_audio": bool(r["has_original_audio"]) if "has_original_audio" in keys else False,
             "file_relpath": r["file_relpath"],
             "file_path": str(fp),
+            "original_relpath": orig_rel,
+            "original_path": str(self.root / orig_rel),
+            "silent_relpath": silent_rel,
             "thumb_path": str(tp) if (tp and tp.exists()) else None,
             "created_at": r["created_at"],
             "meta": json.loads(r["meta_json"] or "{}"),
@@ -506,6 +636,10 @@ class ClipBank:
         venue: str | None = None,
         vocal_mode: str | None = None,
         accepted_only: bool = False,
+        status: str | None = None,
+        origin: str | None = None,
+        genre: str = "",
+        instrument: str = "",
         search: str = "",
     ) -> list[dict]:
         clauses, params = [], []
@@ -522,7 +656,13 @@ class ClipBank:
             clauses.append("vocal_mode = ?")
             params.append(vocal_mode)
         if accepted_only:
-            clauses.append("accepted = 1")
+            clauses.append("accepted = 1 AND status = 'accepted'")
+        elif status:
+            clauses.append("status = ?")
+            params.append(status)
+        if origin:
+            clauses.append("origin = ?")
+            params.append(origin)
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
         with self._conn() as con:
             rows = con.execute(f"SELECT * FROM clips {where} ORDER BY created_at DESC", params).fetchall()
@@ -533,20 +673,124 @@ class ClipBank:
                 "project_id": u["project_id"], "project_clip_id": u["project_clip_id"], "used_at": u["used_at"]
             })
         out = [self._clip_row(r, by_cid.get(r["clip_id"], [])) for r in rows]
+        if genre and genre.strip():
+            gq = genre.strip().lower()
+            out = [c for c in out if gq in (c["genre"] or "").lower()]
+        if instrument and instrument.strip():
+            iq = instrument.strip().lower()
+            out = [c for c in out if any(iq in i.lower() for i in c["instruments"]) or iq in (c["framing"] or "").lower()]
         if search and search.strip():
             q = search.strip().lower()
             out = [
                 c for c in out
                 if q in c["clip_id"].lower() or q in c["genre"].lower() or q in c["style"].lower()
-                or q in c["prompt"].lower() or q in c["framing"].lower()
+                or q in c["prompt"].lower() or q in c["framing"].lower() or q in (c["origin"] or "").lower()
+                or q in (c["external_id"] or "").lower()
                 or any(q in i.lower() for i in c["instruments"])
             ]
         return out
 
-    def set_accepted(self, clip_id: str, accepted: bool) -> dict | None:
+    def set_status(self, clip_id: str, status: str) -> dict | None:
+        if status not in VALID_STATUSES:
+            raise ValueError(f"Nieznany status klipu: {status!r}")
+        acc = 1 if status == "accepted" else 0
         with self._conn() as con:
-            con.execute("UPDATE clips SET accepted = ? WHERE clip_id = ?", (1 if accepted else 0, clip_id))
+            con.execute("UPDATE clips SET status = ?, accepted = ? WHERE clip_id = ?", (status, acc, clip_id))
         return self.get_clip(clip_id)
+
+    def bulk_set_status(self, clip_ids: list[str], status: str) -> int:
+        if status not in VALID_STATUSES:
+            raise ValueError(f"Nieznany status klipu: {status!r}")
+        cids = [c for c in clip_ids if c]
+        if not cids:
+            return 0
+        acc = 1 if status == "accepted" else 0
+        with self._conn() as con:
+            con.executemany("UPDATE clips SET status = ?, accepted = ? WHERE clip_id = ?", [(status, acc, c) for c in cids])
+        return len(cids)
+
+    def set_accepted(self, clip_id: str, accepted: bool) -> dict | None:
+        return self.set_status(clip_id, "accepted" if accepted else "pending")
+
+    def update_clip_metadata(self, clip_id: str, **fields) -> dict | None:
+        """Edit clip metadata fields safely and persist to SQLite + JSON sidecar."""
+        c = self.get_clip(clip_id)
+        if not c:
+            return None
+        col_map = {
+            "band_id": "band_id", "genre": "genre", "style": "style", "venue": "venue",
+            "framing": "framing", "bpm": "bpm", "tempo_character": "tempo_character",
+            "motion_intensity": "motion_intensity", "model": "model", "origin": "origin",
+            "prompt": "prompt", "external_id": "external_id",
+        }
+        sets, params = [], []
+        for k, col in col_map.items():
+            if k in fields and fields[k] is not None:
+                v = fields[k]
+                if k == "venue" and v not in VALID_VENUES:
+                    raise ValueError(f"Nieprawidłowe miejsce: {v!r}")
+                if k == "band_id" and not self.get_band(v):
+                    raise ValueError(f"Nieznany zespół: {v!r}")
+                sets.append(f"{col} = ?")
+                params.append(v)
+        if "instruments" in fields and fields["instruments"] is not None:
+            sets.append("instruments_json = ?")
+            params.append(json.dumps(list(fields["instruments"]), ensure_ascii=False))
+        if "visible_musicians" in fields and fields["visible_musicians"] is not None:
+            sets.append("visible_musicians_json = ?")
+            params.append(json.dumps(list(fields["visible_musicians"]), ensure_ascii=False))
+        if "musician_refs" in fields and fields["musician_refs"] is not None:
+            sets.append("musician_refs_json = ?")
+            params.append(json.dumps(list(fields["musician_refs"]), ensure_ascii=False))
+        if sets:
+            params.append(clip_id)
+            with self._conn() as con:
+                con.execute(f"UPDATE clips SET {', '.join(sets)} WHERE clip_id = ?", params)
+        updated = self.get_clip(clip_id)
+        if updated:
+            meta_p = self.root / "metadata" / f"{clip_id}.json"
+            try:
+                meta_p.write_text(json.dumps(updated, ensure_ascii=False, indent=2), encoding="utf-8")
+            except OSError:
+                pass
+        return updated
+
+    def library_stats(self) -> dict:
+        """Return ClipBank counts and actual disk size (deduplicated by inode where possible)."""
+        with self._conn() as con:
+            row = con.execute(
+                """SELECT COUNT(*) AS total,
+                          SUM(CASE WHEN status='accepted' THEN 1 ELSE 0 END) AS accepted,
+                          SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
+                          SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END) AS rejected,
+                          SUM(CASE WHEN aspect='16:9' THEN 1 ELSE 0 END) AS c16,
+                          SUM(CASE WHEN aspect='9:16' THEN 1 ELSE 0 END) AS c9
+                   FROM clips"""
+            ).fetchone()
+            nbands = con.execute("SELECT COUNT(*) AS n FROM bands").fetchone()["n"]
+        seen_inodes = set()
+        total_bytes = 0
+        for p in self.root.rglob("*"):
+            if p.is_file():
+                try:
+                    st = p.stat()
+                    key = (st.st_dev, st.st_ino) if st.st_ino else (str(p), 0)
+                    if key not in seen_inodes:
+                        seen_inodes.add(key)
+                        total_bytes += st.st_size
+                except OSError:
+                    pass
+        return {
+            "bands": int(nbands or 0),
+            "total_clips": int(row["total"] or 0),
+            "accepted": int(row["accepted"] or 0),
+            "pending": int(row["pending"] or 0),
+            "rejected": int(row["rejected"] or 0),
+            "aspect_16_9": int(row["c16"] or 0),
+            "aspect_9_16": int(row["c9"] or 0),
+            "size_bytes": total_bytes,
+            "size_mb": round(total_bytes / (1024 * 1024), 2),
+        }
 
     def usages_of(self, clip_id: str) -> list[str]:
         with self._conn() as con:
@@ -582,7 +826,9 @@ class ClipBank:
         with self._conn() as con:
             con.execute("DELETE FROM usage_history WHERE clip_id = ?", (clip_id,))
             con.execute("DELETE FROM clips WHERE clip_id = ?", (clip_id,))
-        for p in (Path(c["file_path"]), self.root / "metadata" / f"{clip_id}.json",
+        for p in (Path(c["file_path"]),
+                  Path(c["original_path"]) if c.get("original_path") else None,
+                  self.root / "metadata" / f"{clip_id}.json",
                   Path(c["thumb_path"]) if c.get("thumb_path") else None):
             if p and p.exists():
                 try:

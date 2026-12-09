@@ -489,7 +489,7 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------------- P7.1 simple / advanced modes
     def make_model_manager(self):
         from src.gui.clipbank_tab import ClipBankTab
-        self.clipbank_tab = ClipBankTab(parent=self)
+        self.clipbank_tab = ClipBankTab(parent=self, auto_scan_incoming=True)
         self.tabs.addTab(self.clipbank_tab, 'Bank klipów')
         self.tabs.currentChanged.connect(lambda i: self.clipbank_tab.refresh()
                                          if self.tabs.widget(i) is self.clipbank_tab else None)

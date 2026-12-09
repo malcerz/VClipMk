@@ -456,7 +456,9 @@ class Orchestrator:
         t0 = time.perf_counter()
         # full analysis for every quality profile: the profile only changes video generation and export
         # (analysis is a small part of the total time and the director needs Music Flamingo + Qwen descriptions)
-        umode = (self.state.data.get("inputs") or {}).get("understanding_mode") or "auto"
+        inp = self.state.data.get("inputs") or {}
+        prof_key = str(inp.get("profile") or "standard").lower()
+        umode = inp.get("understanding_mode") or ("acestep" if prof_key in ("fast", "preview", "quick", "szybki") else "auto")
         engines = {"Librosa", "Beat This!", "SongFormer", "Music Flamingo", "Qwen"}
         if umode == "acestep":
             engines = {"Librosa", "Beat This!", "SongFormer", "ACE-Step", "Qwen"}
