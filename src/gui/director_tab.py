@@ -1161,6 +1161,26 @@ class DirectorTab(QWidget):
         f.addRow("Koncert / studio (mieszane)", self.band_ratio)
         self.band_a2v = QCheckBox("Audio-to-Video (eksperymentalne, bez gwarancji lip-sync)")
         self.band_a2v_vocals = QCheckBox("wokal z P2 dla wokalisty")
+        self.lipsync_enabled = QCheckBox("Synchronizacja ust (Lip-Sync, P5.5)")
+        self.lipsync_engine = QComboBox()
+        self.lipsync_engine.addItem("MuseTalk 1.5", "musetalk")
+        self.lipsync_engine.addItem("LTX Audio-to-Video (eksperymentalny)", "ltx_a2v")
+        self.lipsync_gender = QComboBox()
+        self.lipsync_gender.addItem("Automatyczny", "auto")
+        self.lipsync_gender.addItem("Męski", "male")
+        self.lipsync_gender.addItem("Żeński", "female")
+        self.lipsync_vocal_share = QSpinBox()
+        self.lipsync_vocal_share.setRange(0, 100)
+        self.lipsync_vocal_share.setSingleStep(5)
+        self.lipsync_vocal_share.setValue(40)
+        self.lipsync_vocal_share.setSuffix(" %")
+        self.lipsync_isolated = QCheckBox("Używaj izolowanego wokalu (Demucs z P2)")
+        self.lipsync_isolated.setChecked(True)
+        f.addRow("Lip-Sync", self.lipsync_enabled)
+        f.addRow("Silnik Lip-Sync", self.lipsync_engine)
+        f.addRow("Wokal", self.lipsync_gender)
+        f.addRow("Udział ujęć wokalnych", self.lipsync_vocal_share)
+        f.addRow("", self.lipsync_isolated)
         f.addRow("Występ", self.band_a2v)
         f.addRow("", self.band_a2v_vocals)
 
@@ -1170,7 +1190,12 @@ class DirectorTab(QWidget):
             self.band_ratio.setEnabled(on and self.band_venue.currentData() == "mixed")
             self.band_a2v.setEnabled(on)
             self.band_a2v_vocals.setEnabled(on and self.band_a2v.isChecked())
-        for sig in (self.band_share.valueChanged, self.band_venue.currentIndexChanged, self.band_a2v.toggled):
+            self.lipsync_enabled.setEnabled(on)
+            ls_on = on and self.lipsync_enabled.isChecked()
+            for wdg in (self.lipsync_engine, self.lipsync_gender, self.lipsync_vocal_share, self.lipsync_isolated):
+                wdg.setEnabled(ls_on)
+        for sig in (self.band_share.valueChanged, self.band_venue.currentIndexChanged, self.band_a2v.toggled,
+                    self.lipsync_enabled.toggled):
             sig.connect(band_enable)
         self._band_enable = band_enable
         box = QWidget()
@@ -1211,6 +1236,11 @@ class DirectorTab(QWidget):
         self.band_ratio.setValue(100.0 * bs["band_concert_ratio"])
         self.band_a2v.setChecked(bool(bs["band_a2v"]))
         self.band_a2v_vocals.setChecked(bool(bs["band_a2v_vocals"]))
+        self.lipsync_enabled.setChecked(bool(bs.get("lipsync_enabled", False)))
+        self.lipsync_engine.setCurrentIndex(max(0, self.lipsync_engine.findData(bs.get("lipsync_engine") or "musetalk")))
+        self.lipsync_gender.setCurrentIndex(max(0, self.lipsync_gender.findData(bs.get("lipsync_vocal_gender") or "auto")))
+        self.lipsync_vocal_share.setValue(int(round(100.0 * float(bs.get("lipsync_vocal_share", 0.40)))))
+        self.lipsync_isolated.setChecked(bool(bs.get("lipsync_use_isolated_vocals", True)))
         self._band_enable()
 
     def _settings_changed_elsewhere(self, d):
@@ -1222,7 +1252,9 @@ class DirectorTab(QWidget):
         mem = d.settings
         return any(disk.get(k) != mem.get(k) for k in ("video_type", "aesthetic", "directions", "concept_mode")) or             any((disk.get("budget") or {}).get(k) != (mem.get("budget") or {}).get(k)
                 for k in ("aspect", "width", "height", "profile", "max_clips", "excerpt_seconds", "excerpt_start",
-                          "band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals"))
+                          "band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals",
+                          "lipsync_enabled", "lipsync_engine", "lipsync_vocal_gender", "lipsync_vocal_share",
+                          "lipsync_use_isolated_vocals"))
 
     def _load_settings(self):
         s = self.director.settings
@@ -1252,7 +1284,12 @@ class DirectorTab(QWidget):
         b["fill_clip_budget"] = self.fill_budget.isChecked()
         b.update(band_share=round(self.band_share.value() / 100.0, 4), band_venue=self.band_venue.currentData(),
                  band_concert_ratio=round(self.band_ratio.value() / 100.0, 4), band_a2v=self.band_a2v.isChecked(),
-                 band_a2v_vocals=self.band_a2v_vocals.isChecked())
+                 band_a2v_vocals=self.band_a2v_vocals.isChecked(),
+                 lipsync_enabled=self.lipsync_enabled.isChecked(),
+                 lipsync_engine=self.lipsync_engine.currentData() or "musetalk",
+                 lipsync_vocal_gender=self.lipsync_gender.currentData() or "auto",
+                 lipsync_vocal_share=round(self.lipsync_vocal_share.value() / 100.0, 4),
+                 lipsync_use_isolated_vocals=self.lipsync_isolated.isChecked())
         b["custom_aspect"] = None
         if b["aspect"] == "custom":
             try:

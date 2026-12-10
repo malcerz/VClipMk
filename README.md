@@ -1,4 +1,8 @@
-# VClipMk 1.0.9
+# VClipMk 1.0.11
+
+Wersja 1.0.11 dodaje opcjonalny etap **P5.5 – Lip-Sync (MuseTalk 1.5)** w odseparowanym środowisku `environments\musetalk\` (PyTorch `cu130` dla RTX 5070 Ti / Blackwell SM120, FP16, wagi w `models\musetalk\`). Wykorzystuje wyizolowany wokal z Demucs (P2), rozszerzoną mapę aktywności wokalnej (`vocal_timeline.json` z rozróżnianiem płci głosu i ról wokalnych), śledzenie wyłącznie twarzy wybranego wokalisty (`MTCNN + InceptionResnetV1`), oddzielny zapis plików (`original.mp4`, `lipsync.mp4`, `vocal_fragment.wav`, `lipsync_metadata.json`), kontrolę jakości (QC), strażnika synchronizacji montażu oraz podpanel Lip-Sync w etapie „3. Ujęcia”. Szczegóły i pomiary w [raporcie 1.0.11](reports/RAPORT_1_0_11_MUSETALK_LIPSYNC.md).
+
+Wersja 1.0.10 wyeliminowała wszystkie wyskakujące okna konsoli (centralny `process_utils.py`, ciche uruchamianie `VClipMk.pyw` / `VClipMk.vbs`), wdrożyła centralny system logowania (`logging_hub.py`, rozbudowana zakładka Log z rotacją w `logs\vclipmk.log`), naprawiła błąd `NvVFXError (code -7)` przez inteligentne skalowanie per klip oraz wprowadziła klasyfikator komunikatów błędów ([raport 1.0.10](reports/RAPORT_1_0_10_SILENT_PROCESSES_LOGGING_EXPORT.md)).
 
 Wersja 1.0.9 uzupełnia ujęcia zespołu materiałem z Banku klipów zamiast zatrzymywać produkcję. W zakładce Bank klipów przycisk „Edytuj zespół” przypisuje referencje muzyków, sceny i studia (pliki, katalog lub ZIP). Pokrycie ujęć jest sprawdzane przed akceptacją scenariusza. Przycisk „Uzupełnij brakujące ujęcia” naprawia bieżący projekt bez powtarzania scenariusza. Szczegóły w [raporcie 1.0.9](reports/RAPORT_1_0_9_CLIPBANK_REFERENCES.md).
 

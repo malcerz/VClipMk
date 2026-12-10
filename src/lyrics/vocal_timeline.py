@@ -54,6 +54,25 @@ STATE_COLOR = {
 VOCAL_STATES = {"singing", "spoken", "whispered"}
 NON_VOCAL_STATES = {"instrumental", "silence"}
 
+VOCAL_ROLES = (
+    "instrumental",
+    "singing_male",
+    "singing_female",
+    "spoken",
+    "whispered",
+    "uncertain",
+    "silence",
+)
+VOCAL_ROLE_PL = {
+    "instrumental": "Występ instrumentalny",
+    "singing_male": "Śpiewający wokalista",
+    "singing_female": "Śpiewająca wokalistka",
+    "spoken": "Mowa",
+    "whispered": "Szept",
+    "uncertain": "Niepewna aktywność wokalna",
+    "silence": "Cisza",
+}
+
 INSTRUMENTAL_SECTION_TYPES = {"intro", "inst", "instrumental", "solo", "break", "outro", "interlude"}
 SILENCE_SECTION_TYPES = {"silence"}
 
@@ -112,6 +131,63 @@ def find_demucs_vocals(sha256: str | None) -> Path | None:
     return cands[-1] if cands else None
 
 
+def _estimate_f0_hz(y: np.ndarray, sr: int, t0: float, t1: float) -> float | None:
+    """Fast autocorrelation pitch estimate (Hz) on a vocal segment [t0, t1] in 75–420 Hz."""
+    i0 = max(0, int(t0 * sr))
+    i1 = min(len(y), int(t1 * sr))
+    seg = y[i0:i1]
+    win = int(0.04 * sr)  # 40 ms
+    hop = int(0.02 * sr)  # 20 ms
+    if len(seg) < win:
+        return None
+    min_lag = max(1, int(sr / 420.0))
+    max_lag = min(win - 1, int(sr / 75.0))
+    f0s = []
+    for pos in range(0, len(seg) - win, hop):
+        frame = seg[pos:pos + win]
+        rms = float(np.sqrt(np.mean(frame * frame)))
+        if rms < 0.015:
+            continue
+        frame = frame - float(np.mean(frame))
+        ac = np.correlate(frame, frame, mode="full")[win - 1:]
+        if ac[0] <= 1e-8:
+            continue
+        sub = ac[min_lag:max_lag + 1]
+        if len(sub) == 0:
+            continue
+        pk = int(np.argmax(sub))
+        if sub[pk] / ac[0] >= 0.35:
+            f0s.append(sr / float(min_lag + pk))
+    if len(f0s) < 3:
+        return None
+    return float(np.median(f0s))
+
+
+def _gender_from_f0(f0_hz: float | None, analysis_gender: str | None = None) -> str:
+    if f0_hz is not None:
+        if f0_hz <= 165.0:
+            return "male"
+        if f0_hz >= 205.0:
+            return "female"
+    if analysis_gender in ("male", "female"):
+        return analysis_gender
+    return "uncertain"
+
+
+def _analysis_vocal_gender(analysis: dict | None) -> str | None:
+    if not analysis:
+        return None
+    mf = (analysis.get("music_flamingo") or {}).get("answers") or {}
+    v = " ".join(str(x or "") for x in (analysis.get("vocals"), mf.get("vocals")))
+    has_f = bool(re.search(r"\b(female|woman|women|soprano|alto|wokalistka|żeński)\b", v, re.I))
+    has_m = bool(re.search(r"\b(male|man|men|baritone|tenor|bass voice|wokalista|męski)\b", v, re.I))
+    if has_f and not has_m:
+        return "female"
+    if has_m and not has_f:
+        return "male"
+    return None
+
+
 def _analyze_vocals_wav(vocals_wav: Path, duration: float, hop: float = GRID_HOP) -> dict | None:
     """Decode Demucs isolated vocals and compute per-bin RMS, harmonicity, and spectral flatness."""
     try:
@@ -160,6 +236,8 @@ def _analyze_vocals_wav(vocals_wav: Path, duration: float, hop: float = GRID_HOP
         "rel_rms": rel_rms,
         "harmonicity": harm,
         "flatness": flat,
+        "samples": y,
+        "sr": sr,
     }
 
 
@@ -549,16 +627,58 @@ def build_vocal_timeline(
             })
             cur_start = idx
 
+    # 1.0.11: Annotate each region with vocal_role (singing_male / singing_female / spoken / whispered / instrumental / uncertain)
+    an_gender = _analysis_vocal_gender(analysis)
+    voc_y = demucs_info.get("samples") if isinstance(demucs_info, dict) else None
+    voc_sr = int(demucs_info.get("sr", 16000)) if isinstance(demucs_info, dict) else 16000
+    f0_all: list[float] = []
+    gender_secs = {"male": 0.0, "female": 0.0, "uncertain": 0.0}
+    for r in regions:
+        st_name = r["state"]
+        f0 = None
+        g = "uncertain"
+        if st_name in VOCAL_STATES:
+            if voc_y is not None and r["duration"] >= 0.25:
+                f0 = _estimate_f0_hz(voc_y, voc_sr, r["start"], r["end"])
+                if f0 is not None:
+                    f0_all.append(f0)
+            g = _gender_from_f0(f0, an_gender)
+            gender_secs[g] = gender_secs.get(g, 0.0) + r["duration"]
+        if st_name == "singing":
+            role = "singing_male" if g == "male" else "singing_female" if g == "female" else "uncertain"
+        elif st_name in ("instrumental", "spoken", "whispered", "uncertain", "silence"):
+            role = st_name
+        else:
+            role = "uncertain"
+        r["vocal_role"] = role
+        r["vocal_role_pl"] = VOCAL_ROLE_PL.get(role, STATE_PL.get(st_name, st_name))
+        r["voice_gender"] = g if st_name in VOCAL_STATES else None
+        r["median_f0_hz"] = round(f0, 1) if f0 is not None else None
+
     # Summary statistics per state
     totals = {s: 0.0 for s in STATES}
     for r in regions:
         totals[r["state"]] += r["duration"]
+    if gender_secs["male"] > gender_secs["female"] * 1.25 and gender_secs["male"] > 0.5:
+        dom_gender = "male"
+    elif gender_secs["female"] > gender_secs["male"] * 1.25 and gender_secs["female"] > 0.5:
+        dom_gender = "female"
+    elif an_gender in ("male", "female"):
+        dom_gender = an_gender
+    else:
+        dom_gender = "uncertain"
     summary = {
         "duration_seconds": round(duration, 3),
         "region_count": len(regions),
         "seconds_by_state": {k: round(v, 3) for k, v in totals.items()},
         "share_by_state": {k: round(v / max(0.001, duration), 4) for k, v in totals.items()},
         "has_vocals": any(totals[s] > 0.2 for s in VOCAL_STATES) or totals["uncertain"] > 0.2,
+        "voice_summary": {
+            "dominant_gender": dom_gender,
+            "median_f0_hz": round(float(np.median(f0_all)), 1) if f0_all else None,
+            "seconds_by_gender": {k: round(v, 3) for k, v in gender_secs.items()},
+            "singing_seconds": round(totals["singing"], 3),
+        },
     }
 
     tl = {

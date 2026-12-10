@@ -32,6 +32,16 @@ VALID_VENUES = ("concert", "studio")
 VALID_STATUSES = ("pending", "accepted", "rejected")
 ORIGINS = ("Veo", "Omni", "LTX", "Wan", "import")
 
+# 1.0.11: Optional base vocalist clip categories intended as reusable input for Lip-Sync (MuseTalk).
+# Originals in ClipBank are NEVER modified; lip-synced outputs are bound strictly to one song/fragment.
+VOCALIST_BASE_CATEGORIES = {
+    "vocalist_male_mic": "Wokalista przy mikrofonie (baza Lip-Sync)",
+    "vocalist_female_mic": "Wokalistka przy mikrofonie (baza Lip-Sync)",
+    "vocalist_male_studio": "Wokalista w studiu (baza Lip-Sync)",
+    "vocalist_female_concert": "Wokalistka na koncercie (baza Lip-Sync)",
+}
+VALID_VOCAL_MODES = ("no_vocals", "lipsync_base")
+
 
 def detect_origin(model: str = "", source_hint: str = "") -> str:
     """Classify clip origin: Veo / Omni / LTX / Wan / import (import własny)."""

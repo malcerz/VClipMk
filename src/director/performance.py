@@ -37,6 +37,8 @@ VENUES = ("concert", "studio", "mixed")
 VENUE_PL = {"concert": "Koncert", "studio": "Studio / sala prób", "mixed": "Mieszane"}
 DEFAULTS = {"band_share": 0.0, "band_venue": "concert", "band_concert_ratio": 0.5, "band_a2v": False,
             "band_a2v_vocals": True, "band_lipsync_confirmed": False,
+            "lipsync_enabled": False, "lipsync_engine": "musetalk", "lipsync_vocal_gender": "auto",
+            "lipsync_vocal_share": 0.40, "lipsync_use_isolated_vocals": True,
             "use_clip_bank": False, "clip_bank_band_id": "auto", "clip_bank_max_share": 0.5,
             "clip_bank_generate_missing": True, "clip_bank_propose_save": True}
 SHARE_STEP = 0.05
@@ -53,9 +55,94 @@ def settings_of(budget: dict | None) -> dict:
     out = {k: b.get(k, v) for k, v in DEFAULTS.items()}
     out["band_share"] = snap_share(out["band_share"])
     out["band_concert_ratio"] = min(1.0, max(0.0, round(float(out["band_concert_ratio"] or 0.0), 4)))
+    out["lipsync_vocal_share"] = snap_share(out.get("lipsync_vocal_share") if out.get("lipsync_vocal_share") is not None else 0.40)
+    if out.get("lipsync_engine") not in ("musetalk", "ltx_a2v"):
+        out["lipsync_engine"] = "musetalk"
+    if out.get("lipsync_vocal_gender") not in ("auto", "male", "female"):
+        out["lipsync_vocal_gender"] = "auto"
+    out["lipsync_enabled"] = bool(out.get("lipsync_enabled", False))
+    out["lipsync_use_isolated_vocals"] = bool(out.get("lipsync_use_isolated_vocals", True))
     if out["band_venue"] not in VENUES:
         out["band_venue"] = "concert"
     return out
+
+
+LIPSYNC_PROMPT_RULES_EN = (
+    "close-up or medium close-up, frontal or slight three-quarter face clearly visible, "
+    "natural subtle head and torso movement, moderate steady camera, face-illuminating lighting, "
+    "microphone positioned below mouth without obscuring lips, vocalist singing only (no instrument in hands)"
+)
+
+
+def plan_lipsync_summary(shots: list[dict], vocal_timeline: dict | None, budget: dict | None) -> dict:
+    """1.0.11: Compute planned singing vocalist time and estimated Lip-Sync operations.
+
+    ``lipsync_vocal_share`` (default 40%) is the target share of visible singing vocalist shots
+    ONLY within band-performance segments where active vocals actually occur — never across the
+    whole video and never during instrumental intros, breaks, or outros.
+    """
+    st = settings_of(budget)
+    regions = (vocal_timeline or {}).get("regions") or []
+    voice_summ = ((vocal_timeline or {}).get("summary") or {}).get("voice_summary") or {}
+    auto_gender = voice_summ.get("dominant_gender") or "uncertain"
+    chosen_gender = st["lipsync_vocal_gender"] if st["lipsync_vocal_gender"] in ("male", "female") else auto_gender
+
+    vocal_intervals = [
+        (float(r["start"]), float(r["end"]), r.get("state"), r.get("vocal_role"))
+        for r in regions
+        if r.get("state") in ("singing", "spoken", "whispered") and r.get("allow_singing_lips", True)
+    ]
+
+    band_vocal_shots = []
+    band_vocal_seconds = 0.0
+    for sh in shots or []:
+        kind = sh.get("kind") or sh.get("shot_kind") or "narrative"
+        if kind not in ("performance_concert", "performance_studio"):
+            continue
+        t0 = float(sh.get("start") or 0.0)
+        t1 = float(sh.get("end") or t0)
+        dur = max(0.0, t1 - t0)
+        if dur < 0.4:
+            continue
+        # Check overlap with verified active vocal regions
+        ov = 0.0
+        for vs, ve, _vst, _vr in vocal_intervals:
+            a, b = max(t0, vs), min(t1, ve)
+            if b > a:
+                ov += (b - a)
+        if ov >= min(dur * 0.55, 1.0):
+            band_vocal_seconds += dur
+            band_vocal_shots.append((sh, dur, ov))
+
+    target_vocal_s = band_vocal_seconds * st["lipsync_vocal_share"] if st["lipsync_enabled"] else 0.0
+    planned_s = 0.0
+    planned_ids: list[str] = []
+    if st["lipsync_enabled"] and target_vocal_s > 0.2:
+        # Prefer 3–6 s shots with highest vocal coverage
+        ranked = sorted(
+            band_vocal_shots,
+            key=lambda x: (abs(x[1] - 4.5), -(x[2] / max(0.01, x[1]))),
+        )
+        for sh, dur, _ov in ranked:
+            if planned_s >= target_vocal_s and planned_ids:
+                break
+            planned_s += dur
+            planned_ids.append(str(sh.get("id") or sh.get("clip_id") or len(planned_ids)))
+
+    return {
+        "enabled": st["lipsync_enabled"],
+        "engine": st["lipsync_engine"],
+        "vocal_gender_setting": st["lipsync_vocal_gender"],
+        "resolved_gender": chosen_gender,
+        "vocal_share_target": st["lipsync_vocal_share"],
+        "use_isolated_vocals": st["lipsync_use_isolated_vocals"],
+        "band_vocal_seconds": round(band_vocal_seconds, 2),
+        "target_singing_seconds": round(target_vocal_s, 2),
+        "planned_singing_seconds": round(planned_s, 2),
+        "planned_lipsync_ops": len(planned_ids),
+        "planned_shot_ids": planned_ids,
+        "ambiguous_gender": chosen_gender == "uncertain",
+    }
 
 
 def snap_share(v) -> float:
