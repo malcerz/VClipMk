@@ -141,10 +141,13 @@ def load_inputs(audio_path, analysis, alignment=None, lyrics_text=None, directio
     has_text = bool(text and text.strip())
     tiers = {t: sum(1 for ln in lines if ln["tier"] == t) for t in ("anchor", "approximate", "meaning_only")}
     pdir = Path(project_dir) if project_dir else paths.project_dir(audio_path, sha256=sha)
-    try:
-        vtl = VT.load_or_build(pdir, analysis=analysis, alignment=alignment) if pdir.exists() else VT.build_vocal_timeline(
-            pdir, analysis=analysis, alignment=alignment, save=False)
-    except Exception:
+    if pdir.exists():
+        try:
+            vtl = VT.load_or_build(pdir, analysis=analysis, alignment=alignment)
+        except (OSError, ValueError, json.JSONDecodeError):
+            # Only fall back on unreadable/corrupted cache files; never mask programming errors (NameError/TypeError/...)
+            vtl = VT.build_vocal_timeline(pdir, analysis=analysis, alignment=alignment, save=False)
+    else:
         vtl = VT.build_vocal_timeline(pdir, analysis=analysis, alignment=alignment, save=False)
     ctx = {
         "audio": {"path": str(audio_path), "name": Path(audio_path).name, "sha256": sha, "duration_seconds": duration},

@@ -56,6 +56,7 @@ NON_VOCAL_STATES = {"instrumental", "silence"}
 
 VOCAL_ROLES = (
     "instrumental",
+    "singing",
     "singing_male",
     "singing_female",
     "spoken",
@@ -65,6 +66,7 @@ VOCAL_ROLES = (
 )
 VOCAL_ROLE_PL = {
     "instrumental": "Występ instrumentalny",
+    "singing": "Śpiew (płeć głosu nieokreślona)",
     "singing_male": "Śpiewający wokalista",
     "singing_female": "Śpiewająca wokalistka",
     "spoken": "Mowa",
@@ -627,10 +629,10 @@ def build_vocal_timeline(
             })
             cur_start = idx
 
-    # 1.0.11: Annotate each region with vocal_role (singing_male / singing_female / spoken / whispered / instrumental / uncertain)
+    # 1.0.11 / 1.0.12: Annotate each region with vocal_role without ever losing vocal activity when gender is uncertain
     an_gender = _analysis_vocal_gender(analysis)
-    voc_y = demucs_info.get("samples") if isinstance(demucs_info, dict) else None
-    voc_sr = int(demucs_info.get("sr", 16000)) if isinstance(demucs_info, dict) else 16000
+    voc_y = demucs.get("samples") if isinstance(demucs, dict) else None
+    voc_sr = int(demucs.get("sr", 16000)) if isinstance(demucs, dict) else 16000
     f0_all: list[float] = []
     gender_secs = {"male": 0.0, "female": 0.0, "uncertain": 0.0}
     for r in regions:
@@ -645,7 +647,7 @@ def build_vocal_timeline(
             g = _gender_from_f0(f0, an_gender)
             gender_secs[g] = gender_secs.get(g, 0.0) + r["duration"]
         if st_name == "singing":
-            role = "singing_male" if g == "male" else "singing_female" if g == "female" else "uncertain"
+            role = "singing_male" if g == "male" else "singing_female" if g == "female" else "singing"
         elif st_name in ("instrumental", "spoken", "whispered", "uncertain", "silence"):
             role = st_name
         else:
@@ -712,6 +714,73 @@ def build_vocal_timeline(
     return tl
 
 
+def ensure_schema_fields(tl: dict, analysis: dict | None = None) -> tuple[dict, bool]:
+    """1.0.12: Backfill 1.0.11+ vocal_role / voice_summary fields onto older cached vocal_timeline.json
+    without discarding existing regions or manual_overrides."""
+    changed = False
+    an_gender = _analysis_vocal_gender(analysis)
+    regions = tl.get("regions") or []
+    gender_secs = {"male": 0.0, "female": 0.0, "uncertain": 0.0}
+    f0_all: list[float] = []
+    singing_secs = 0.0
+
+    for r in regions:
+        st_name = str(r.get("state") or "uncertain")
+        dur = float(r.get("duration") or max(0.0, float(r.get("end") or 0.0) - float(r.get("start") or 0.0)))
+        if st_name == "singing":
+            singing_secs += dur
+        f0 = r.get("median_f0_hz")
+        if f0 is not None:
+            f0_all.append(float(f0))
+        if st_name in VOCAL_STATES:
+            g = r.get("voice_gender")
+            if g not in ("male", "female", "uncertain"):
+                g = _gender_from_f0(f0, an_gender)
+                r["voice_gender"] = g
+                changed = True
+            gender_secs[g] = gender_secs.get(g, 0.0) + dur
+        else:
+            if "voice_gender" not in r:
+                r["voice_gender"] = None
+                changed = True
+            g = None
+        if "median_f0_hz" not in r:
+            r["median_f0_hz"] = None
+            changed = True
+        if not r.get("vocal_role") or (st_name == "singing" and r.get("vocal_role") == "uncertain"):
+            if st_name == "singing":
+                role = "singing_male" if g == "male" else "singing_female" if g == "female" else "singing"
+            elif st_name in ("instrumental", "spoken", "whispered", "uncertain", "silence"):
+                role = st_name
+            else:
+                role = "uncertain"
+            r["vocal_role"] = role
+            r["vocal_role_pl"] = VOCAL_ROLE_PL.get(role, STATE_PL.get(st_name, st_name))
+            changed = True
+        elif "vocal_role_pl" not in r:
+            r["vocal_role_pl"] = VOCAL_ROLE_PL.get(r["vocal_role"], STATE_PL.get(st_name, st_name))
+            changed = True
+
+    summ = tl.setdefault("summary", {})
+    if "voice_summary" not in summ:
+        if gender_secs["male"] > gender_secs["female"] * 1.25 and gender_secs["male"] > 0.5:
+            dom_gender = "male"
+        elif gender_secs["female"] > gender_secs["male"] * 1.25 and gender_secs["female"] > 0.5:
+            dom_gender = "female"
+        elif an_gender in ("male", "female"):
+            dom_gender = an_gender
+        else:
+            dom_gender = "uncertain"
+        summ["voice_summary"] = {
+            "dominant_gender": dom_gender,
+            "median_f0_hz": round(float(np.median(f0_all)), 1) if f0_all else None,
+            "seconds_by_gender": {k: round(v, 3) for k, v in gender_secs.items()},
+            "singing_seconds": round(singing_secs, 3),
+        }
+        changed = True
+    return tl, changed
+
+
 def load_or_build(
     project_dir: str | Path,
     analysis: dict | None = None,
@@ -730,8 +799,15 @@ def load_or_build(
                     cur_off = round(float(alignment.get("global_offset_seconds") or 0.0), 4)
                     if abs(cur_off - float(tl.get("global_offset_seconds") or 0.0)) > 1e-3:
                         return build_vocal_timeline(pdir, analysis=analysis, alignment=alignment, save=True)
+                tl, changed = ensure_schema_fields(tl, analysis=analysis)
+                if changed:
+                    try:
+                        out_p = paths.ensure_inside(p, "aktualizacja vocal_timeline.json")
+                        out_p.write_text(json.dumps(tl, ensure_ascii=False, indent=2), encoding="utf-8")
+                    except OSError:
+                        pass
                 return tl
-        except Exception:
+        except (OSError, ValueError, TypeError):
             pass
     return build_vocal_timeline(pdir, analysis=analysis, alignment=alignment, save=True)
 

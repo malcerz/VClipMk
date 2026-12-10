@@ -1,4 +1,6 @@
-# VClipMk 1.0.11
+# VClipMk 1.0.12
+
+Wersja 1.0.12 (HOTFIX) naprawia błąd `NameError: name 'demucs_info' is not defined` w `src/lyrics/vocal_timeline.py`, zachowuje aktywność wokalną przy niepewnej płci głosu (`vocal_role = "singing"`), automatycznie uzupełnia nowe pola w starszych plikach `vocal_timeline.json` bez utraty ręcznych korekt oraz poprawia obsługę wyjątków w `src/director/context.py` ([raport 1.0.12](reports/RAPORT_1_0_12_HOTFIX_VOCAL_TIMELINE.md)).
 
 Wersja 1.0.11 dodaje opcjonalny etap **P5.5 – Lip-Sync (MuseTalk 1.5)** w odseparowanym środowisku `environments\musetalk\` (PyTorch `cu130` dla RTX 5070 Ti / Blackwell SM120, FP16, wagi w `models\musetalk\`). Wykorzystuje wyizolowany wokal z Demucs (P2), rozszerzoną mapę aktywności wokalnej (`vocal_timeline.json` z rozróżnianiem płci głosu i ról wokalnych), śledzenie wyłącznie twarzy wybranego wokalisty (`MTCNN + InceptionResnetV1`), oddzielny zapis plików (`original.mp4`, `lipsync.mp4`, `vocal_fragment.wav`, `lipsync_metadata.json`), kontrolę jakości (QC), strażnika synchronizacji montażu oraz podpanel Lip-Sync w etapie „3. Ujęcia”. Szczegóły i pomiary w [raporcie 1.0.11](reports/RAPORT_1_0_11_MUSETALK_LIPSYNC.md).
 
