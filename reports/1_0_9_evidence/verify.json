@@ -1,0 +1,331 @@
+{
+  "version": "1.0.9",
+  "source_project_sha8": "fdb0067d",
+  "at": "2026-12-10 08:30:37",
+  "A_bank_reuse": {
+    "project_copy": "projekt_fdb0067d_109verify",
+    "before": {
+      "plan": {
+        "band_shots": 40,
+        "bank": 30,
+        "over_cap": 0,
+        "blocked": 10,
+        "generate": 0,
+        "generate_with_members": 0,
+        "distinct_bank_clips": 6,
+        "bank_bands": [
+          "malcerzpostwave_41508f"
+        ],
+        "llm_stage_status": {
+          "interpretation": "done",
+          "concepts": "done",
+          "bible": "done",
+          "story": "done",
+          "montage": "done",
+          "shot_plan": "done",
+          "prompts": "done",
+          "consistency": "done"
+        }
+      },
+      "storyboard": {
+        "frames": 40,
+        "accepted": 30,
+        "missing": [
+          "CLIP_022",
+          "CLIP_027",
+          "CLIP_032",
+          "CLIP_034",
+          "CLIP_035",
+          "CLIP_036",
+          "CLIP_037",
+          "CLIP_038",
+          "CLIP_039",
+          "CLIP_040"
+        ],
+        "complete": false,
+        "percent": 75.0,
+        "runnable": 0,
+        "auto_active": true
+      }
+    },
+    "coverage_before": {
+      "total": 40,
+      "from_bank": 40,
+      "over_cap": 10,
+      "to_generate": 0,
+      "blocked": 0,
+      "needs_references_pl": [],
+      "repairable": true,
+      "ok": false,
+      "planned": {
+        "from_bank": 30,
+        "blocked": 10,
+        "blocked_clip_ids": [
+          "CLIP_022",
+          "CLIP_027",
+          "CLIP_032",
+          "CLIP_034",
+          "CLIP_035",
+          "CLIP_036",
+          "CLIP_037",
+          "CLIP_038",
+          "CLIP_039",
+          "CLIP_040"
+        ],
+        "to_generate": 0
+      },
+      "proposals": [
+        "Uzupełnij brakujące ujęcia (10 z 10 można dobrać bez powtarzania scenariusza)."
+      ]
+    },
+    "coverage_text": "Bank klipów (MalcerzPostWave, 16:9): 40 ujęć zespołu — z banku 30, nowe generacje 0, nierozwiązane 10.\n10 ujęć zespołu użyje ponownie klipów z banku ponad limit 80% — zespół nie ma referencji muzyków do wygenerowania nowych ujęć.\n• Uzupełnij brakujące ujęcia (10 z 10 można dobrać bez powtarzania scenariusza).",
+    "director_status_before": {
+      "interpretation": "done",
+      "concepts": "done",
+      "bible": "done",
+      "story": "done",
+      "montage": "done",
+      "shot_plan": "done",
+      "prompts": "done",
+      "consistency": "done"
+    },
+    "scenario_check_errors": [
+      "Nierozwiązane ujęcia zespołu: CLIP_022, CLIP_027, CLIP_032, CLIP_034, CLIP_035, CLIP_036, CLIP_037, CLIP_038, CLIP_039, CLIP_040.\nBank klipów (MalcerzPostWave, 16:9): 40 ujęć zespołu — z banku 30, nowe generacje 0, nierozwiązane 10.\n10 ujęć zespołu użyje ponownie klipów z banku ponad limit 80% — zespół nie ma referencji muzyków do wygenerowania nowych ujęć.\n• Uzupełnij brakujące ujęcia (10 z 10 można dobrać bez powtarzania scenariusza)."
+    ],
+    "scenario_check_blocks_accept": true,
+    "storyboard_start_stopped_early": true,
+    "rematch": {
+      "matched": 40,
+      "within_cap": 30,
+      "over_cap": 10,
+      "locked": 30,
+      "to_generate": 0,
+      "blocked_after": 0,
+      "bank_share_planned": 1.0,
+      "over_cap_note_pl": "10 ujęć zespołu użyje ponownie klipów z banku ponad limit 80% — tak wybrano przy uzupełnianiu brakujących ujęć."
+    },
+    "seconds": 8.87,
+    "director_status_after": {
+      "interpretation": "done",
+      "concepts": "done",
+      "bible": "done",
+      "story": "done",
+      "montage": "done",
+      "shot_plan": "done",
+      "prompts": "done",
+      "consistency": "done"
+    },
+    "after": {
+      "plan": {
+        "band_shots": 40,
+        "bank": 40,
+        "over_cap": 10,
+        "blocked": 0,
+        "generate": 0,
+        "generate_with_members": 0,
+        "distinct_bank_clips": 6,
+        "bank_bands": [
+          "malcerzpostwave_41508f"
+        ],
+        "llm_stage_status": {
+          "interpretation": "done",
+          "concepts": "done",
+          "bible": "done",
+          "story": "done",
+          "montage": "done",
+          "shot_plan": "done",
+          "prompts": "done",
+          "consistency": "done"
+        }
+      },
+      "storyboard": {
+        "frames": 40,
+        "accepted": 40,
+        "missing": [],
+        "complete": true,
+        "percent": 100.0,
+        "runnable": 0,
+        "auto_active": true
+      },
+      "storyboard_next": [],
+      "scenario_accepted": true
+    },
+    "kept_frames": {
+      "before_ready": 30,
+      "unchanged": 30,
+      "versions_kept": true
+    },
+    "unchanged_inputs": {
+      "all": true,
+      "changed": []
+    }
+  },
+  "B_band_references": {
+    "imported": {
+      "vocalist_female": 1,
+      "guitarist": 1,
+      "bassist": 1,
+      "drummer": 1,
+      "full_band": 1,
+      "concert_stage": 1,
+      "recording_studio": 1
+    },
+    "unrecognized": [],
+    "lineup": [
+      {
+        "id": "CHAR_81",
+        "role": "vocalist",
+        "sings": true,
+        "instrument": null,
+        "gender": "female"
+      },
+      {
+        "id": "CHAR_82",
+        "role": "guitarist",
+        "sings": false,
+        "instrument": "electric guitar",
+        "gender": null
+      },
+      {
+        "id": "CHAR_83",
+        "role": "bassist",
+        "sings": false,
+        "instrument": "bass guitar",
+        "gender": null
+      },
+      {
+        "id": "CHAR_84",
+        "role": "drummer",
+        "sings": false,
+        "instrument": "drum kit",
+        "gender": null
+      }
+    ],
+    "venues_with_reference": {
+      "concert": true,
+      "studio": true
+    },
+    "references_shared_by_aspects": [
+      "bands\\malcerzpostwave_41508f\\refs"
+    ],
+    "coverage": {
+      "from_bank": 30,
+      "to_generate": 10,
+      "blocked": 0,
+      "needs_references_pl": [],
+      "missing_reference_warnings": [],
+      "ok": false,
+      "planned": {
+        "from_bank": 30,
+        "blocked": 10,
+        "blocked_clip_ids": [
+          "CLIP_022",
+          "CLIP_027",
+          "CLIP_032",
+          "CLIP_034",
+          "CLIP_035",
+          "CLIP_036",
+          "CLIP_037",
+          "CLIP_038",
+          "CLIP_039",
+          "CLIP_040"
+        ],
+        "to_generate": 0
+      },
+      "proposals": [
+        "Uzupełnij brakujące ujęcia (10 z 10 można dobrać bez powtarzania scenariusza).",
+        "Zwiększ wykorzystanie istniejących klipów: 10 z 10 nowych ujęć może użyć materiału z banku (bez generowania)."
+      ]
+    },
+    "rematch": {
+      "matched": 30,
+      "within_cap": 30,
+      "over_cap": 0,
+      "to_generate": 10,
+      "blocked_after": 0
+    },
+    "plan": {
+      "band_shots": 40,
+      "bank": 30,
+      "over_cap": 0,
+      "blocked": 0,
+      "generate": 10,
+      "generate_with_members": 10,
+      "distinct_bank_clips": 6,
+      "bank_bands": [
+        "malcerzpostwave_41508f"
+      ],
+      "llm_stage_status": {
+        "interpretation": "done",
+        "concepts": "done",
+        "bible": "done",
+        "story": "done",
+        "montage": "done",
+        "shot_plan": "done",
+        "prompts": "done",
+        "consistency": "done"
+      }
+    },
+    "director_status_after": {
+      "interpretation": "done",
+      "concepts": "done",
+      "bible": "done",
+      "story": "done",
+      "montage": "done",
+      "shot_plan": "done",
+      "prompts": "done",
+      "consistency": "done"
+    },
+    "bible_musicians": [
+      {
+        "id": "CHAR_81",
+        "role": "vocalist",
+        "reference": true
+      },
+      {
+        "id": "CHAR_82",
+        "role": "guitarist",
+        "reference": true
+      },
+      {
+        "id": "CHAR_83",
+        "role": "bassist",
+        "reference": true
+      },
+      {
+        "id": "CHAR_84",
+        "role": "drummer",
+        "reference": true
+      }
+    ],
+    "image_queue": {
+      "reference_jobs_from_bank": 5,
+      "clip_start_frames": 10,
+      "random_reference_generations": 0
+    },
+    "storyboard": {
+      "frames": 40,
+      "accepted": 30,
+      "missing": [
+        "CLIP_022",
+        "CLIP_027",
+        "CLIP_032",
+        "CLIP_034",
+        "CLIP_035",
+        "CLIP_036",
+        "CLIP_037",
+        "CLIP_038",
+        "CLIP_039",
+        "CLIP_040"
+      ],
+      "complete": false,
+      "percent": 77.8,
+      "runnable": 10,
+      "auto_active": true
+    },
+    "kept_frames": {
+      "before_ready": 30,
+      "unchanged": 30
+    }
+  }
+}

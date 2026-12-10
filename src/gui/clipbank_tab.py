@@ -267,6 +267,124 @@ class _EditMetadataDialog(QDialog):
         }
 
 
+class BandEditDialog(QDialog):
+    """1.0.9: reference pictures of a band (shared by 16:9 and 9:16, kept globally in ClipBank).
+
+    Every slot is optional — a production asks only for the references its missing shots need."""
+
+    def __init__(self, bank: ClipBank, band_id: str, parent=None):
+        super().__init__(parent)
+        from src.clipbank import references as R
+        self.R = R
+        self.bank = bank
+        self.band_id = band_id
+        self.pending: dict[str, list[str]] = {}
+        band = bank.get_band(band_id) or {}
+        self.setWindowTitle(f"Edytuj zespół — {band.get('name') or band_id}")
+        v = QVBoxLayout(self)
+        v.addWidget(QLabel("Referencje zespołu są wspólne dla 16:9 i 9:16 i zapisywane globalnie w Banku klipów. "
+                           "Żadna nie jest wymagana — uzupełnij te, których potrzebują brakujące ujęcia. "
+                           "Wokaliści nie grają na instrumentach."))
+        self.table = QTableWidget(len(R.SLOTS), 4)
+        self.table.setHorizontalHeaderLabels(["Rola / miejsce", "Pliki", "", ""])
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        for row, (slot, spec) in enumerate(R.SLOTS.items()):
+            it = QTableWidgetItem(spec[0])
+            it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+            self.table.setItem(row, 0, it)
+            pick = QPushButton("Wybierz…")
+            pick.clicked.connect(lambda _=False, s=slot: self._pick(s))
+            self.table.setCellWidget(row, 2, pick)
+            clear = QPushButton("Wyczyść")
+            clear.clicked.connect(lambda _=False, s=slot: self._set(s, []))
+            self.table.setCellWidget(row, 3, clear)
+        v.addWidget(self.table)
+        h = QHBoxLayout()
+        b_dir = QPushButton("Importuj katalog referencji…")
+        b_dir.clicked.connect(lambda: self._import(QFileDialog.getExistingDirectory(self, "Katalog z referencjami zespołu")))
+        h.addWidget(b_dir)
+        b_zip = QPushButton("Importuj ZIP referencji…")
+        b_zip.clicked.connect(lambda: self._import(QFileDialog.getOpenFileName(
+            self, "ZIP z referencjami zespołu", "", "Archiwum ZIP (*.zip)")[0]))
+        h.addWidget(b_zip)
+        h.addStretch(1)
+        v.addLayout(h)
+        self.lbl_status = QLabel("")
+        self.lbl_status.setWordWrap(True)
+        v.addWidget(self.lbl_status)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._save)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.resize(820, 520)
+        self._show(band)
+
+    def _current(self, band) -> dict[str, list[str]]:
+        cur = {k: [str(self.bank.root / x) for x in val] for k, val in (band.get("references") or {}).items()}
+        cur.update(self.pending)
+        return cur
+
+    def _show(self, band=None):
+        band = band or self.bank.get_band(self.band_id) or {}
+        cur = self._current(band)
+        for row, slot in enumerate(self.R.SLOTS):
+            files = cur.get(slot) or []
+            mark = " (nowe)" if slot in self.pending else ""
+            it = QTableWidgetItem((", ".join(Path(f).name for f in files) or "—") + mark)
+            it.setToolTip("\n".join(files))
+            it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+            self.table.setItem(row, 1, it)
+        st = self.R.status(band, root=self.bank.root)
+        members = ", ".join(f"{m['name_pl'] or m['role']}{'' if m['has_reference'] else ' (bez zdjęcia)'}"
+                            for m in st["members"]) or "brak"
+        self.lbl_status.setText(f"<b>Skład zespołu w banku:</b> {members}<br>"
+                                f"Scena koncertowa: {'jest' if st['venues'].get('concert') else 'brak'} · "
+                                f"Studio: {'jest' if st['venues'].get('studio') else 'brak'}"
+                                + ("<br><i>Zmiany zostaną zapisane po kliknięciu „Zapisz”.</i>" if self.pending else ""))
+
+    def _set(self, slot, files):
+        self.pending[slot] = list(files)
+        self._show()
+
+    def _pick(self, slot):
+        multi = slot in self.R.MULTI_SLOTS
+        flt = "Obrazy (*.png *.jpg *.jpeg *.webp *.bmp)"
+        if multi:
+            files, _ = QFileDialog.getOpenFileNames(self, self.R.SLOTS[slot][0], "", flt)
+        else:
+            f, _ = QFileDialog.getOpenFileName(self, self.R.SLOTS[slot][0], "", flt)
+            files = [f] if f else []
+        if files:
+            self._set(slot, files)
+
+    def _import(self, source):
+        if not source:
+            return
+        try:
+            found = self.R.scan_source(source)
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Import referencji", str(e))
+            return
+        for slot, files in found["assignments"].items():
+            self.pending[slot] = [str(f) for f in files]
+        self._show()
+        msg = "Rozpoznano: " + (", ".join(f"{self.R.SLOTS[k][0]} ({len(v)})" for k, v in found["assignments"].items())
+                                or "nic")
+        if found["unrecognized"]:
+            msg += "\nNierozpoznane nazwy (przypisz ręcznie): " + ", ".join(found["unrecognized"][:12])
+        QMessageBox.information(self, "Import referencji", msg)
+
+    def _save(self):
+        if self.pending:
+            try:
+                self.bank.set_band_references(self.band_id, self.pending)
+            except Exception as e:  # noqa: BLE001
+                QMessageBox.warning(self, "Edytuj zespół", str(e))
+                return
+        self.accept()
+
+
 class ClipBankTab(QWidget):
     """Dedicated 'Bank klipów' tab with Google Flow / ZIP / Takeout import,
     drag-and-drop, Incoming/ watcher, band gallery, batch accept/reject, metadata
@@ -291,6 +409,10 @@ class ClipBankTab(QWidget):
         self.btn_new_band = QPushButton("Utwórz zespół")
         self.btn_new_band.clicked.connect(self._on_new_band)
         top.addWidget(self.btn_new_band)
+        self.btn_edit_band = QPushButton("Edytuj zespół")
+        self.btn_edit_band.setToolTip("Referencje muzyków, sceny i studia wybranego zespołu (import katalogu lub ZIP)")
+        self.btn_edit_band.clicked.connect(self._on_edit_band)
+        top.addWidget(self.btn_edit_band)
         self.btn_import_files = QPushButton("Importuj pliki / ZIP / JSON…")
         self.btn_import_files.clicked.connect(self._on_import_files)
         top.addWidget(self.btn_import_files)
@@ -553,6 +675,25 @@ class ClipBankTab(QWidget):
         self.bank.create_band(name=name.strip(), genre=genre.strip())
         self.refresh()
         self.bank_changed.emit()
+
+    def _on_edit_band(self):
+        bid = self.cb_band.currentData()
+        if not bid:
+            bands = self.bank.list_bands()
+            if len(bands) == 1:
+                bid = bands[0]["band_id"]
+            elif bands:
+                names = [b["name"] for b in bands]
+                name, ok = QInputDialog.getItem(self, "Edytuj zespół", "Zespół:", names, 0, False)
+                if not ok:
+                    return
+                bid = bands[names.index(name)]["band_id"]
+            else:
+                QMessageBox.information(self, "Edytuj zespół", "Najpierw utwórz zespół.")
+                return
+        if BandEditDialog(self.bank, bid, self).exec() == QDialog.Accepted:
+            self.refresh()
+            self.bank_changed.emit()
 
     def _run_import(self, items: list[str]):
         bid = self.cb_band.currentData()

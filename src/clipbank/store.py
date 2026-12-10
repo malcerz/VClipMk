@@ -260,6 +260,9 @@ class ClipBank:
             for col, ddl in migrations:
                 if col not in cols:
                     con.execute(f"ALTER TABLE clips ADD COLUMN {col} {ddl}")
+            bcols = {r["name"] for r in con.execute("PRAGMA table_info(bands)").fetchall()}
+            if "references_json" not in bcols:  # 1.0.9 band reference images
+                con.execute("ALTER TABLE bands ADD COLUMN references_json TEXT DEFAULT '{}'")
 
     # ------------------------------------------------------------------ bands
     def create_band(
@@ -343,6 +346,96 @@ class ClipBank:
             refs=refs,
         )
 
+    # ------------------------------------------------------------------ 1.0.9 band references
+    def update_band(self, band_id: str, **fields) -> dict:
+        """Change a band definition (name, genre, style, lineup, instruments, venues, refs, references)."""
+        band = self.get_band(band_id)
+        if not band:
+            raise KeyError(f"Nie ma zespołu {band_id} w Banku klipów.")
+        allowed = ("name", "genre", "style", "lineup", "instruments", "venues", "refs", "references")
+        band.update({k: v for k, v in fields.items() if k in allowed and v is not None})
+        band["updated_at"] = _now()
+        bdir = paths.ensure_inside(self.root / "bands" / band_id, "definicja zespołu")
+        bdir.mkdir(parents=True, exist_ok=True)
+        rec = {k: band[k] for k in ("band_id", "name", "genre", "style", "lineup", "instruments", "venues", "refs",
+                                    "references", "created_at", "updated_at")}
+        (bdir / "band.json").write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+        with self._conn() as con:
+            con.execute(
+                """UPDATE bands SET name=?, genre=?, style=?, lineup_json=?, instruments_json=?, venues_json=?,
+                   refs_json=?, references_json=?, updated_at=? WHERE band_id=?""",
+                (rec["name"], rec["genre"], rec["style"], json.dumps(rec["lineup"], ensure_ascii=False),
+                 json.dumps(rec["instruments"], ensure_ascii=False), json.dumps(rec["venues"], ensure_ascii=False),
+                 json.dumps(rec["refs"], ensure_ascii=False), json.dumps(rec["references"], ensure_ascii=False),
+                 rec["updated_at"], band_id))
+        return self.get_band(band_id)
+
+    def set_band_references(self, band_id: str, assignments: dict, replace_slots: bool = True) -> dict:
+        """Copy reference pictures into ``bands/<id>/refs`` and rebuild the performers they define.
+
+        ``assignments``: {slot: path | [paths] | None}. A slot given with None / [] is cleared; slots not given are
+        kept. One set of references serves 16:9 and 9:16 (the bank stores them per band, never per project)."""
+        from src.clipbank import references as R
+        band = self.get_band(band_id)
+        if not band:
+            raise KeyError(f"Nie ma zespołu {band_id} w Banku klipów.")
+        rdir = paths.ensure_inside(self.root / "bands" / band_id / "refs", "referencje zespołu")
+        rdir.mkdir(parents=True, exist_ok=True)
+        refs_now = {k: list(v) for k, v in (band.get("references") or {}).items()}
+        for slot, files in (assignments or {}).items():
+            if slot not in R.SLOTS:
+                raise ValueError(f"Nieznany rodzaj referencji: {slot}")
+            files = [files] if isinstance(files, (str, Path)) else list(files or [])
+            if slot not in R.MULTI_SLOTS:
+                files = files[:1]
+            keep = [] if replace_slots else list(refs_now.get(slot) or [])
+            for i, f in enumerate(files):
+                sp = Path(f)
+                try:
+                    rel_existing = sp.resolve().relative_to(self.root.resolve()).as_posix()
+                except ValueError:
+                    rel_existing = None
+                if rel_existing and rel_existing.startswith(f"bands/{band_id}/refs/"):
+                    keep.append(rel_existing)
+                    continue
+                if not sp.is_file() or sp.suffix.lower() not in R.IMAGE_EXT:
+                    raise ValueError(f"To nie jest plik obrazu: {sp.name}")
+                try:  # a broken picture is refused here, not later in the storyboard queue
+                    from src.imagegen import imgutil
+                    imgutil.size(sp)
+                except Exception as e:  # noqa: BLE001
+                    raise ValueError(f"Nie można odczytać obrazu referencji {sp.name}: {e}") from e
+                n = len(keep)
+                dst = rdir / f"ref_{slot}{'' if n == 0 else f'_{n + 1}'}{sp.suffix.lower()}"
+                k = 1
+                while dst.exists() and dst.read_bytes() != sp.read_bytes():
+                    k += 1
+                    dst = rdir / f"ref_{slot}_{n + k}{sp.suffix.lower()}"
+                if not dst.exists():
+                    shutil.copy2(sp, dst)
+                keep.append(dst.relative_to(self.root).as_posix())
+            if keep:
+                refs_now[slot] = keep
+            else:
+                refs_now.pop(slot, None)
+        derived = R.derive_definition(band, refs_now)
+        return self.update_band(band_id, references=refs_now, **derived)
+
+    def import_band_references(self, band_id: str, source: str | Path, replace_slots: bool = True) -> dict:
+        """Import a folder or ZIP of references (``01_female_vocalist.png``, ``04_drummer.png``, ...)."""
+        from src.clipbank import references as R
+        found = R.scan_source(source)
+        if found["assignments"]:
+            band = self.set_band_references(band_id, found["assignments"], replace_slots=replace_slots)
+        else:
+            band = self.get_band(band_id)
+        return {"band": band, "imported": {k: len(v) for k, v in found["assignments"].items()},
+                "unrecognized": found["unrecognized"]}
+
+    def band_reference_status(self, band_id: str) -> dict:
+        from src.clipbank import references as R
+        return R.status(self.get_band(band_id), root=self.root)
+
     def get_band(self, band_id: str) -> dict | None:
         with self._conn() as con:
             row = con.execute("SELECT * FROM bands WHERE band_id = ?", (band_id,)).fetchone()
@@ -379,6 +472,7 @@ class ClipBank:
             "instruments": json.loads(r["instruments_json"] or "[]"),
             "venues": json.loads(r["venues_json"] or "{}"),
             "refs": json.loads(r["refs_json"] or "{}"),
+            "references": json.loads(r["references_json"] or "{}") if "references_json" in r.keys() else {},
             "created_at": r["created_at"],
             "updated_at": r["updated_at"],
         }

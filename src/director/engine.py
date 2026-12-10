@@ -159,7 +159,10 @@ class Director:
         band = PERF.deps(b, "bible")  # 1.0.3: empty when the band is off (fingerprints of earlier projects unchanged)
         catalog = self.ctx.get("clip_bank")
         if band and catalog:
-            band["definition"] = catalog["band"]
+            # 1.0.9: reference pictures are not part of the scenario's identity (adding them never repeats the story);
+            # an empty ``references`` key keeps the fingerprints of earlier projects unchanged
+            band["definition"] = {k: v for k, v in (catalog["band"] or {}).items() if k != "references"} \
+                if catalog["band"] else catalog["band"]
         if stage == "bible":
             return fingerprint([fp("concepts"), s.get("chosen_concept"), b["max_characters"], b["max_locations"], b.get("aspect"), b.get("width"), b.get("height")]
                                + ([band] if band else []))
@@ -697,8 +700,11 @@ class Director:
                 if not st.get("band_lipsync_confirmed") else "Synchronizacja ust oznaczona przez użytkownika jako potwierdzona."}
         return clips, cinfo, conflicts, info
 
-    def reselect_bank(self, replacement=None):
-        """Reassign performance material in the current plan without calling the LLM."""
+    def reselect_bank(self, replacement=None, only_missing=False, prefer_reuse=False):
+        """Reassign performance material in the current plan without calling the LLM.
+
+        1.0.9 ``only_missing``: clips that already use bank footage keep it; only the unresolved band shots are
+        matched again (``prefer_reuse``: reuse compatible footage of the same band before generating anything)."""
         self.load_context()
         montage = self.out("montage")
         bible = self.out("bible")
@@ -716,8 +722,10 @@ class Director:
             if not clip or not catalog or wanted not in {r["clip_id"] for r in CB_INT.alternatives(clip, catalog, uses, self.ctx)}:
                 raise ValueError("Wybrany klip nie pasuje do ujęcia.")
             previous[cid] = wanted
+        locked = {c["id"]: c["bank_clip_id"] for c in perf if c.get("bank_clip_id")} if only_missing else None
         info = CB_INT.apply_bank_to_performance(perf, montage["shots"], self.ctx, self.settings["budget"],
-                                               catalog=catalog, replacements=previous if replacement else None)
+                                               catalog=catalog, replacements=previous if replacement else None,
+                                               locked=locked, prefer_reuse=prefer_reuse)
         if replacement and clip.get("bank_clip_id") != wanted:
             raise ValueError("Wybrany klip nie mieści się w limicie udziału banku.")
         if catalog and (catalog["band"] or catalog["explicit"]):
@@ -726,11 +734,15 @@ class Director:
             members = PERF.band_members(bible["data"])
             target_band = band.get("bank_band_id")
             for c in perf:
-                if source_band != target_band:
+                # 1.0.9: a shot planned while the band had no musicians gets the musicians defined by its references
+                gains_members = (members and not c.get("member_ids") and c.get("consumes_ai_budget", True)
+                                 and c.get("material") != "bank_unavailable")
+                if source_band != target_band or gains_members:
                     c["member_ids"] = [m["id"] for m in members if not c.get("audio_binding") or m.get("sings")]
                     if c.get("framing") != "vocalist_profile" and not c.get("audio_binding"):
                         c["framing"] = "full_band" if members else "gear_detail"
-                if source_band != target_band or previous.get(c["id"]) or c.get("consumes_ai_budget") is False:
+                if (source_band != target_band or gains_members or previous.get(c["id"])
+                        or c.get("consumes_ai_budget") is False):
                     prompts["clips"][c["id"]] = self.performance_prompt(c, bible["data"])
             self._write("bible", bible)
             self._mark_output_changed("bible", bible, keep_downstream=True)

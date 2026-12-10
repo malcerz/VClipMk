@@ -162,7 +162,41 @@ def _within_cap(weights, cap):
     return selected
 
 
-def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project_id="", catalog=None, replacements=None):
+def generation_support(clip, band, root=None):
+    """1.0.9: can a missing performance shot be generated with the band's own people? -> (ok, needs, warnings).
+
+    ``needs`` lists reference slots (``src.clipbank.references.SLOTS``) without which a new shot would invent musicians.
+    A member defined in the bank (text or picture) is never random; a member without a picture only gives a warning."""
+    from src.clipbank import references as R
+    band = band or {}
+    lineup = band.get("lineup") or []
+    st = R.status(band, root) if band else {"members": [], "venues": {}}
+    venue = _venue(clip)
+    warnings = []
+    if not st["venues"].get(venue):
+        warnings.append(R.VENUE_SLOT[venue])
+    if not lineup:
+        return False, ["vocalist_female|vocalist_male", "guitarist", "bassist", "drummer"], warnings
+    have = {m["id"]: m for m in st["members"]}
+    for mid in clip.get("member_ids") or []:
+        m = have.get(mid)
+        if m is None:
+            return False, [f"member:{mid}"], warnings
+        if not m["has_reference"]:
+            role = m.get("role") or ""
+            warnings.append(("vocalist_female" if m.get("gender") == "female" else "vocalist_male")
+                            if role == "vocalist" else R.ROLE_SLOT.get(role, "other_musician"))
+    return True, [], warnings
+
+
+def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project_id="", catalog=None, replacements=None,
+                              locked=None, prefer_reuse=False):
+    """Assign accepted bank footage to performance clips within the bank share limit.
+
+    1.0.9: a clip that cannot be generated (the band has no definition / reference of the needed musicians) reuses a
+    compatible clip of the SAME band even beyond the limit (``bank_over_cap``) instead of blocking the production.
+    ``locked`` ({clip_id: bank_clip_id}) keeps earlier assignments untouched (re-match only the missing shots);
+    ``prefer_reuse`` fills every clip that has a compatible bank clip before anything is generated."""
     st = bank_settings(budget)
     catalog = catalog if catalog is not None else inventory(ctx, budget, bank)
     band = (catalog or {}).get("band") or {}
@@ -174,17 +208,31 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
     counts = Counter()
     candidates = {}
     cap = floor(total * st["clip_bank_max_share"] + 1e-6)
+    locked = {cid: bid for cid, bid in (locked or {}).items() if bid}
     if catalog and st["clip_bank_max_share"] > 0:
         candidates = {c["id"]: alternatives(c, catalog, uses[c["id"]], ctx) for c in perf_clips}
-    selected = _within_cap({cid: weights[cid] for cid, rows in candidates.items() if rows and weights[cid]}, cap)
-    replacements = replacements or {}
+    keep = {cid for cid in locked if any(r["clip_id"] == locked[cid] for r in candidates.get(cid) or [])}
+    free_cap = max(0, cap - sum(weights.get(cid, 0) for cid in keep))
+    selected = keep | _within_cap({cid: weights[cid] for cid, rows in candidates.items()
+                                   if rows and weights[cid] and cid not in keep}, free_cap)
+    support = {c["id"]: generation_support(c, band, (catalog or {}).get("root")) for c in perf_clips} if catalog else {}
+    over_cap = set()
+    for c in perf_clips:
+        cid = c["id"]
+        if cid in selected or not candidates.get(cid) or not weights[cid]:
+            continue
+        if prefer_reuse or not st["clip_bank_generate_missing"] or not support[cid][0]:
+            over_cap.add(cid)  # reuse the band's own footage rather than block or invent musicians
+    replacements = dict(replacements or {})
+    replacements.update(locked)
     for c in perf_clips:
         cid = c["id"]
         for key in ("material", "bank_clip_id", "bank_band_id", "bank_file_path", "bank_original_path",
                     "bank_origin", "bank_framing", "bank_instruments", "bank_musician_refs",
-                    "bank_required_seconds", "consumes_ai_budget", "bank_blocked_pl"):
+                    "bank_required_seconds", "consumes_ai_budget", "bank_blocked_pl", "bank_over_cap",
+                    "bank_needs_refs", "bank_ref_warnings"):
             c.pop(key, None)
-        if cid in selected:
+        if cid in selected or cid in over_cap:
             rows = alternatives(c, catalog, uses[cid], ctx, preferred=replacements.get(cid), counts=counts)
             pick = rows[0]
             counts[pick["clip_id"]] += 1
@@ -193,10 +241,21 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
                      bank_origin=pick["origin"], bank_framing=pick["framing"], bank_instruments=pick["instruments"],
                      bank_musician_refs=pick["musician_refs"], consumes_ai_budget=False,
                      bank_required_seconds=max((s.get("source_out") or 0 for s in uses[cid]), default=0) or c.get("duration_seconds"))
-        elif catalog and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not band.get("lineup")):
-            reason = ("Wyłączono generowanie brakujących ujęć zespołu." if not st["clip_bank_generate_missing"] else
-                      "Wybrany zespół nie ma zapisanej definicji muzyków. Uzupełnij skład lub dobierz zaakceptowany klip.")
-            c.update(material="bank_unavailable", consumes_ai_budget=False, bank_blocked_pl=reason)
+            if cid in over_cap:
+                c["bank_over_cap"] = True
+        elif catalog and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
+            ok, needs, _ = support.get(cid) or (False, [], [])
+            if not st["clip_bank_generate_missing"]:
+                reason = "Wyłączono generowanie brakujących ujęć zespołu, a bank nie ma pasującego klipu."
+            else:
+                reason = ("Bank nie ma klipu tego zespołu zgodnego z orientacją, miejscem występu i wokalem, a zespół "
+                          "nie ma referencji muzyków do wygenerowania nowego ujęcia. Zaimportuj referencje zespołu "
+                          "(„Edytuj zespół”) lub zmień rodzaj ujęcia.")
+            c.update(material="bank_unavailable", consumes_ai_budget=False, bank_blocked_pl=reason,
+                     bank_needs_refs=needs)
+        elif catalog and support.get(cid) and support[cid][2]:
+            c["bank_ref_warnings"] = support[cid][2]
+    selected_all = selected | over_cap
 
     rows = (catalog or {}).get("clips") or []
     oriented = [r for r in rows if r["aspect"] == catalog["aspect"]]
@@ -206,7 +265,7 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
     silent_venues = {_venue(c) for c in perf_clips if _allows_cutaway(c)}
     compatible_vocals = [r for r in at_venue if r["vocal_mode"] == "no_vocals" and r["venue"] in silent_venues]
     reason = None
-    if catalog and not selected:
+    if catalog and not selected_all:
         if st["clip_bank_max_share"] <= 0:
             reason = "Limit materiału z banku wynosi 0%."
         elif not perf_clips:
@@ -229,16 +288,79 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
             reason = "Żaden pasujący klip nie mieści się w limicie czasu ekranowego banku."
         else:
             reason = "Brak klipów pokrywających zakres źródłowy i miejsce wszystkich użyć danego ujęcia."
-    used = sum(weights[cid] for cid in selected)
+    used = sum(weights[cid] for cid in selected_all)
     total_frames = sum(s["end_frame"] - s["start_frame"] for s in shots)
     return {
         "enabled": catalog is not None, "band_id": band.get("band_id"), "aspect": (catalog or {}).get("aspect"),
-        "matched": len(selected), "matched_bank_clip_ids": sorted(counts),
+        "matched": len(selected_all), "matched_bank_clip_ids": sorted(counts),
+        "within_cap": len(selected), "over_cap": len(over_cap), "over_cap_clip_ids": sorted(over_cap),
+        "locked": len(keep),
+        "to_generate": sum(c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable"
+                           for c in perf_clips),
         "bank_share_planned": round(used / max(1, total), 4),
         "timeline_share": round(used / max(1, total_frames), 4),
-        "ai_budget_saved": len(selected), "reason_pl": reason,
+        "ai_budget_saved": len(selected_all), "reason_pl": reason,
+        "over_cap_note_pl": (f"{len(over_cap)} ujęć zespołu użyje ponownie klipów z banku ponad limit "
+                             f"{round(st['clip_bank_max_share'] * 100)}% — "
+                             + ("tak wybrano przy uzupełnianiu brakujących ujęć." if prefer_reuse else
+                                "zespół nie ma referencji muzyków do wygenerowania nowych ujęć.")) if over_cap else None,
         "unavailable": sum(c.get("material") == "bank_unavailable" for c in perf_clips),
         "generate_missing": st["clip_bank_generate_missing"],
+    }
+
+
+def coverage_report(perf_clips, shots, ctx, budget, catalog=None, bank=None, prefer_reuse=False):
+    """1.0.9: dry run of the bank assignment before the scenario is accepted (nothing is written).
+
+    How many band shots the bank covers, how many need a new generation, which references those need and what is
+    still unresolved, with concrete proposals — so a problem never surfaces after most of the storyboard is made."""
+    import copy
+    from src.clipbank import references as R
+    clips = copy.deepcopy([c for c in perf_clips if (c.get("shot_kind") or "narrative") != "narrative"])
+    catalog = catalog if catalog is not None else inventory(ctx, budget, bank)
+    if catalog is None:
+        return {"enabled": False, "ok": True, "total": len(clips)}
+    current = {c["id"]: c.get("bank_clip_id") for c in clips if c.get("bank_clip_id")}
+    info = apply_bank_to_performance(clips, shots, ctx, budget, catalog=catalog, locked=current, prefer_reuse=prefer_reuse)
+    band = catalog.get("band") or {}
+    rstat = R.status(band, catalog.get("root")) if band else {"slots": {}, "members": [], "venues": {}}
+    blocked = [c for c in clips if c.get("material") == "bank_unavailable"]
+    generate = [c for c in clips if c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable"]
+    needs = sorted({n for c in blocked for n in c.get("bank_needs_refs") or []})
+    warn_refs = sorted({n for c in generate for n in c.get("bank_ref_warnings") or []})
+    label = lambda k: " lub ".join(R.SLOTS[x][0] for x in k.split("|") if x in R.SLOTS) or k
+    proposals = []
+    if blocked:
+        proposals.append({"action": "import_references",
+                          "label_pl": "Zaimportuj referencje zespołu (Bank klipów → „Edytuj zespół”): "
+                                      + ", ".join(label(n) for n in needs if not n.startswith("member:"))})
+        venues = {_venue(c) for c in blocked}
+        other = [r for r in catalog.get("clips") or [] if r["aspect"] == catalog["aspect"] and r["accepted"]
+                 and r["status"] == "accepted" and r["vocal_mode"] == "no_vocals" and r["venue"] not in venues]
+        if any(not _allows_cutaway(c) for c in blocked):
+            proposals.append({"action": "change_shot_kind",
+                              "label_pl": "Zmień brakujące ujęcia wokalne na instrumentalne przebitki (bank ma tylko "
+                                          "klipy bez wokalu)."})
+        if other:
+            proposals.append({"action": "change_shot_kind",
+                              "label_pl": "Zmień miejsce brakujących ujęć na "
+                                          + ("studio" if other[0]["venue"] == "studio" else "scenę koncertową")
+                                          + f" — bank ma tam {len(other)} zaakceptowanych klipów."})
+    if generate and any(c.get("id") for c in generate):
+        reusable = [c for c in generate if alternatives(c, catalog, [s for s in shots if s.get("clip_id") == c["id"]], ctx)]
+        if reusable:
+            proposals.append({"action": "increase_reuse",
+                              "label_pl": f"Zwiększ wykorzystanie istniejących klipów: {len(reusable)} z "
+                                          f"{len(generate)} nowych ujęć może użyć materiału z banku (bez generowania)."})
+    return {
+        "enabled": True, "band_id": band.get("band_id"), "band_name": band.get("name"), "aspect": catalog["aspect"],
+        "total": len(clips), "from_bank": info["matched"], "within_cap": info["within_cap"],
+        "over_cap": info["over_cap"], "to_generate": len(generate), "blocked": len(blocked),
+        "blocked_clip_ids": [c["id"] for c in blocked], "generate_clip_ids": [c["id"] for c in generate],
+        "needs_references": needs, "needs_references_pl": [label(n) for n in needs],
+        "missing_reference_warnings": warn_refs, "references": rstat,
+        "references_ok": not needs, "ok": not blocked, "proposals": proposals,
+        "reason_pl": info.get("reason_pl"), "over_cap_note_pl": info.get("over_cap_note_pl"),
     }
 
 

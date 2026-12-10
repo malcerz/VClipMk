@@ -859,7 +859,7 @@ class ProductionView(QWidget):
         self.cb_bank_propose.setChecked(True)
         cbl.addWidget(self.cb_bank_propose)
         self.btn_bank_save_new = QPushButton("Zapisz zaakceptowane klipy zespołu do banku")
-        self.btn_bank_save_new.clicked.connect(self._bank_save_proposed)
+        self.btn_bank_save_new.clicked.connect(lambda: self._bank_save_proposed())
         cbl.addWidget(self.btn_bank_save_new)
         self.btn_open_bank = QPushButton("Otwórz Bank klipów (import Google Flow / zarządzanie)")
         self.btn_open_bank.clicked.connect(self.open_clip_bank)
@@ -867,6 +867,14 @@ class ProductionView(QWidget):
         self.btn_reselect_bank = QPushButton("Dobierz ponownie klipy z banku")
         self.btn_reselect_bank.clicked.connect(lambda: self.reselect_bank())
         cbl.addWidget(self.btn_reselect_bank)
+        self.btn_rematch_missing = QPushButton("Uzupełnij brakujące ujęcia (bez powtarzania scenariusza)")
+        self.btn_rematch_missing.setToolTip("Dobiera ponownie tylko nierozwiązane ujęcia zespołu. Zachowuje gotowe klatki, "
+                                            "analizę muzyki, synchronizację tekstu i scenariusz, potem wznawia kolejkę.")
+        self.btn_rematch_missing.clicked.connect(lambda: self.rematch_missing_bank())
+        cbl.addWidget(self.btn_rematch_missing)
+        self.btn_bank_coverage = QPushButton("Sprawdź pokrycie ujęć zespołu")
+        self.btn_bank_coverage.clicked.connect(lambda: self.show_bank_coverage())
+        cbl.addWidget(self.btn_bank_coverage)
         f.addRow("Bank klipów", cb_box)
         self._refresh_bank_bands()
 
@@ -918,16 +926,16 @@ class ProductionView(QWidget):
         if idx >= 0:
             self.cb_bank_band.setCurrentIndex(idx)
 
-    def _bank_save_proposed(self):
+    def _bank_save_proposed(self, band_id=None, props=None):
         if not getattr(self, "pdir", None):
             return
         from src.clipbank import default_bank
         bank = default_bank()
-        props = bank.propose_from_project(self.pdir)
+        props = props if props is not None else bank.propose_from_project(self.pdir)
         if not props:
             QMessageBox.information(self, "Bank klipów", "Brak nowych zaakceptowanych klipów bez wokalu do zapisania.")
             return
-        bid = self.cb_bank_band.currentData()
+        bid = band_id or self._project_bank_band() or self.cb_bank_band.currentData()
         if not bid or bid == "auto":
             bands = bank.list_bands()
             if not bands:
@@ -1464,6 +1472,7 @@ class ProductionView(QWidget):
     def _dispatch(self, kind, params):
         fn = {"scenario": self.run_scenario, "band_repair": lambda **kw: self.repair_band(confirm=False, **kw),
               "bank_reselect": self.reselect_bank,
+              "bank_rematch": lambda **kw: self.rematch_missing_bank(ask=False, **kw),
               "storyboard": self.run_storyboard, "shots": self.run_shots,
               "edit": self.run_edit, "auto": lambda **_: self.run_all_auto(),
               "regen_images": lambda **_: self._drain_regen(), "regen_clips": lambda **_: self._drain_regen()}.get(kind)
@@ -2048,6 +2057,59 @@ class ProductionView(QWidget):
         self._start("scenario", "bank_reselect", lambda: self.orch.reselect_bank(replacement),
                     {"replacement": replacement}, "Dobieranie klipów z banku…")
 
+    def show_bank_coverage(self, quiet_ok=False):
+        """1.0.9: how many band shots the bank covers, how many need generation, which references are missing."""
+        if not self.orch:
+            return None
+        try:
+            rep = self.orch.bank_coverage()
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Pokrycie ujęć zespołu", str(e))
+            return None
+        if not rep.get("enabled"):
+            if not quiet_ok:
+                QMessageBox.information(self, "Pokrycie ujęć zespołu", "Bank klipów nie jest używany w tym projekcie.")
+            return rep
+        if rep["ok"] and quiet_ok:
+            return rep
+        QMessageBox.information(self, "Pokrycie ujęć zespołu", self.orch.coverage_text(rep))
+        return rep
+
+    def rematch_missing_bank(self, ask=True, prefer_reuse=True, resume=True):
+        if not self.orch or self.busy():
+            return
+        if ask:
+            try:
+                rep = self.orch.bank_coverage(prefer_reuse=False)
+            except Exception as e:  # noqa: BLE001
+                QMessageBox.warning(self, "Uzupełnij brakujące ujęcia", str(e))
+                return
+            blocked = (rep.get("planned") or {}).get("blocked_clip_ids") or []
+            if not blocked:
+                QMessageBox.information(self, "Uzupełnij brakujące ujęcia", "Wszystkie ujęcia zespołu mają materiał.")
+                return
+            if rep.get("blocked") and not rep.get("repairable"):
+                QMessageBox.warning(self, "Uzupełnij brakujące ujęcia", self.orch.coverage_text(rep)
+                                    + "\n\nOtwórz Bank klipów → „Edytuj zespół”, aby dodać referencje.")
+                return
+            if rep.get("to_generate"):
+                box = QMessageBox(self)
+                box.setWindowTitle("Uzupełnij brakujące ujęcia")
+                box.setText(f"Brakujące ujęcia zespołu: {len(blocked)}.\n\nZespół ma referencje do nowych ujęć. "
+                            "Użyć ponownie klipów z banku (bez generowania, ponad limit udziału) czy wygenerować nowe "
+                            "ujęcia z referencji zespołu?")
+                reuse = box.addButton("Użyj klipów z banku", QMessageBox.AcceptRole)
+                gen = box.addButton("Generuj z referencji", QMessageBox.ActionRole)
+                box.addButton(QMessageBox.Cancel)
+                box.exec()
+                if box.clickedButton() not in (reuse, gen):
+                    return
+                prefer_reuse = box.clickedButton() is reuse
+        self._save_inputs()
+        self._start("scenario", "bank_rematch",
+                    lambda: self.orch.rematch_missing_bank(prefer_reuse=prefer_reuse, resume=resume),
+                    {"prefer_reuse": prefer_reuse, "resume": resume}, "Uzupełnianie brakujących ujęć zespołu…")
+
     def edit_scenario(self):
         dlg = QDialog(self)
         dlg.setWindowTitle("Edytuj scenariusz")
@@ -2067,6 +2129,29 @@ class ProductionView(QWidget):
             self.run_scenario(regenerate=True, extra_hints=te.toPlainText().strip())
 
     def accept_scenario(self):
+        # 1.0.9: the bank coverage of the band shots is shown BEFORE the scenario is accepted
+        rep = None
+        try:
+            rep = self.orch.bank_coverage()
+        except Exception:  # noqa: BLE001 — the acceptance check below reports real errors
+            rep = None
+        if rep and rep.get("enabled") and not rep.get("ok"):
+            box = QMessageBox(self)
+            box.setWindowTitle("Ujęcia zespołu bez materiału")
+            box.setText(self.orch.coverage_text(rep))
+            fix = box.addButton("Uzupełnij brakujące ujęcia", QMessageBox.AcceptRole) if rep.get("repairable") else None
+            refs = box.addButton("Edytuj zespół (Bank klipów)", QMessageBox.ActionRole)
+            box.addButton(QMessageBox.Cancel)
+            box.exec()
+            if fix is not None and box.clickedButton() is fix:
+                self.rematch_missing_bank(ask=False)
+            elif box.clickedButton() is refs:
+                self.open_clip_bank()
+            return
+        if rep and rep.get("enabled") and (rep.get("over_cap") or rep.get("missing_reference_warnings")):
+            if QMessageBox.question(self, "Pokrycie ujęć zespołu", self.orch.coverage_text(rep)
+                                    + "\n\nZaakceptować scenariusz?") != QMessageBox.Yes:
+                return
         try:
             self.orch.accept_scenario("manual")
         except Exception as e:  # noqa: BLE001
@@ -2122,8 +2207,39 @@ class ProductionView(QWidget):
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, "Akceptacja ujęć", str(e))
             return
+        self._offer_bank_save()
         self.refresh_all()
         self.show_stage("edit")
+
+    def _project_bank_band(self):
+        """The bank band of this project's plan (new footage is never saved to another band)."""
+        try:
+            bible = json.loads((Path(self.pdir) / "director" / "work" / "bible.json").read_text(encoding="utf-8"))
+            bid = ((bible.get("data") or {}).get("band") or {}).get("bank_band_id")
+        except Exception:  # noqa: BLE001
+            bid = None
+        cur = self.cb_bank_band.currentData() if hasattr(self, "cb_bank_band") else None
+        return bid or (cur if cur and cur != "auto" else None)
+
+    def _offer_bank_save(self):
+        """1.0.9: after accepted new instrumental band clips, propose adding them to the band's ClipBank."""
+        try:
+            inp = self.orch.state.data.get("inputs") or {}
+            if not (inp.get("use_clip_bank") and inp.get("clip_bank_propose_save", True)):
+                return
+            from src.clipbank import default_bank
+            bank = default_bank()
+            props = bank.propose_from_project(self.pdir)
+            bid = self._project_bank_band()
+            if not props or not bid or not bank.get_band(bid):
+                return
+        except Exception:  # noqa: BLE001 — an offer never blocks the acceptance
+            return
+        name = (bank.get_band(bid) or {}).get("name") or bid
+        if QMessageBox.question(self, "Bank klipów", f"Zaakceptowano {len(props)} nowych instrumentalnych klipów zespołu.\n"
+                                f"Zapisać je w Banku klipów zespołu „{name}”, aby użyć ich w kolejnych produkcjach?") \
+                == QMessageBox.Yes:
+            self._bank_save_proposed(band_id=bid, props=props)
 
     def edit_settings(self, preview=False):
         from src.postprocess import profiles as PF

@@ -687,7 +687,61 @@ class Orchestrator:
         uses = [s for s in m["shots"] if s.get("clip_id") == cid]
         return [r for r in alternatives(clip, catalog, uses, ctx) if r["clip_id"] != clip["bank_clip_id"]]
 
-    def reselect_bank(self, replacement=None):
+    def bank_coverage(self, prefer_reuse=False) -> dict:
+        """1.0.9: bank coverage of the band shots of the current scenario — checked before the scenario is accepted
+        and before the storyboard starts. ``planned`` is the plan as it is; the rest is a dry run of a new match of
+        the missing shots only (nothing is written)."""
+        from src.clipbank import integrate as CB
+        d = self.get_director()
+        ctx = d.load_context()
+        m = d.out("montage") or {}
+        perf = [c for c in m.get("clips") or [] if (c.get("shot_kind") or "narrative") != "narrative"]
+        budget = d.settings.get("budget") or {}
+        if not CB.bank_settings(budget)["use_clip_bank"] or not perf:
+            return {"enabled": False, "ok": True, "total": len(perf), "planned": {"blocked": 0}}
+        rep = CB.coverage_report(perf, m.get("shots") or [], ctx, budget, catalog=ctx.get("clip_bank"),
+                                 prefer_reuse=prefer_reuse)
+        blocked = [c["id"] for c in perf if c.get("material") == "bank_unavailable"]
+        rep["planned"] = {"from_bank": sum(bool(c.get("bank_clip_id")) for c in perf), "blocked": len(blocked),
+                          "blocked_clip_ids": blocked,
+                          "to_generate": sum(c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable"
+                                             for c in perf)}
+        rep["repairable"] = bool(blocked) and rep["blocked"] < len(blocked)
+        if blocked and rep["repairable"]:
+            rep["proposals"].insert(0, {"action": "rematch_missing",
+                                        "label_pl": f"Uzupełnij brakujące ujęcia ({len(blocked) - rep['blocked']} z "
+                                                    f"{len(blocked)} można dobrać bez powtarzania scenariusza)."})
+        rep["ok"] = rep["ok"] and not blocked
+        return rep
+
+    @staticmethod
+    def coverage_text(rep: dict) -> str:
+        if not rep.get("enabled"):
+            return ""
+        pl = rep.get("planned") or {}
+        lines = [f"Bank klipów ({rep.get('band_name') or rep.get('band_id')}, {rep.get('aspect')}): "
+                 f"{rep['total']} ujęć zespołu — z banku {pl.get('from_bank', rep['from_bank'])}, "
+                 f"nowe generacje {pl.get('to_generate', rep['to_generate'])}, nierozwiązane {pl.get('blocked', rep['blocked'])}."]
+        if rep.get("needs_references_pl"):
+            lines.append("Brakujące referencje: " + ", ".join(rep["needs_references_pl"]) + ".")
+        if rep.get("missing_reference_warnings"):
+            from src.clipbank import references as R
+            lines.append("Bez zdjęcia referencyjnego (zostanie wygenerowane z opisu): "
+                         + ", ".join(R.SLOTS.get(k, (k,))[0] for k in rep["missing_reference_warnings"]) + ".")
+        if rep.get("over_cap_note_pl"):
+            lines.append(rep["over_cap_note_pl"])
+        for p in rep.get("proposals") or []:
+            lines.append("• " + p["label_pl"])
+        return "\n".join(lines)
+
+    def rematch_missing_bank(self, prefer_reuse=True, resume=True):
+        """1.0.9: match ONLY the unresolved band shots again (bank footage first), keep every generated / accepted
+        storyboard frame and finished generation, do not repeat music analysis, lyrics sync or the scenario, then
+        continue the storyboard queue."""
+        report = self.reselect_bank(only_missing=True, prefer_reuse=prefer_reuse, resume=resume)
+        return report
+
+    def reselect_bank(self, replacement=None, only_missing=False, prefer_reuse=False, resume=False):
         if any(self.worker_running(stage) for stage in ("storyboard", "shots", "edit")):
             raise RuntimeError("Poczekaj na zakończenie bieżącego etapu produkcji.")
         if self.state.format_mismatch("scenario"):
@@ -698,9 +752,9 @@ class Orchestrator:
         gate = self.state.gate("scenario")
         accepted = bool(gate.get("accepted") or d.accepted)
         later = {stage: self.state.gate(stage) for stage in ("storyboard", "shots")}
-        report = d.reselect_bank(replacement)
+        report = d.reselect_bank(replacement, only_missing=only_missing, prefer_reuse=prefer_reuse)
         new_band = (d.out("bible") or {}).get("data", {}).get("band") or {}
-        folder, _ = d.export(note="Ponowny dobór klipów z banku")
+        folder, _ = d.export(note="Uzupełnienie brakujących ujęć z banku" if only_missing else "Ponowny dobór klipów z banku")
         if new_band.get("source") == "clip_bank" and old_band.get("bank_band_id") != new_band.get("bank_band_id"):
             self._retire_band_selections(old_band, (d.out("montage") or {}).get("clips") or [])
         self._install_bank_plan(folder)
@@ -713,10 +767,18 @@ class Orchestrator:
             items = get_items()
             if accepted and later[stage].get("accepted") and items and all(i["status"] == "accepted" for i in items):
                 self.state.accept(stage, later[stage].get("kind") or "manual")
-        self.set_storyboard_auto(False)
+        blocked = sum(c.get("material") == "bank_unavailable" for c in (d.out("montage") or {}).get("clips") or [])
+        report["blocked_after"] = blocked
+        # 1.0.9: after a repair of the missing shots the storyboard queue continues by itself (nothing else repeats)
+        self.set_storyboard_auto(bool(resume and accepted and not blocked))
         self.state.unaccept("edit")
         self.state.update(lambda s: s.pop("x_edit", None))
-        self.emit("scenario", label_pl=report.get("reason_pl") or f"Dopasowane miejsca w planie: {report['matched']}.", percent=100)
+        if only_missing:
+            label = (f"Uzupełniono brakujące ujęcia: z banku {report['matched']} (w tym ponad limit {report.get('over_cap', 0)}), "
+                     f"do wygenerowania {report.get('to_generate', 0)}, nierozwiązane {blocked}.")
+        else:
+            label = report.get("reason_pl") or f"Dopasowane miejsca w planie: {report['matched']}."
+        self.emit("scenario", label_pl=label, percent=100)
         return report
 
     def _retire_band_selections(self, band, clips):
@@ -771,6 +833,19 @@ class Orchestrator:
             out["warnings"] = v["warnings"]
         if self.state.format_mismatch("scenario"):
             out["errors"].append("Scenariusz powstał dla innego formatu obrazu.")
+        if not bad:  # 1.0.9: bank coverage is known before the scenario is accepted, never at 75 % of the storyboard
+            try:
+                cov = self.bank_coverage()
+            except Exception as e:  # noqa: BLE001 — the check reports, it never hides the scenario
+                cov = {"enabled": False, "error": str(e)[:200]}
+            out["bank_coverage"] = cov
+            if cov.get("enabled"):
+                if not cov["ok"]:
+                    out["errors"].append("Nierozwiązane ujęcia zespołu: "
+                                         + ", ".join((cov.get("planned") or {}).get("blocked_clip_ids") or cov["blocked_clip_ids"])
+                                         + ".\n" + self.coverage_text(cov))
+                elif cov.get("over_cap") or cov.get("missing_reference_warnings"):
+                    out["warnings"].append(self.coverage_text(cov))
         out["ok"] = not out["errors"]
         return out
 
@@ -896,6 +971,12 @@ class Orchestrator:
         st = self.state
         if not st.gate("scenario").get("accepted"):
             raise PermissionError("Najpierw zaakceptuj scenariusz (etap 1).")
+        blocked = sorted(k for k, c in (st.bank_materials() or {}).items() if c.get("material") == "bank_unavailable")
+        if blocked:  # 1.0.9: stop before any image is made, with the repair that resolves it
+            self.set_storyboard_auto(False)
+            raise PermissionError(f"Ujęcia zespołu bez materiału: {', '.join(blocked)}. Użyj „Uzupełnij brakujące ujęcia” "
+                                  "(dobór z banku tego samego zespołu) albo zaimportuj referencje zespołu w Banku klipów "
+                                  "(„Edytuj zespół”). Gotowe klatki zostaną zachowane.")
         st.clear_error("storyboard")
         if slots is None and not retry_failed and not force:
             self.set_storyboard_auto(True)  # 1.0.4: one start — the queue continues by itself after every acceptance
@@ -1452,6 +1533,9 @@ def _hint(e) -> str:
         return "Zamknij inne programy używające GPU albo wybierz niższy profil jakości, potem ponów."
     if "ollama" in m or "11435" in m:
         return "Model językowy nie odpowiada — ponów; aplikacja uruchomi własny serwer Qwen."
+    if "uzupełnij brakujące ujęcia" in m:
+        return ("Kliknij „Uzupełnij brakujące ujęcia” (Scenariusz → Bank klipów) albo dodaj referencje w Banku klipów "
+                "→ „Edytuj zespół”. Analiza muzyki, tekst, scenariusz i gotowe klatki zostaną zachowane.")
     if "akceptuj" in m or "zaakceptuj" in m:
         return "Wróć do poprzedniego etapu i zaakceptuj jego wynik."
     if "brak" in m and ("audio" in m or "pliku" in m):
