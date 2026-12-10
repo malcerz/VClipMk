@@ -167,7 +167,8 @@ def probe_media(path: str | Path, read_packets: bool = False, count: str = "fram
     ]
     # large files (4K / 60 fps exports) need more than a minute to decode for an exact frame count
     timeout = max(300, int(p.stat().st_size / 2 ** 20 / 4))
-    out = subprocess.check_output(cmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=timeout)
+    from src.process_utils import silent_check_output
+    out = silent_check_output(cmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=timeout, log_module="ffprobe")
     data = json.loads(out)
     streams = data.get("streams") or []
     fmt = data.get("format") or {}
@@ -216,7 +217,7 @@ def probe_media(path: str | Path, read_packets: bool = False, count: str = "fram
                 "-show_entries", "packet=pts_time,duration_time",
                 "-of", "json", str(p),
             ]
-            pout = subprocess.check_output(pcmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=60)
+            pout = silent_check_output(pcmd, env=ffmpeg_env(), text=True, stderr=subprocess.PIPE, timeout=60, log_module="ffprobe")
             pkts = json.loads(pout).get("packets") or []
             if pkts:
                 pts_vals = [float(pk["pts_time"]) for pk in pkts if pk.get("pts_time") not in (None, "N/A")]

@@ -91,7 +91,8 @@ def probe_video(path):
         "-show_entries", "format=duration,size,format_name:stream=index,codec_type,codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate,time_base,nb_frames,nb_read_frames,duration",
         "-of", "json", str(p),
     ]
-    out = subprocess.check_output(cmd, env=paths.child_env(), text=True, stderr=subprocess.PIPE, timeout=60)
+    from src.process_utils import silent_check_output
+    out = silent_check_output(cmd, env=paths.child_env(), text=True, stderr=subprocess.PIPE, timeout=60, log_module="ffprobe")
     data = json.loads(out)
     streams = data.get("streams") or []
     vstream = next((s for s in streams if s.get("codec_type") == "video"), None)
@@ -196,6 +197,7 @@ def render_procedural(dest_path, spec, width=1280, height=720, fps=24, duration_
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp),
         ]
 
-    subprocess.run(cmd, check=True, env=paths.child_env(), timeout=120)
+    from src.process_utils import silent_run
+    silent_run(cmd, check=True, env=paths.child_env(), timeout=120, capture_output=True, log_module="procedural", log_cmd=True)
     os.replace(tmp, dest)
     return probe_video(dest)

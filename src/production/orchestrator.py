@@ -413,8 +413,12 @@ class Orchestrator:
         except Cancelled:
             self.emit("scenario", "cancelled", label_pl="Anulowano — ukończone kroki zostały zachowane")
         except Exception as e:  # noqa: BLE001
-            st.set_error("scenario", str(e), _hint(e))
-            self.emit("scenario", "error", label_pl=str(e), hint_pl=_hint(e))
+            from src import logging_hub as LH
+            from src.error_classifier import classify_error
+            LH.log_exception("orchestrator.scenario", f"Błąd etapu scenario: {e}", e)
+            info = classify_error(e)
+            st.set_error("scenario", info["summary_pl"], info["hint_pl"])
+            self.emit("scenario", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"], category=info["category"])
             raise
         finally:
             st.set_running(None)
@@ -933,27 +937,38 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ worker processes (P4 / P5)
     def _worker(self, stage, args, control_name, label_pl, progress_fn):
+        from src import logging_hub as LH
+        from src.process_utils import silent_popen, stream_pipe
         env = paths.child_env({"PYTHONPATH": str(paths.ROOT)})
         assets = self.pdir / "assets"
         assets.mkdir(parents=True, exist_ok=True)
         self.control_file = assets / control_name
         self.control_file.unlink(missing_ok=True)
-        self.proc = subprocess.Popen([str(COMFY_PY), *args, "--parent-pipe"], cwd=str(paths.ROOT), env=env,
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                     encoding="utf-8", errors="replace",
-                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # 1.0.2: no console window
+        LH.log("orchestrator", "INFO", f"Start etapu {stage}: {label_pl}")
+        self.proc = silent_popen([str(COMFY_PY), *args, "--parent-pipe"], cwd=str(paths.ROOT), env=env,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                 encoding="utf-8", errors="replace",
+                                 log_module=f"worker.{stage}", log_cmd=True, log_level="INFO")
         self.state.set_running(stage, label_pl=label_pl, worker_pid=self.proc.pid)
         err = []
-        threading.Thread(target=lambda: [err.append(x.rstrip()) for x in self.proc.stderr], daemon=True).start()
+        err_t = stream_pipe(self.proc.stderr, log_module=f"worker.{stage}", level="WARNING", collect=err, max_collect=400)
         last = {}
         for line in self.proc.stdout:
             try:
                 ev = json.loads(line)
             except ValueError:
+                if line.strip():
+                    LH.log(f"worker.{stage}", "DEBUG", line.rstrip())
                 continue
             last = ev
+            ev_kind = ev.get("event")
+            if ev_kind in ("image", "clip_done", "video", "server_ready", "error", "warning", "stage", "model_loaded"):
+                LH.log(f"worker.{stage}", "ERROR" if ev_kind == "error" else "INFO",
+                       ev.get("message_pl") or ev.get("message") or json.dumps(ev, ensure_ascii=False)[:300])
             progress_fn(ev)
         rc = self.proc.wait()
+        err_t.join(timeout=3)
+        LH.log("orchestrator", "INFO" if rc in (0, 3) else "ERROR", f"Zakończono worker etapu {stage} (kod={rc})")
         self.state.set_running(None)
         try:
             self.proc.stdin.close()
@@ -1020,8 +1035,12 @@ class Orchestrator:
             st.add_timing("P4", time.perf_counter() - t0)
             self.emit("storyboard", "cancelled", label_pl="Anulowano — gotowe obrazy zostały zachowane")
         except Exception as e:  # noqa: BLE001
-            st.set_error("storyboard", str(e), _hint(e))
-            self.emit("storyboard", "error", label_pl=str(e), hint_pl=_hint(e))
+            from src import logging_hub as LH
+            from src.error_classifier import classify_error
+            LH.log_exception("orchestrator.storyboard", f"Błąd etapu storyboard: {e}", e)
+            info = classify_error(e)
+            st.set_error("storyboard", info["summary_pl"], info["hint_pl"])
+            self.emit("storyboard", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"], category=info["category"])
             raise
 
     # ------------------------------------------------------------------ 1.0.4 storyboard graph / automatic queue
@@ -1173,8 +1192,12 @@ class Orchestrator:
             st.add_timing("P5", time.perf_counter() - t0)
             self.emit("shots", "cancelled", label_pl="Anulowano — gotowe klipy zostały zachowane")
         except Exception as e:  # noqa: BLE001
-            st.set_error("shots", str(e), _hint(e))
-            self.emit("shots", "error", label_pl=str(e), hint_pl=_hint(e))
+            from src import logging_hub as LH
+            from src.error_classifier import classify_error
+            LH.log_exception("orchestrator.shots", f"Błąd etapu shots: {e}", e)
+            info = classify_error(e)
+            st.set_error("shots", info["summary_pl"], info["hint_pl"])
+            self.emit("shots", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"], category=info["category"])
             raise
 
     def video_store(self):
@@ -1268,8 +1291,13 @@ class Orchestrator:
         except Cancelled:
             self.emit("edit", "cancelled", label_pl="Anulowano — przetworzone ujęcia zostały zachowane w cache")
         except Exception as e:  # noqa: BLE001
-            st.set_error("edit", str(e), _hint(e))
-            self.emit("edit", "error", label_pl=str(e), hint_pl=_hint(e))
+            from src import logging_hub as LH
+            from src.error_classifier import classify_error
+            LH.log_exception("orchestrator.edit", f"Błąd etapu edit/eksport: {e}", e)
+            info = classify_error(e)
+            st.set_error("edit", info["summary_pl"], info["hint_pl"])
+            self.emit("edit", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"],
+                      category=info["category"], offer_no_ai_export=info["offer_no_ai_export"])
             raise
         finally:
             st.set_running(None)
@@ -1528,21 +1556,8 @@ def _p7_estimate(prof, duration_s):
 
 
 def _hint(e) -> str:
-    m = str(e).lower()
-    if "out of memory" in m or "cuda" in m and "memory" in m:
-        return "Zamknij inne programy używające GPU albo wybierz niższy profil jakości, potem ponów."
-    if "ollama" in m or "11435" in m:
-        return "Model językowy nie odpowiada — ponów; aplikacja uruchomi własny serwer Qwen."
-    if "uzupełnij brakujące ujęcia" in m:
-        return ("Kliknij „Uzupełnij brakujące ujęcia” (Scenariusz → Bank klipów) albo dodaj referencje w Banku klipów "
-                "→ „Edytuj zespół”. Analiza muzyki, tekst, scenariusz i gotowe klatki zostaną zachowane.")
-    if "akceptuj" in m or "zaakceptuj" in m:
-        return "Wróć do poprzedniego etapu i zaakceptuj jego wynik."
-    if "brak" in m and ("audio" in m or "pliku" in m):
-        return "Sprawdź, czy plik muzyczny nadal istnieje w tej samej lokalizacji."
-    if "comfy" in m or "8189" in m:
-        return "Serwer generatora nie wystartował — ponów; jeśli błąd wraca, sprawdź wolny VRAM."
-    return "Spróbuj ponownie; jeśli problem wraca, przejdź do trybu zaawansowanego (zakładka Log)."
+    from src.error_classifier import classify_error
+    return classify_error(e)["hint_pl"]
 
 
 def _p4_label(ev):

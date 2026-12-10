@@ -220,8 +220,9 @@ def analyze(
     })
     (paths.CACHE / "acestep").mkdir(parents=True, exist_ok=True)
 
+    from src.process_utils import silent_popen, stream_pipe
     t0 = time.perf_counter()
-    proc = subprocess.Popen(
+    proc = silent_popen(
         cmd,
         cwd=str(paths.ROOT),
         env=env,
@@ -230,10 +231,14 @@ def analyze(
         text=True,
         encoding="utf-8",
         errors="replace",
-        creationflags=NO_WINDOW,
+        log_module="acestep",
+        log_cmd=True,
+        log_level="INFO",
     )
     stdout_chunks, stderr_chunks = [], []
-    while True:
+    t_out = stream_pipe(proc.stdout, log_module="acestep", level="DEBUG", collect=stdout_chunks, max_collect=400)
+    t_err = stream_pipe(proc.stderr, log_module="acestep", level="WARNING", collect=stderr_chunks, max_collect=400)
+    while proc.poll() is None:
         if cancelled and cancelled():
             proc.terminate()
             try:
@@ -241,15 +246,14 @@ def analyze(
             except subprocess.TimeoutExpired:
                 proc.kill()
             raise InterruptedError("Analiza ACE-Step anulowana przez użytkownika.")
-        try:
-            so, se = proc.communicate(timeout=0.5)
-            stdout_chunks.append(so or "")
-            stderr_chunks.append(se or "")
-            break
-        except subprocess.TimeoutExpired:
-            if time.perf_counter() - t0 > timeout_s:
-                proc.kill()
-                raise TimeoutError(f"Analiza ACE-Step przekroczyła limit {timeout_s} s.")
+        if time.perf_counter() - t0 > timeout_s:
+            proc.kill()
+            raise TimeoutError(f"Analiza ACE-Step przekroczyła limit {timeout_s} s.")
+        time.sleep(0.2)
+    t_out.join(timeout=3)
+    t_err.join(timeout=3)
+    stdout_chunks = ["\n".join(stdout_chunks)]
+    stderr_chunks = ["\n".join(stderr_chunks)]
 
     wall_s = round(time.perf_counter() - t0, 3)
     if proc.returncode != 0 or not out_file.exists():

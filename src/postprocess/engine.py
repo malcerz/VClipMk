@@ -21,15 +21,18 @@ from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
+from src import logging_hub as LH
 from src import paths
 from src.editing import renderer as RND
 from src.editing import timeline as TL
 from src.editing.validation import load_project_bundle
+from src.postprocess import geometry as GEO
 from src.postprocess import retime as RT
+from src.process_utils import silent_popen, stream_pipe
 from src.production import formats as FMT
 
 COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
-WORKER_FORMAT = 2
+WORKER_FORMAT = 3
 
 
 def ai_available() -> dict:
@@ -164,14 +167,51 @@ def process_segments(project_dir, plan, settings, on_progress=None, cancel_check
                          if float(TL.frame_to_time(shot_by_id[g["shot_id"]]["end_frame"], t_fps)) > rs
                          and float(TL.frame_to_time(shot_by_id[g["shot_id"]]["start_frame"], t_fps)) < re_]
     native_proc = 0
+    scaling_counts = {}
     for seg in d["segments"]:
         if seg["static"] and settings.get("procedural_native", True) and native_procedural(pdir, bundle, seg, t_fps, cache_dir):
             native_proc += 1
         geo = dict(seg["geometry"])
+        scaling = GEO.decide_clip_scaling(geo["crop_w"], geo["crop_h"], geo["scaled_w"], geo["scaled_h"], up_kind)
+        seg["scaling"] = scaling
+        scaling_counts[scaling["mode"]] = scaling_counts.get(scaling["mode"], 0) + 1
         if native_scale:  # FFmpeg Lanczos baseline: worker only retimes + crops; P6 renderer scales with lanczos
             geo.update(dst_w=geo["crop_w"], dst_h=geo["crop_h"], scaled_w=geo["crop_w"], scaled_h=geo["crop_h"],
                        ai_w=geo["crop_w"], ai_h=geo["crop_h"], pad_x=0, pad_y=0)
             seg["geometry"] = geo
+    p_fps = TL.parse_rational((plan.get("video") or {}).get("fps_rational") or 24)
+    interp_kind = (settings.get("interpolator") or {}).get("kind", "none")
+    any_ai_upscale = any(s["scaling"]["use_ai"] for s in d["segments"])
+    any_interp = interp_kind != "none" or t_fps != p_fps
+    LH.log(
+        "postprocess",
+        "INFO",
+        f"Plan skalowania ({len(d['segments'])} ujęć → {W}×{H}@{TL.fps_to_str(t_fps)}, upscaler={up_kind}, interp={interp_kind}): "
+        + ", ".join(f"{k}={v}" for k, v in sorted(scaling_counts.items())),
+    )
+    if not any_ai_upscale and not any_interp:
+        LH.log(
+            "postprocess",
+            "INFO",
+            "Żaden klip nie wymaga upscalingu AI ani zmiany FPS — pomijam worker GPU, używam bezpośrednio FFmpeg Lanczos.",
+        )
+        return {
+            "plan": plan,
+            "bundle": bundle,
+            "stats": {
+                "segments": len(d["segments"]),
+                "cache_hits": 0,
+                "processed": 0,
+                "issues": d["issues"],
+                "worker": None,
+                "worker_skipped": True,
+                "scaling_counts": scaling_counts,
+                "skipped_reason": "żaden klip nie wymaga upscalingu AI (downscaling / zgodna rozdzielczość)",
+            },
+            "segments": d["segments"],
+        }
+    for seg in d["segments"]:
+        geo = dict(seg["geometry"])
         src = Path(seg["src_path"])
         key = RT.segment_cache_key(seg, _src_sha(bundle, seg["clip_id"], src), key_settings, versions)
         out = cache_dir / f"{key}.mkv"
@@ -190,7 +230,8 @@ def process_segments(project_dir, plan, settings, on_progress=None, cancel_check
     stats = {"segments": len(d["segments"]), "cache_hits": hits, "processed": len(jobs), "issues": d["issues"],
              "worker": None, "frames_out": sum(len(s["positions"]) for s in d["segments"]),
              "interpolated_segments": sum(1 for s in d["segments"] if s["needs_interpolation"]),
-             "static_segments": sum(1 for s in d["segments"] if s["static"]), "native_procedural": native_proc}
+             "static_segments": sum(1 for s in d["segments"] if s["static"]), "native_procedural": native_proc,
+             "scaling_counts": scaling_counts}
     if jobs:
         interp = settings.get("interpolator") or {"kind": "none"}
         stats["worker"] = _run_worker(jobs, settings.get("upscaler") or {"kind": "lanczos"},
@@ -219,13 +260,13 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
                                      "cancel_file": str(cancel_file)}), encoding="utf-8")
     env = paths.child_env({"PYTHONPATH": str(paths.ROOT)})
     t0 = time.perf_counter()
-    proc = subprocess.Popen([str(COMFY_PY), "-m", "src.postprocess.worker", str(spec_path)], cwd=str(paths.ROOT),
-                            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            encoding="utf-8", errors="replace",
-                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # 1.0.2: no console window
+    LH.log("postprocess", "INFO", f"Start workera GPU postprocessingu ({len(jobs)} segmentów, upscaler={upscaler}, interp={interpolator})")
+    proc = silent_popen([str(COMFY_PY), "-m", "src.postprocess.worker", str(spec_path)], cwd=str(paths.ROOT),
+                        env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                        encoding="utf-8", errors="replace", log_module="postprocess", log_cmd=True, log_level="DEBUG")
     tel = RND._RenderTelemetry(proc.pid).start()
     err_lines = []
-    threading.Thread(target=lambda: [err_lines.append(x.rstrip()) for x in proc.stderr], daemon=True).start()
+    err_t = stream_pipe(proc.stderr, log_module="postprocess", level="WARNING", collect=err_lines, max_collect=400)
     total = sum(len(j["positions"]) for j in jobs)
     done_before, events, loaded, cancelled, seg_times = 0, [], None, False, {}
     per_seg = {j["seg_id"]: len(j["positions"]) for j in jobs}
@@ -246,6 +287,9 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
             kind = ev.get("event")
             if kind == "loaded":
                 loaded = ev
+                LH.log("postprocess", "INFO",
+                       f"Załadowano modele workera w {ev.get('load_seconds')}s: "
+                       f"upscaler={ev.get('upscaler')}, interpolator={ev.get('interpolator')}")
             elif kind == "progress" and on_progress:
                 cur = done_before + int(ev["frame"])
                 el = time.perf_counter() - t0
@@ -256,6 +300,10 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
             elif kind == "segment_done":
                 done_before += per_seg.get(ev["seg_id"], 0)
                 seg_times[ev["seg_id"]] = ev
+                st_seg = ev.get("stats") or {}
+                LH.log("postprocess", "DEBUG",
+                       f"Segment {ev['seg_id']} gotowy ({ev.get('frames')} kl., {ev.get('seconds')}s, "
+                       f"tryb={st_seg.get('scaling_mode')}, ai_up={st_seg.get('upscaled', 0)}, non_ai={st_seg.get('non_ai_scaled', 0)})")
                 Path(next(j["meta_path"] for j in jobs if j["seg_id"] == ev["seg_id"])).write_text(
                     json.dumps({"frames": ev["frames"], "stats": ev["stats"], "seconds": ev["seconds"],
                                 "upscaler": upscaler, "interpolator": interpolator, "order": order}), encoding="utf-8")
@@ -263,6 +311,7 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
                 cancelled = True
             events.append(ev)
         rc = proc.wait()
+        err_t.join(timeout=3)
     finally:
         tel_summary = tel.stop()
         spec_path.unlink(missing_ok=True)
@@ -273,8 +322,13 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
     if cancelled or (cancel_check and cancel_check()):
         raise PostprocessCancelled("Postprocessing anulowany — gotowe ujęcia zostały zachowane w cache.")
     if rc != 0:
-        raise RuntimeError("Worker postprocessingu zakończył się błędem: " + "\n".join(err_lines[-12:]))
+        tail = "\n".join(err_lines[-20:])
+        LH.log("postprocess", "ERROR", f"Worker postprocessingu zakończył się błędem (rc={rc}):\n{tail}")
+        raise RuntimeError("Worker postprocessingu zakończył się błędem: " + tail)
     released = next((e for e in events if e.get("event") == "released"), {})
+    LH.log("postprocess", "INFO",
+           f"Worker postprocessingu zakończony OK ({total} kl., {wall:.2f}s, {total / max(wall, 1e-3):.1f} kl./s, "
+           f"VRAM szczyt={released.get('torch_peak_vram_gib')} GiB)")
     return {"wall_seconds": round(wall, 3), "load_seconds": (loaded or {}).get("load_seconds"),
             "frames": total, "fps": round(total / max(wall, 1e-3), 2), "telemetry": tel_summary,
             "torch_peak_vram_gib": released.get("torch_peak_vram_gib"), "versions": (loaded or {}).get("versions")}
@@ -288,6 +342,10 @@ def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_c
     bundle = load_project_bundle(pdir)
     W, H = FMT.orient_to_project(settings["width"], settings["height"], pdir)  # 1.0.1: project format (16:9 / 9:16)
     settings = {**settings, "width": W, "height": H}
+    LH.log("export", "INFO",
+           f"Start eksportu {Path(output_path).name}: {W}×{H}@{settings.get('fps')}, "
+           f"kodek={settings.get('codec')}, upscaler={settings.get('upscaler')}, interp={settings.get('interpolator')}"
+           + (f", fragment={range_seconds}" if range_seconds else ""))
     res = {"settings": copy.deepcopy(settings)}
     if needs_worker(settings, plan):
         def _pp(ev):
@@ -317,4 +375,7 @@ def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_c
     res["render"] = r
     res["postprocess_seconds"] = round(t1 - t0, 3)
     res["total_seconds"] = round(time.perf_counter() - t0, 3)
+    LH.log("export", "INFO",
+           f"Eksport zakończony: {Path(output_path).name} ({W}×{H}, postprocess={res['postprocess_seconds']}s, "
+           f"łącznie={res['total_seconds']}s)")
     return res

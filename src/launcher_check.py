@@ -18,9 +18,10 @@ RESERVE_GIB = 100
 
 
 def _run(cmd, timeout=20):
+    from src.process_utils import silent_run
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=paths.child_env(), creationflags=NO_WINDOW,
-                           encoding="utf-8", errors="replace")
+        r = silent_run(cmd, capture_output=True, text=True, timeout=timeout, env=paths.child_env(),
+                       encoding="utf-8", errors="replace", log_module="launcher_check")
         return r.returncode, r.stdout.strip(), r.stderr.strip()
     except (OSError, subprocess.TimeoutExpired) as e:
         return -1, "", str(e)

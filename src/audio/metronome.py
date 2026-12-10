@@ -6,11 +6,11 @@ player plays, so no GUI timer is involved in click timing.
 import hashlib
 import json
 import shutil
-import subprocess
 import wave
 from pathlib import Path
 
 import numpy as np
+from src.process_utils import silent_run
 
 ROOT = Path(__file__).resolve().parents[2]
 MODES = {
@@ -27,8 +27,8 @@ def decode_stereo(path, sr=44100):
     ff = shutil.which("ffmpeg")
     if not ff:
         raise RuntimeError("FFmpeg nie jest dostępny w PATH.")
-    q = subprocess.run([ff, "-v", "error", "-i", str(path), "-f", "f32le", "-acodec", "pcm_f32le",
-                        "-ac", "2", "-ar", str(sr), "pipe:1"], capture_output=True, check=True)
+    q = silent_run([ff, "-v", "error", "-i", str(path), "-f", "f32le", "-acodec", "pcm_f32le",
+                    "-ac", "2", "-ar", str(sr), "pipe:1"], capture_output=True, check=True, log_module="ffmpeg")
     return np.frombuffer(q.stdout, dtype="<f4").reshape(-1, 2).copy()
 
 

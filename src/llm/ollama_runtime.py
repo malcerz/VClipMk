@@ -64,8 +64,9 @@ class OllamaRuntime:
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
         # P3.0: models, keys and the server's ~/.ollama cache on J: (USERPROFILE/HOME of this process only)
         env = paths.ollama_env(f"127.0.0.1:{self.port}")
+        from src.process_utils import silent_popen
         log = open(ROOT / "logs" / "ollama_server.log", "a", encoding="utf-8", errors="replace")
-        self.proc = subprocess.Popen([exe, "serve"], env=env, stdout=log, stderr=log, creationflags=NO_WINDOW)
+        self.proc = silent_popen([exe, "serve"], env=env, stdout=log, stderr=log, log_module="ollama", log_cmd=True, log_level="INFO")
         self.started_here = True
         t = time.perf_counter()
         while time.perf_counter() - t < timeout:

@@ -290,6 +290,17 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
             reason = "Brak klipów pokrywających zakres źródłowy i miejsce wszystkich użyć danego ujęcia."
     used = sum(weights[cid] for cid in selected_all)
     total_frames = sum(s["end_frame"] - s["start_frame"] for s in shots)
+    from src import logging_hub as LH
+    to_gen = sum(c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable" for c in perf_clips)
+    unavail = sum(c.get("material") == "bank_unavailable" for c in perf_clips)
+    LH.log(
+        "clipbank",
+        "WARNING" if (reason or unavail) else "INFO",
+        f"Dopasowanie Banku klipów (zespół={band.get('band_id')}, proporcje={(catalog or {}).get('aspect')}): "
+        f"dopasowane={len(selected_all)} (unikalne={len(counts)}), do_generacji={to_gen}, "
+        f"niedostępne={unavail}, udział_osi={100 * used / max(1, total_frames):.1f}%"
+        + (f" | powód: {reason}" if reason else ""),
+    )
     return {
         "enabled": catalog is not None, "band_id": band.get("band_id"), "aspect": (catalog or {}).get("aspect"),
         "matched": len(selected_all), "matched_bank_clip_ids": sorted(counts),

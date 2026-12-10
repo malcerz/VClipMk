@@ -480,21 +480,26 @@ class ImagesTab(QWidget):
         return it.data(Qt.ItemDataRole.UserRole) if it else None
 
     def _proc(self, args, py=None, done=None, label=""):
+        from src import logging_hub as LH
+        from src.process_utils import configure_qprocess
         p = QProcess(self)
-        env = QProcessEnvironment()
-        for k, v in paths.child_env().items():
-            env.insert(k, v)
-        p.setProcessEnvironment(env)
-        p.setWorkingDirectory(str(paths.ROOT))
-        p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        exe = configure_qprocess(
+            p,
+            py or (paths.ROOT / ".venv310" / "Scripts" / "python.exe"),
+            args,
+            log_module="imagegen",
+            merge_channels=True,
+        )
         def show():
             lines = bytes(p.readAllStandardOutput()).decode("utf-8", "replace").strip().splitlines()
+            for ln in lines:
+                LH.log("imagegen", "INFO", ln)
             if lines:
                 self.mstatus.setText(f"{label} {lines[-1][:160]}")
         p.readyReadStandardOutput.connect(show)
         p.finished.connect(lambda code, _s: (self.mstatus.setText(f"{label}: zakończono (kod {code})"), self.fill_models(),
                                              done and done(code)))
-        p.start(str(py or (paths.ROOT / ".venv310" / "Scripts" / "python.exe")), args)
+        p.start(exe, args)
         self._mproc = p
 
     def install_model(self):
@@ -726,18 +731,28 @@ class ImagesTab(QWidget):
             args += ["--variants", str(variants or self.variants.value())]
         if self.end_frames.isChecked():
             args.append("--end-frames")
+        from src import logging_hub as LH
+        from src.process_utils import configure_qprocess
         p = QProcess(self)
-        env = QProcessEnvironment()
-        for k, v in paths.child_env().items():
-            env.insert(k, v)
-        p.setProcessEnvironment(env)
-        p.setWorkingDirectory(str(paths.ROOT))
+        exe = configure_qprocess(
+            p,
+            paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe",
+            args,
+            log_module="imagegen",
+        )
         p.readyReadStandardOutput.connect(self._read)
-        p.readyReadStandardError.connect(lambda: self.qlog.appendPlainText(bytes(p.readAllStandardError()).decode("utf-8", "replace")[-2000:]))
+        def _read_err():
+            txt = bytes(p.readAllStandardError()).decode("utf-8", "replace")
+            if txt.strip():
+                self.qlog.appendPlainText(txt[-2000:])
+                for ln in txt.splitlines():
+                    if ln.strip():
+                        LH.log("imagegen", "WARNING", ln)
+        p.readyReadStandardError.connect(_read_err)
         p.finished.connect(self._finished)
         self.events = []
         self.stats = {"done": 0, "started": time.monotonic()}
-        p.start(str(paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"), args)
+        p.start(exe, args)
         self.proc = p
         self.qlog.appendPlainText("start: " + " ".join(args))
         self.sub.setCurrentIndex(self.sub.count() - 1)

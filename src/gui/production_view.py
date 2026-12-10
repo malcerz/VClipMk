@@ -89,6 +89,8 @@ class TaskThread(QThread):
                 result = self.fn()
             self.bridge.finished.emit(self.name, result)
         except Exception as e:  # noqa: BLE001
+            from src import logging_hub as LH
+            LH.log_exception(f"task.{self.name}", f"Wyjątek w wątku zadania {self.name}: {e}", e)
             self.bridge.failed.emit(self.name, str(e))
 
 
@@ -486,7 +488,7 @@ class ProductionView(QWidget):
         more.setPopupMode(QToolButton.InstantPopup)
         mm = QMenu(more)
         for text, fn in (("Duplikuj projekt", self.duplicate), ("Eksport projektu…", self.export_project),
-                         ("Miejsce na dysku", self.disk_info)):
+                         ("Miejsce na dysku", self.disk_info), ("Otwórz Log…", self.open_log_dialog)):
             mm.addAction(text, fn)
         more.setMenu(mm)
         top.addWidget(more)
@@ -531,6 +533,13 @@ class ProductionView(QWidget):
         pl = QHBoxLayout(self.problem)
         self.problem_text = wrap_label()
         pl.addWidget(self.problem_text, 1)
+        self.problem_no_ai = QPushButton("Eksportuj bez skalowania AI")
+        self.problem_no_ai.clicked.connect(self._retry_export_without_ai)
+        self.problem_no_ai.hide()
+        pl.addWidget(self.problem_no_ai)
+        self.problem_log = QPushButton("Otwórz Log")
+        self.problem_log.clicked.connect(self.open_log_dialog)
+        pl.addWidget(self.problem_log)
         self.problem_retry = QPushButton("Ponów")
         self.problem_retry.clicked.connect(self.retry_failed_task)
         pl.addWidget(self.problem_retry)
@@ -1662,6 +1671,17 @@ class ProductionView(QWidget):
         QMessageBox.information(self, "Miejsce na dysku", f"Projekt {self.pdir.name}: {fmt_bytes(u.get('total', 0))}\n\n" +
                                 "\n".join(lines) + f"\n\nWolne na J: {fmt_bytes(shutil.disk_usage(paths.ROOT).free)}")
 
+    def open_log_dialog(self):
+        from src.gui.log_panel import LogDialog
+        dlg = getattr(self, "_log_dialog", None)
+        if dlg is None or not dlg.isVisible():
+            dlg = LogDialog(self)
+            self._log_dialog = dlg
+            dlg.show()
+        else:
+            dlg.raise_()
+            dlg.activateWindow()
+
     # ================================================================ inputs
     def _profile_changed(self):
         from src.postprocess import profiles as PF
@@ -1900,6 +1920,8 @@ class ProductionView(QWidget):
         self.task_stage = stage
         self.task_kind, self.task_params = kind, params or {}
         self.task_t0 = time.time()
+        from src import logging_hub as LH
+        LH.log("production", "INFO", f"Start zadania [{stage}/{kind}]: {label_pl or 'Pracuję…'}")
         self.task = TaskThread(kind, fn)
         self.task.bridge.event.connect(self._on_event)
         self.task.bridge.finished.connect(self._on_finished)
@@ -1941,8 +1963,11 @@ class ProductionView(QWidget):
         self.refresh_all()
 
     def _on_finished(self, name, result):
+        from src import logging_hub as LH
         status = "cancelled" if self.orch.cancelled() else "done"
         el = time.time() - (self.task_t0 or time.time())
+        LH.log("production", "INFO" if status == "done" else "WARNING",
+               f"Zakończono zadanie [{self.task_stage}/{name}]: status={status}, czas={el:.1f}s")
         sb_task = self.task_stage == "storyboard"
         if not sb_task:  # 1.0.4: the storyboard progress comes from the images that exist, never "task ended = 100 %"
             self.progress.setValue(100 if status == "done" else self.progress.value())
@@ -1960,12 +1985,23 @@ class ProductionView(QWidget):
             QTimer.singleShot(0, lambda: self._drain_regen() or self._sb_continue(after_run=sb_task))
 
     def _on_failed(self, name, msg):
-        self._finish_task("failed", msg)
-        hint = ((self.orch.state.data.get("errors") or {}).get(self.task_stage or "") or {}).get("hint_pl") or ""
-        self.problem_text.setText(f"<b>Problem:</b> {msg}<br><b>Co zrobić:</b> {hint or 'Ponów zadanie.'}")
+        from src import logging_hub as LH
+        from src.error_classifier import classify_error
+        info = classify_error(msg)
+        LH.log("production", "ERROR", f"Zadanie [{self.task_stage}/{name}] przerwane błędem ({info['category']}): {msg}")
+        self._finish_task("failed", info["summary_pl"])
+        self.problem_text.setText(f"<b>Problem:</b> {info['summary_pl']}<br><b>Co zrobić:</b> {info['hint_pl']}")
+        self.problem_no_ai.setVisible(bool(info.get("offer_no_ai_export")) and self.task_stage == "edit")
         self.problem.show()
         self._failed = (self.task_kind, self.task_params)
         self.activity.setText("Zadanie przerwane błędem.")
+
+    def _retry_export_without_ai(self):
+        self.problem.hide()
+        self.problem_no_ai.hide()
+        if hasattr(self, "ed_ai_up"):
+            self.ed_ai_up.setChecked(False)
+        self.run_edit(preview=False)
 
     def retry_failed_task(self):
         f = getattr(self, "_failed", None)
@@ -2674,10 +2710,10 @@ class ProductionView(QWidget):
                                           Qt.SmoothTransformation)
         th = self.pdir / "production" / "thumbs" / (p.stem + f"_{int(p.stat().st_mtime)}.jpg")
         if not th.exists():
+            from src.process_utils import silent_run
             th.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.5", "-i", str(p), "-frames:v", "1", "-vf", "scale=320:-2", str(th)],
-                           env=paths.child_env(), capture_output=True, timeout=30,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            silent_run(["ffmpeg", "-v", "error", "-y", "-ss", "0.5", "-i", str(p), "-frames:v", "1", "-vf", "scale=320:-2", str(th)],
+                       env=paths.child_env(), capture_output=True, timeout=30, log_module="thumbnails")
         return QPixmap(str(th))
 
     @staticmethod
@@ -3095,10 +3131,11 @@ class ProductionView(QWidget):
             f"eksport {fmt_s(rec.get('seconds'))} · łączny czas produkcji {fmt_s(total)}")
         th = self.pdir / "production" / "thumbs" / (p.stem + "_export.jpg")
         if p.exists() and not th.exists():
+            from src.process_utils import silent_run
             th.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(min(10.0, (rec.get("duration_s") or 2) / 2)), "-i", str(p),
-                            "-frames:v", "1", "-vf", "scale=256:-2", str(th)], env=paths.child_env(), capture_output=True, timeout=30,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            silent_run(["ffmpeg", "-v", "error", "-y", "-ss", str(min(10.0, (rec.get("duration_s") or 2) / 2)), "-i", str(p),
+                        "-frames:v", "1", "-vf", "scale=256:-2", str(th)], env=paths.child_env(), capture_output=True, timeout=30,
+                       log_module="thumbnails")
         if th.exists():
             self.ed_thumb.setPixmap(QPixmap(str(th)).scaled(self.ed_thumb.width(), self.ed_thumb.height(), Qt.KeepAspectRatio,
                                                             Qt.SmoothTransformation))

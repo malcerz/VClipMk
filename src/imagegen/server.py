@@ -102,10 +102,11 @@ class ComfyServer:
         self._log = open(self.log_path, "a", encoding="utf-8", errors="replace")
         self._log.write(f"\n===== start {time.strftime('%Y-%m-%d %H:%M:%S')} {' '.join(self.args())}\n")
         self._log.flush()
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        from src.process_utils import silent_popen
+        flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         self.started_at = time.perf_counter()
-        self.proc = subprocess.Popen(self.args(), cwd=str(paths.ROOT), env=env(), stdin=subprocess.DEVNULL, stdout=self._log, stderr=subprocess.STDOUT,
-                                     creationflags=flags)
+        self.proc = silent_popen(self.args(), cwd=str(paths.ROOT), env=env(), stdin=subprocess.DEVNULL, stdout=self._log, stderr=subprocess.STDOUT,
+                                 creationflags=flags, log_module="comfyui", log_cmd=True, log_level="INFO")
         atexit.register(self.stop)
         while time.perf_counter() - self.started_at < timeout:
             if self.proc.poll() is not None:

@@ -116,7 +116,8 @@ class PreviewCache:
             "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp),
         ]
-        subprocess.run(cmd, env=TL.ffmpeg_env(), check=True, timeout=60)
+        from src.process_utils import silent_run
+        silent_run(cmd, env=TL.ffmpeg_env(), check=True, timeout=60, capture_output=True, log_module="preview", log_cmd=True)
         os.replace(tmp, dest)
         return dest
 

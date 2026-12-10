@@ -11,9 +11,10 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def decode(path, sr=16000, channels=1):
+    from src.process_utils import silent_run
     cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-f", "f32le", "-acodec", "pcm_f32le",
            "-ac", str(channels), "-ar", str(sr), "-"]
-    out = subprocess.run(cmd, capture_output=True, creationflags=NO_WINDOW, check=True).stdout
+    out = silent_run(cmd, capture_output=True, check=True, log_module="lyrics").stdout
     y = np.frombuffer(out, dtype=np.float32)
     return y.reshape(-1, channels).T.copy() if channels > 1 else y.copy()
 

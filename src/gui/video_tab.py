@@ -373,16 +373,27 @@ class VideoTab(QWidget):
         if self._install_proc and self._install_proc.state() != QProcess.ProcessState.NotRunning:
             QMessageBox.information(self, "Instalacja", "Pobieranie już trwa.")
             return
+        from src import logging_hub as LH
+        from src.process_utils import configure_qprocess
         fids = list(VM.GENERATORS[gid]["files"].values())
         p = QProcess(self)
-        env = QProcessEnvironment()
-        for k, v in paths.child_env().items():
-            env.insert(k, v)
-        p.setProcessEnvironment(env)
-        p.setWorkingDirectory(str(paths.ROOT))
-        p.readyReadStandardOutput.connect(lambda: self.qlog.appendPlainText(bytes(p.readAllStandardOutput()).decode("utf-8", "replace")))
+        inst_args = ["-m", "src.videogen.models"] + fids
+        exe = configure_qprocess(
+            p,
+            paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe",
+            inst_args,
+            log_module="videogen",
+        )
+        def _read_inst():
+            txt = bytes(p.readAllStandardOutput()).decode("utf-8", "replace")
+            if txt.strip():
+                self.qlog.appendPlainText(txt)
+                for ln in txt.splitlines():
+                    if ln.strip():
+                        LH.log("videogen", "INFO", ln)
+        p.readyReadStandardOutput.connect(_read_inst)
         p.finished.connect(lambda *_: self.fill_models())
-        p.start(str(paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"), ["-m", "src.videogen.models"] + fids)
+        p.start(exe, inst_args)
         self._install_proc = p
         self.qlog.appendPlainText(f"Pobieranie modelu wideo: {gid} ({fids})")
 
@@ -1088,18 +1099,28 @@ class VideoTab(QWidget):
         if force:
             args.append("--force")
 
+        from src import logging_hub as LH
+        from src.process_utils import configure_qprocess
         p = QProcess(self)
-        env = QProcessEnvironment()
-        for k, v in paths.child_env().items():
-            env.insert(k, v)
-        p.setProcessEnvironment(env)
-        p.setWorkingDirectory(str(paths.ROOT))
+        exe = configure_qprocess(
+            p,
+            paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe",
+            args,
+            log_module="videogen",
+        )
         p.readyReadStandardOutput.connect(self._read)
-        p.readyReadStandardError.connect(lambda: self.qlog.appendPlainText(bytes(p.readAllStandardError()).decode("utf-8", "replace")[-2000:]))
+        def _read_err():
+            txt = bytes(p.readAllStandardError()).decode("utf-8", "replace")
+            if txt.strip():
+                self.qlog.appendPlainText(txt[-2000:])
+                for ln in txt.splitlines():
+                    if ln.strip():
+                        LH.log("videogen", "WARNING", ln)
+        p.readyReadStandardError.connect(_read_err)
         p.finished.connect(self._finished)
         self.events = []
         self.stats = {"started": time.monotonic(), "done": 0, "energy_j": 0.0}
-        p.start(str(paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"), args)
+        p.start(exe, args)
         self.proc = p
         self.qlog.appendPlainText("start: " + " ".join(args))
         self.sub.setCurrentIndex(2)  # Kolejka

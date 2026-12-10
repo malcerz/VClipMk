@@ -51,8 +51,9 @@ def detect_encoders(force_refresh: bool = False) -> dict[str, bool]:
     if _ENC_CACHE is not None and not force_refresh:
         return dict(_ENC_CACHE)
 
+    from src.process_utils import silent_check_output, silent_run
     env = TL.ffmpeg_env()
-    out = subprocess.check_output(["ffmpeg", "-hide_banner", "-encoders"], env=env, text=True, stderr=subprocess.DEVNULL)
+    out = silent_check_output(["ffmpeg", "-hide_banner", "-encoders"], env=env, text=True, stderr=subprocess.DEVNULL, log_module="ffmpeg")
     listed = set()
     for line in out.splitlines():
         parts = line.split()
@@ -73,7 +74,7 @@ def detect_encoders(force_refresh: bool = False) -> dict[str, bool]:
                     "-frames:v", "2", "-c:v", name, "-pix_fmt", "yuv420p",
                     "-f", "null", "NUL" if os.name == "nt" else "/dev/null",
                 ]
-                r = subprocess.run(cmd, env=env, capture_output=True, timeout=20)
+                r = silent_run(cmd, env=env, capture_output=True, timeout=20, log_module="ffmpeg")
                 avail[name] = (r.returncode == 0)
             else:
                 avail[name] = True
@@ -538,22 +539,17 @@ def render_video(
     stderr_lines: list[str] = []
     t_enc0 = time.perf_counter()
 
+    from src.process_utils import silent_popen, stream_pipe
     with power.keep_awake() as awake_ok:
-        proc = subprocess.Popen(
+        proc = silent_popen(
             cmd, env=TL.ffmpeg_env(),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", errors="replace",
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),  # 1.0.2: no console window
+            log_module="ffmpeg", log_cmd=True, log_level="INFO",
         )
         tel = _RenderTelemetry(proc.pid).start()
 
-        def _drain_err():
-            assert proc.stderr is not None
-            for ln in proc.stderr:
-                stderr_lines.append(ln.rstrip())
-
-        err_t = threading.Thread(target=_drain_err, daemon=True)
-        err_t.start()
+        err_t = stream_pipe(proc.stderr, log_module="ffmpeg", level="WARNING", collect=stderr_lines)
 
         cur_frame = 0
         cur_fps = 0.0

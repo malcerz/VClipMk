@@ -308,13 +308,13 @@ def _decode_small_frames(video_path: str | Path, width: int = 160, height: int =
     except Exception:
         pass
 
-    import subprocess
+    from src.process_utils import silent_check_output
     cmd = [
         "ffmpeg", "-v", "error", "-i", str(video_path),
         "-vf", f"scale={width}:{height}:flags=area",
         "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1",
     ]
-    raw = subprocess.check_output(cmd, env=TL.ffmpeg_env(), timeout=60)
+    raw = silent_check_output(cmd, env=TL.ffmpeg_env(), timeout=60, log_module="selector")
     frame_bytes = width * height * 3
     n = len(raw) // frame_bytes
     if n <= 0:

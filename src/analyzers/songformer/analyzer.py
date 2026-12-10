@@ -18,8 +18,9 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
 def _wsl(cmd, **kw):
-    return subprocess.run(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + cmd], capture_output=True, text=True,
-                          encoding='utf-8', errors='replace', creationflags=NO_WINDOW, **kw)
+    from src.process_utils import silent_run
+    return silent_run(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + cmd], capture_output=True, text=True,
+                      encoding='utf-8', errors='replace', log_module='songformer', **kw)
 
 
 def linux_pid_alive(pid):
@@ -47,9 +48,13 @@ def analyze(audio, cancelled=lambda: False, report=None):
     baseline = global_vram()
     started = time.perf_counter()
     # P3.0: every Linux cache / temp / pip / CUDA / matplotlib path points to /mnt/j/VClipMk
-    proc = subprocess.Popen(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + ' '.join(map(shlex.quote, args))],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
-                            errors='replace', creationflags=NO_WINDOW)
+    from src.process_utils import silent_popen, stream_pipe
+    proc = silent_popen(['wsl.exe', '-d', 'Ubuntu', '--', 'bash', '-lc', paths.wsl_exports() + ' '.join(map(shlex.quote, args))],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
+                        errors='replace', log_module='songformer', log_cmd=True, log_level='INFO')
+    out_lines, err_lines = [], []
+    t_out = stream_pipe(proc.stdout, log_module='songformer', level='DEBUG', collect=out_lines, max_collect=400)
+    t_err = stream_pipe(proc.stderr, log_module='songformer', level='WARNING', collect=err_lines, max_collect=400)
     cancel_info = None
     report['phase_file'] = str(pidfile) + '.phase'
     while proc.poll() is None:
@@ -73,7 +78,10 @@ def analyze(audio, cancelled=lambda: False, report=None):
                            'cancelled_after_seconds': round(t0 - started, 3)}
             break
         time.sleep(0.1)
-    stdout, stderr = proc.communicate() if cancel_info is None else ('', '')
+    t_out.join(timeout=3)
+    t_err.join(timeout=3)
+    stdout = '\n'.join(out_lines) if cancel_info is None else ''
+    stderr = '\n'.join(err_lines) if cancel_info is None else ''
     release = wait_vram_release(-1, baseline['used_bytes'] if baseline else None, timeout=30)
     report.update({'wall_seconds': round(time.perf_counter() - started, 3), 'exit_code': proc.returncode,
                    'vram_release_global': release, 'cancel': cancel_info,

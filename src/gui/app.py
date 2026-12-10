@@ -652,23 +652,14 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(w, 'Benchmark')
 
     def make_log(self):
-        w = QWidget()
-        v = QVBoxLayout(w)
-        bar = QHBoxLayout()
-        copy = QPushButton('Kopiuj')
-        copy.clicked.connect(lambda: QApplication.clipboard().setText(self.log_box.toPlainText()))
-        save = QPushButton('Zapisz log')
-        save.clicked.connect(self.save_log)
-        bar.addWidget(copy)
-        bar.addWidget(save)
-        v.addLayout(bar)
-        self.log_box = QTextEdit()
-        self.log_box.setReadOnly(True)
-        v.addWidget(self.log_box)
-        self.tabs.addTab(w, 'Log')
+        from src.gui.log_panel import LogPanel
+        self.log_panel = LogPanel(self)
+        self.log_box = self.log_panel.view
+        self.tabs.addTab(self.log_panel, 'Log')
 
-    def log(self, s):
-        self.log_box.append(s)
+    def log(self, s, level='INFO', module='gui'):
+        from src import logging_hub as LH
+        LH.log(module, level, str(s))
 
     # ---------------------------------------------------------------- files
     def pick(self):
@@ -1435,14 +1426,7 @@ class MainWindow(QMainWindow):
             self.log(f'Nie udało się usunąć {repo}: {e}')
 
     def save_log(self):
-        p, _ = QFileDialog.getSaveFileName(self, 'Zapisz log', str(ROOT / 'logs' / 'vclipmk.log'), 'Log (*.log *.txt)')
-        if p:
-            try:
-                paths.ensure_inside(p, 'zapis logu')
-            except paths.ProjectWriteViolation as e:
-                QMessageBox.warning(self, 'Zapis poza projektem', str(e))
-                return
-            Path(p).write_text(self.log_box.toPlainText(), encoding='utf-8')
+        self.log_panel.save_log()
 
     def analysis_folder(self):
         """Results of the current audio: projects/<stem>_<sha8> inside J:\VClipMk (P3.0)."""
@@ -1450,29 +1434,34 @@ class MainWindow(QMainWindow):
 
 
 def _install_excepthook():
-    """1.0.2: pythonw has no console: an exception in a GUI handler is written to logs/gui_errors.log and shown,
-    instead of silently doing nothing."""
+    """1.0.2 / 1.0.10: pythonw has no console: an exception in a GUI handler is logged to the central log hub
+    and logs/gui_errors.log, and shown to the user."""
     import traceback
+    from src import logging_hub as LH
 
     def hook(et, ev, tb):
         text = ''.join(traceback.format_exception(et, ev, tb))
+        LH.log('gui', 'ERROR', f'Nieobsłużony wyjątek GUI: {ev}\n{text}')
         try:
             log = paths.ensure_inside(paths.ROOT / 'logs' / 'gui_errors.log', 'log błędów GUI')
             with open(log, 'a', encoding='utf-8') as fh:
                 fh.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} VClipMk {__version__}\n{text}\n")
         except Exception:  # noqa: BLE001
             pass
-        print(text, file=sys.stderr)
         try:
             QMessageBox.warning(QApplication.activeWindow(), 'Błąd programu',
-                                f'{ev}\n\nSzczegóły zapisano w logs\\gui_errors.log.')
+                                f'{ev}\n\nSzczegóły i pełny traceback zapisano w zakładce Log oraz logs\\vclipmk.log.')
         except Exception:  # noqa: BLE001
             pass
     sys.excepthook = hook
 
 
 def main():
+    from src import logging_hub as LH
+    LH.init_logging()
+    LH.install_std_capture()
     _install_excepthook()
+    LH.log('app', 'INFO', f'Uruchamianie interfejsu VClipMk {__version__}')
     app = QApplication(sys.argv)
     # 1.0.2: Qt's own texts in Polish (Tak / Nie / Anuluj in message boxes and dialogs)
     from PySide6.QtCore import QTranslator, QLibraryInfo, QLocale

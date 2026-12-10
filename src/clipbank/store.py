@@ -99,10 +99,11 @@ def _make_thumbnail(video_path: Path, thumb_path: Path) -> bool:
     thumb_path = paths.ensure_inside(thumb_path, "miniatura ClipBank")
     thumb_path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        subprocess.run(
+        from src.process_utils import silent_run
+        silent_run(
             ["ffmpeg", "-v", "error", "-y", "-ss", "0.5", "-i", str(video_path),
              "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "4", str(thumb_path)],
-            env=paths.child_env(), check=True, capture_output=True, creationflags=NO_WINDOW,
+            env=paths.child_env(), check=True, capture_output=True, log_module="clipbank",
         )
         return thumb_path.exists()
     except Exception:
@@ -115,10 +116,11 @@ def _strip_audio_stream_copy(src: Path, dst: Path) -> bool:
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp" + dst.suffix)
     try:
-        subprocess.run(
+        from src.process_utils import silent_run
+        silent_run(
             ["ffmpeg", "-v", "error", "-y", "-i", str(src), "-map", "0:v:0",
              "-c:v", "copy", "-an", "-movflags", "+faststart", str(tmp)],
-            env=paths.child_env(), check=True, capture_output=True, creationflags=NO_WINDOW,
+            env=paths.child_env(), check=True, capture_output=True, log_module="clipbank",
         )
         os.replace(tmp, dst)
         return dst.exists()

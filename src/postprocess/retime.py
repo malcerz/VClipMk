@@ -144,6 +144,6 @@ def segment_cache_key(seg: dict, src_sha: str, settings: dict, versions: dict) -
     Subtitles, colour grading and transitions are NOT part of the key (they are applied after the cache)."""
     payload = {
         "src_sha": src_sha, "positions": [round(x, 5) for x in seg["positions"]], "static": seg["static"],
-        "geometry": seg["geometry"], "settings": settings, "versions": versions, "format": 2,
+        "geometry": seg["geometry"], "scaling": seg.get("scaling"), "settings": settings, "versions": versions, "format": 3,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:24]

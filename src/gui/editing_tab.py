@@ -58,7 +58,8 @@ def _decode_waveform_envelope(audio_path: Path, bins: int = 1200) -> list[float]
             "ffmpeg", "-v", "error", "-i", str(audio_path),
             "-ac", "1", "-ar", "4000", "-f", "s16le", "pipe:1",
         ]
-        raw = subprocess.check_output(cmd, env=TL.ffmpeg_env(), timeout=20)
+        from src.process_utils import silent_check_output
+        raw = silent_check_output(cmd, env=TL.ffmpeg_env(), timeout=20, log_module="ffmpeg")
         arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
         if arr.size == 0:
             return []

@@ -24,6 +24,8 @@ import torch
 import torch.nn.functional as F
 
 from src import paths
+from src.postprocess import geometry as GEO
+from src.process_utils import silent_popen
 
 COMFY = paths.ROOT / "engines" / "ComfyUI"
 FFMPEG = "ffmpeg"
@@ -50,9 +52,10 @@ class FrameReader:
         self.w, self.h = cw, ch
         vf = (f"trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS,crop={cw}:{ch}:{cx}:{cy},"
               f"scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24")
-        self.p = subprocess.Popen([FFMPEG, "-v", "error", "-i", str(path), "-vf", vf, "-fps_mode", "passthrough",
-                                   "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, env=ffenv(), bufsize=cw * ch * 3 * 2)
+        self.p = silent_popen([FFMPEG, "-v", "error", "-i", str(path), "-vf", vf, "-fps_mode", "passthrough",
+                               "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env=ffenv(), bufsize=cw * ch * 3 * 2,
+                              log_module="postprocess.ffmpeg", log_cmd=False)
         self.idx = a
         self.size = cw * ch * 3
 
@@ -83,7 +86,8 @@ class FrameWriter:
                "-vf", "scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv444p",
                *venc, "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
                "-an", str(self.tmp)]
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, env=ffenv())
+        self.p = silent_popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE, env=ffenv(),
+                              log_module="postprocess.ffmpeg", log_cmd=False)
         self.out = Path(out)
         self.frames = 0
 
@@ -152,19 +156,37 @@ class VsrUp:
         self.dims = None
 
     def __call__(self, t, w, h):
-        in_dims = (t.shape[-1], t.shape[-2], w, h)
-        if self.fx is None or self.dims != in_dims:
-            self.close()
-            from nvvfx import VideoSuperRes
-            kw = {"quality": VideoSuperRes.QualityLevel[self.quality]}
-            if self.strength is not None:
-                kw["strength"] = float(self.strength)
-            self.fx = VideoSuperRes(**kw)
-            self.fx.output_width, self.fx.output_height = w, h
-            self.fx.load()
-            self.dims = in_dims
-        r = self.fx.run(t.contiguous())
-        return torch.from_dlpack(r.image).clone()
+        in_w, in_h = int(t.shape[-1]), int(t.shape[-2])
+        if t.ndim != 3 or t.shape[0] != 3 or t.dtype != torch.float32 or not t.is_cuda:
+            raise RuntimeError(
+                f"[VSR_PARAM_ERROR] Nieprawidłowy tensor dla NVIDIA RTX VSR: "
+                f"shape={tuple(t.shape)}, dtype={t.dtype}, device={t.device} (wymagane: (3,H,W) float32 cuda)."
+            )
+        ok, reason = GEO.validate_vsr_params(in_w, in_h, w, h)
+        if not ok:
+            raise RuntimeError(
+                f"[VSR_PARAM_ERROR] {reason} (wejście={in_w}×{in_h}, wyjście={w}×{h}, "
+                f"jakość={self.quality}, dtype={t.dtype})."
+            )
+        in_dims = (in_w, in_h, w, h)
+        try:
+            if self.fx is None or self.dims != in_dims:
+                self.close()
+                from nvvfx import VideoSuperRes
+                kw = {"quality": VideoSuperRes.QualityLevel[self.quality]}
+                if self.strength is not None:
+                    kw["strength"] = float(self.strength)
+                self.fx = VideoSuperRes(**kw)
+                self.fx.output_width, self.fx.output_height = w, h
+                self.fx.load()
+                self.dims = in_dims
+            r = self.fx.run(t.contiguous())
+            return torch.from_dlpack(r.image).clone()
+        except Exception as exc:
+            raise RuntimeError(
+                f"[VSR_PARAM_ERROR] Błąd NVIDIA RTX VSR ({in_w}×{in_h} → {w}×{h}, "
+                f"skala={w / max(1, in_w):.2f}×/{h / max(1, in_h):.2f}×, jakość={self.quality}): {exc}"
+            ) from exc
 
     def close(self):
         if self.fx is not None:
@@ -315,7 +337,12 @@ def run_segment(job, up, interp, order, cancel_file, encoder):
     reader = FrameReader(job["src_path"], a, b, (g["crop_x"], g["crop_y"], g["crop_w"], g["crop_h"]), g["src_w"], g["src_h"])
     writer = FrameWriter(job["out_path"], g["dst_w"], g["dst_h"], job["fps"], encoder)
     cache = {}  # source index -> (raw CHW, upscaled CHW or None)
-    stats = {"interpolated": 0, "duplicated": 0, "upscaled": 0, "decoded": 0}
+    scaling = job.get("scaling") or GEO.decide_clip_scaling(
+        g["crop_w"], g["crop_h"], g["scaled_w"], g["scaled_h"], getattr(up, "name", "none")
+    )
+    use_ai_up = bool(scaling.get("use_ai")) and up is not None and getattr(up, "name", "bicubic_aa") != "bicubic_aa"
+    stats = {"interpolated": 0, "duplicated": 0, "upscaled": 0, "non_ai_scaled": 0, "decoded": 0,
+             "scaling_mode": scaling.get("mode", "unknown")}
     use_interp = interp is not None and not job.get("static")
     pad = (g["pad_x"], g["pad_y"], g["scaled_w"], g["scaled_h"])
 
@@ -335,14 +362,18 @@ def run_segment(job, up, interp, order, cancel_file, encoder):
             del cache[k]
         return cache[i]
 
+    def _scale_frame(pic):
+        if pic.shape[-1] == g["scaled_w"] and pic.shape[-2] == g["scaled_h"]:
+            return pic
+        if use_ai_up:
+            stats["upscaled"] += 1
+            return resize_exact(up(pic, g["ai_w"], g["ai_h"]), g["scaled_w"], g["scaled_h"])
+        stats["non_ai_scaled"] += 1
+        return resize_exact(pic, g["scaled_w"], g["scaled_h"])
+
     def upscaled(entry):
         if entry[1] is None:
-            if entry[0].shape[-1] == g["scaled_w"] and entry[0].shape[-2] == g["scaled_h"]:
-                entry[1] = entry[0]  # already at output size (e.g. FFmpeg-Lanczos route): no upscaler
-                return entry[1]
-            entry[1] = up(entry[0], g["ai_w"], g["ai_h"])
-            entry[1] = resize_exact(entry[1], g["scaled_w"], g["scaled_h"])
-            stats["upscaled"] += 1
+            entry[1] = _scale_frame(entry[0])
         return entry[1]
 
     def finalize(pic):
@@ -370,11 +401,7 @@ def run_segment(job, up, interp, order, cancel_file, encoder):
                     out = interp(upscaled(e0), upscaled(e1), frac)
                 else:
                     mid = interp(e0[0], e1[0], frac)
-                    if mid.shape[-1] == g["scaled_w"] and mid.shape[-2] == g["scaled_h"]:
-                        out = mid
-                    else:
-                        out = resize_exact(up(mid, g["ai_w"], g["ai_h"]), g["scaled_w"], g["scaled_h"])
-                        stats["upscaled"] += 1
+                    out = _scale_frame(mid)
                 stats["interpolated"] += 1
             writer.write(finalize(out))
             if j % 12 == 0 or j == n - 1:
@@ -395,7 +422,8 @@ def main(argv):
     cancel_file = spec.get("cancel_file")
     t_load = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
-    up = make_upscaler(spec.get("upscaler"))
+    any_ai_up = any((j.get("scaling") or {}).get("use_ai", True) for j in spec["jobs"])
+    up = make_upscaler(spec.get("upscaler")) if any_ai_up else LanczosUp()
     interp = make_interp(spec.get("interpolator"))
     load_s = time.perf_counter() - t_load
     emit(event="loaded", load_seconds=round(load_s, 3), upscaler=getattr(up, "name", None),

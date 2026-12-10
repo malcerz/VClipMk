@@ -68,11 +68,13 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
     baseline = global_vram()
     started = time.perf_counter()
     state = {"result": None, "error": None, "cancelled": False, "child": None}
+    from src import logging_hub as LH
+    from src.process_utils import silent_popen
     with open(log_path, "w", encoding="utf-8", errors="replace") as log:
-        proc = subprocess.Popen([interpreter, "-m", module, str(job_path)],
-                                cwd=str(ROOT), stdout=subprocess.PIPE, stderr=log, text=True,
-                                encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
-                                env=env)
+        proc = silent_popen([interpreter, "-m", module, str(job_path)],
+                            cwd=str(ROOT), stdout=subprocess.PIPE, stderr=log, text=True,
+                            encoding="utf-8", errors="replace",
+                            env=env, log_module=f"worker.{job['type']}", log_cmd=True, log_level="INFO")
         sampler = ResourceSampler(pid=proc.pid, interval=0.1)
         sampler.start()
 
@@ -80,6 +82,8 @@ def run_job(job, on_event=None, cancelled=lambda: False, grace_seconds=15.0, lab
             for line in proc.stdout:
                 if not line.startswith(PREFIX):
                     log.write(line)
+                    if line.strip():
+                        LH.log(f"worker.{job['type']}", "DEBUG", line.rstrip())
                     continue
                 try:
                     event = json.loads(line[len(PREFIX):])

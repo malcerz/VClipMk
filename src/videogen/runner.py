@@ -400,9 +400,10 @@ class VideoRunner:
         out.parent.mkdir(parents=True, exist_ok=True)
         if not out.exists():
             tmp = out.with_suffix(".tmp.wav")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(src_),
-                            "-ac", "2", "-ar", "44100", str(tmp)], env=paths.child_env(), check=True, capture_output=True,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            from src.process_utils import silent_run
+            silent_run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(src_),
+                        "-ac", "2", "-ar", "44100", str(tmp)], env=paths.child_env(), check=True, capture_output=True,
+                       log_module="videogen")
             os.replace(tmp, out)
         j["audio_sync_used"] = {
             "source": source,
