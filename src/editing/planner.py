@@ -207,6 +207,38 @@ def _kind_overlap(base_shots, kinds, f0, f1) -> dict:
     return out
 
 
+def _is_planned_vocal_clip(bundle, cid: str) -> bool:
+    """Clip planned in P3 as a singing / Lip-Sync take bound to its song position."""
+    for c in bundle.editing_plan.get("clips") or []:
+        if c.get("id") == cid:
+            return bool(c.get("lipsync_required")) or (
+                c.get("vocal_mode") in ("singing", "spoken", "whispered") and bool(c.get("audio_binding")))
+    return False
+
+
+def lipsync_coverage(bundle, base_shots: list[dict], shots: list[dict], fps) -> dict:
+    """Planned (P3) vs actually placed seconds of singing / Lip-Sync shots, per clip."""
+    fps_f = float(TL.parse_rational(fps))
+    planned: dict[str, int] = {}
+    used: dict[str, int] = {}
+    for b in base_shots:
+        if b.get("clip_id") and _is_planned_vocal_clip(bundle, b["clip_id"]):
+            planned[b["clip_id"]] = planned.get(b["clip_id"], 0) + int(b["end_frame"]) - int(b["start_frame"])
+    for s in shots:
+        if s.get("clip_id") in planned:
+            used[s["clip_id"]] = used.get(s["clip_id"], 0) + int(s["end_frame"]) - int(s["start_frame"])
+    missing = sorted(c for c in planned if not used.get(c))
+    return {
+        "planned_seconds": round(sum(planned.values()) / fps_f, 3),
+        "used_seconds": round(sum(used.values()) / fps_f, 3),
+        "planned_clips": len(planned),
+        "used_clips": sum(1 for c in planned if used.get(c)),
+        "missing_clips": missing,
+        "per_clip": {c: {"planned_s": round(planned[c] / fps_f, 3), "used_s": round(used.get(c, 0) / fps_f, 3)}
+                     for c in sorted(planned)},
+    }
+
+
 def _kind_at(base_shots, f0, f1):
     """Base (P3) shot that covers the middle of [f0, f1) — its kind decides the new shot's kind."""
     mid = (int(f0) + int(f1)) // 2
@@ -318,9 +350,10 @@ def build_editing_plan(
             b["start_frame"] = a["end_frame"]
 
     # Baseline shots (either current edited state or P3 editing_plan)
-    base_shots = copy.deepcopy(existing_shots) if existing_shots else _rebase_p3_shots_to_fps(
+    p3_shots = _rebase_p3_shots_to_fps(
         bundle.editing_plan.get("shots") or [], p3_fps, fps, total_frames, start_frame
     )
+    base_shots = copy.deepcopy(existing_shots) if existing_shots else copy.deepcopy(p3_shots)
     for s in base_shots:
         sb = sb_by_id.get(s.get("id")) or {}
         s.setdefault("locked", bool(sb.get("locked")))
@@ -346,6 +379,25 @@ def build_editing_plan(
         locked_shots = [s for s in base_shots if s.get("locked")]
         if locked_shots:
             notes.append(f"Zachowano {len(locked_shots)} zablokowanych ujęć bez zmian.")
+        # 1.0.14: planned vocal / Lip-Sync shots are fixed anchors of the timeline. Re-cutting for another
+        # intensity used to keep a synced take only when a new cut happened to fall inside it — otherwise the
+        # vocal shot silently became an instrumental cutaway (CLIP_003/005/018 disappeared from the export).
+        vocal_anchors = []
+        # anchors come from the P3 plan itself (an older edited state may already have lost them)
+        for b in p3_shots:
+            if b.get("locked") or not b.get("audio_locked") or not b.get("clip_id"):
+                continue
+            if any(int(ls["start_frame"]) < int(b["end_frame"]) and int(b["start_frame"]) < int(ls["end_frame"])
+                   for ls in locked_shots):
+                continue  # a user-locked shot wins over the planned vocal take
+            if _is_planned_vocal_clip(bundle, b["clip_id"]):
+                a = copy.deepcopy(b)
+                a["vocal_anchor"] = True
+                vocal_anchors.append(a)
+        if vocal_anchors:
+            notes.append(f"Zachowano {len(vocal_anchors)} zaplanowanych ujęć wokalnych / Lip-Sync w ich miejscu audio "
+                         "(nie są zastępowane przebitkami przy zmianie intensywności).")
+        fixed_shots = locked_shots + vocal_anchors
 
         # Determine requested shot duration limits for this mode & intensity
         new_shots: list[dict] = []
@@ -435,7 +487,7 @@ def build_editing_plan(
 
             # Partition [s0, s1) around locked shots inside this scene
             sc_locked = sorted(
-                [ls for ls in locked_shots if int(ls["start_frame"]) >= s0 and int(ls["end_frame"]) <= s1],
+                [ls for ls in fixed_shots if int(ls["start_frame"]) >= s0 and int(ls["end_frame"]) <= s1],
                 key=lambda x: int(x["start_frame"]),
             )
             gaps = []
@@ -484,7 +536,7 @@ def build_editing_plan(
             prev_cid = None
             reused_in_scene = 0
             for sh in scene_raw_shots:
-                if sh.get("locked") and sh.get("clip_id"):
+                if (sh.get("locked") or sh.get("vocal_anchor")) and sh.get("clip_id"):
                     prev_cid = sh["clip_id"]
                     if prev_cid in use_counts:
                         use_counts[prev_cid] += 1
@@ -615,6 +667,13 @@ def build_editing_plan(
         all_clips_meta[cid] = {**all_clips_meta.get(cid, {}), **n}
     vtl = getattr(bundle, "vocal_timeline", None)
     vocal_issues = VT.check_frame_compliance(vtl, shots, all_clips_meta, fps=float(fps)) if vtl else []
+    ls_cov = lipsync_coverage(bundle, p3_shots, shots, fps)
+    if ls_cov["missing_clips"]:
+        conflicts.append({
+            "kind": "vocal_shots_dropped",
+            "clips": ls_cov["missing_clips"],
+            "message_pl": "Zaplanowane ujęcia wokalne nie trafiły na oś czasu: " + ", ".join(ls_cov["missing_clips"]),
+        })
     for vi in vocal_issues:
         conflicts.append(vi)
 
@@ -624,7 +683,8 @@ def build_editing_plan(
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "project_id": bundle.project_dir.name,
         "director_version": bundle.director_version,
-        "vocal_compliance": {"checked": bool(vtl), "issues_count": len(vocal_issues), "issues": vocal_issues},
+        "vocal_compliance": {"checked": bool(vtl), "issues_count": len(vocal_issues), "issues": vocal_issues,
+                             "lipsync_coverage": ls_cov},
         "audio": {
             "path": str(bundle.audio_path) if bundle.audio_path else None,
             "duration_seconds": round(audio_dur, 6),

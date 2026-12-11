@@ -1,0 +1,970 @@
+[
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    240
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    240
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "studio",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce studio ≠ concert",
+    120
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce studio ≠ concert",
+    120
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "miejsce studio ≠ concert",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "miejsce studio ≠ concert",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "concert",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce concert ≠ studio",
+    120
+   ],
+   [
+    "miejsce studio ≠ concert",
+    60
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce concert ≠ studio",
+    120
+   ],
+   [
+    "miejsce studio ≠ concert",
+    60
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 20,
+  "to_generate": 0,
+  "unavailable": 10,
+  "timeline_share": 0.7996,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": null,
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    70
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ],
+   [
+    "miejsce concert ≠ studio",
+    40
+   ],
+   [
+    "miejsce studio ≠ concert",
+    20
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 20,
+  "to_generate": 0,
+  "unavailable": 10,
+  "timeline_share": 0.7996,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": null,
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    70
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ],
+   [
+    "miejsce concert ≠ studio",
+    40
+   ],
+   [
+    "miejsce studio ≠ concert",
+    20
+   ]
+  ]
+ },
+ {
+  "band": "auto",
+  "venue": "mixed",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    240
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    240
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "miejsce concert ≠ studio",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "studio",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 30,
+  "concert": 0,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce studio ≠ concert",
+    120
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce studio ≠ concert",
+    120
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "miejsce studio ≠ concert",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 21,
+  "to_generate": 0,
+  "unavailable": 9,
+  "timeline_share": 0.8046,
+  "lipsync_clips": 9,
+  "lipsync_s": 35.75,
+  "reason": null,
+  "top_rejections": [
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    72
+   ],
+   [
+    "proporcje 16:9 ≠ 9:16",
+    63
+   ],
+   [
+    "miejsce studio ≠ concert",
+    36
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "concert",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 0,
+  "concert": 30,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 0.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce concert ≠ studio",
+    120
+   ],
+   [
+    "miejsce studio ≠ concert",
+    60
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 0.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 0,
+  "to_generate": 0,
+  "unavailable": 30,
+  "timeline_share": 0.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": "Limit materiału z banku wynosi 0%.",
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    210
+   ],
+   [
+    "miejsce concert ≠ studio",
+    120
+   ],
+   [
+    "miejsce studio ≠ concert",
+    60
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 0.5,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 20,
+  "to_generate": 0,
+  "unavailable": 10,
+  "timeline_share": 0.7996,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": null,
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    70
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ],
+   [
+    "miejsce concert ≠ studio",
+    40
+   ],
+   [
+    "miejsce studio ≠ concert",
+    20
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 0.5,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 1.0,
+  "lipsync": true,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 20,
+  "to_generate": 0,
+  "unavailable": 10,
+  "timeline_share": 0.7996,
+  "lipsync_clips": 10,
+  "lipsync_s": 36.67,
+  "reason": null,
+  "top_rejections": [
+   [
+    "proporcje 16:9 ≠ 9:16",
+    70
+   ],
+   [
+    "ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma no_vocals",
+    60
+   ],
+   [
+    "miejsce concert ≠ studio",
+    40
+   ],
+   [
+    "miejsce studio ≠ concert",
+    20
+   ]
+  ]
+ },
+ {
+  "band": "malcerzpostwave_41508f",
+  "venue": "mixed",
+  "share": 1.0,
+  "lipsync": false,
+  "selected_band": "malcerzpostwave_41508f",
+  "perf_clips": 30,
+  "studio": 15,
+  "concert": 15,
+  "matched": 30,
+  "to_generate": 0,
+  "unavailable": 0,
+  "timeline_share": 1.0,
+  "lipsync_clips": 0,
+  "lipsync_s": 0.0,
+  "reason": null,
+  "top_rejections": []
+ }
+]

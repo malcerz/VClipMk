@@ -18,6 +18,8 @@ SHOT_TYPES = ["extreme_wide", "wide", "medium_wide", "medium", "medium_close", "
 CAMERA_MOVES = ["static", "pan_left", "pan_right", "tilt_up", "tilt_down", "dolly_in", "dolly_out", "truck_left",
                 "truck_right", "crane_up", "crane_down", "handheld", "orbit", "zoom_in", "zoom_out", "tracking"]
 DIFFICULTY = ["low", "medium", "high"]
+LITERALISM_MODES = ["literal", "mixed", "artistic"]
+INTERPRETATION_TYPES = ["literal", "interpretive"]
 PRESENCE = ["physical", "shadow", "reflection", "photo", "drawing", "silhouette"]
 MATERIAL = ["generated", "black_screen", "solid_color", "title_card"]
 
@@ -51,7 +53,13 @@ CONCEPT = obj({
     "lyrics_presentation_pl": S, "aesthetic_pl": S, "ending_pl": S, "era_pl": S,
     "main_characters_pl": SL, "key_locations_pl": SL,
     "generation_difficulty": {"type": "string", "enum": DIFFICULTY}, "difficulty_reason_pl": S,
-})
+    "literalism_mode": {"type": "string", "enum": LITERALISM_MODES},
+    "target_literal_pct": {"type": "integer"},
+}, req=[
+    "id", "title_pl", "video_type", "aesthetic", "description_pl", "message_pl",
+    "lyrics_presentation_pl", "aesthetic_pl", "ending_pl", "era_pl",
+    "main_characters_pl", "key_locations_pl", "generation_difficulty", "difficulty_reason_pl",
+])
 CONCEPTS = obj({"concepts": {"type": "array", "items": CONCEPT, "minItems": 3, "maxItems": 3}})
 CONCEPT_ONE = obj({"concept": CONCEPT})
 
@@ -88,8 +96,13 @@ SCENE = obj({
 STORY = obj({"logline_pl": S, "synopsis_pl": S, "scenes": {"type": "array", "items": SCENE}})
 SCENE_ONE = obj({"scene": SCENE})
 
-CLIP_BRIEF = obj({"clip_id": S, "moment_pl": S, "shot_type": {"type": "string", "enum": SHOT_TYPES},
-                  "camera_movement": {"type": "string", "enum": CAMERA_MOVES}, "character_ids": SL, "prop_ids": SL})
+CLIP_BRIEF = obj({
+    "clip_id": S, "moment_pl": S, "shot_type": {"type": "string", "enum": SHOT_TYPES},
+    "camera_movement": {"type": "string", "enum": CAMERA_MOVES}, "character_ids": SL, "prop_ids": SL,
+    "interpretation_type": {"type": "string", "enum": INTERPRETATION_TYPES},
+    "lyric_line_ids": SL, "visual_description": S, "interpretation_reason": S,
+}, req=["clip_id", "moment_pl", "shot_type", "camera_movement", "character_ids", "prop_ids",
+        "interpretation_type", "lyric_line_ids", "visual_description", "interpretation_reason"])
 SHOT_PLAN = obj({"scene_id": S, "editing_character_pl": S, "transition_in_pl": S, "emphasis_pl": S,
                  "clips": {"type": "array", "items": CLIP_BRIEF}})
 

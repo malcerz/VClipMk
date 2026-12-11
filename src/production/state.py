@@ -474,11 +474,15 @@ class ProductionState:
                 and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural")
             )
             ls_err = (c or {}).get("lipsync_error")
+            # 1.0.14: a finished MuseTalk take whose QC did not verify mouth animation waits for the user's decision
+            ls_review = (c or {}).get("lipsync_review_pending")
+            ls_review_rec = vids.get(ls_review) or {} if ls_review else {}
             if ls_req:
-                ls_status = "done" if ls_done else ("error" if ls_err else "pending")
+                ls_status = "done" if ls_done else ("review" if ls_review_rec else "error" if ls_err else "pending")
             else:
                 ls_status = "done" if ls_done else None
             st = ("stale" if wrong and not c.get("locked") else
+                  "review" if (ls_req and not ls_done and ls_review_rec) else
                   "stale" if (ls_req and not ls_done) else
                   "accepted" if c.get("accepted") else
                   "rejected" if c.get("status") == "rejected" else "stale" if stale else "review")
@@ -499,6 +503,9 @@ class ProductionState:
                         "lipsync_path": str(self.pdir / v["path"]) if (ls_done and v.get("path")) else None,
                         "lipsync_original_path": orig_p or (str(self.pdir / v["path"]) if v.get("path") else None),
                         "lipsync_offset_ms": float(ls_rec.get("offset_ms") or 0.0),
+                        "lipsync_review_version": ls_review if ls_review_rec else None,
+                        "lipsync_qc_status": ((ls_rec.get("qc") or v.get("qc") or {}) if ls_done else
+                                              (ls_review_rec.get("qc") or {})).get("lipsync_status"),
                         "audio_start_s": ab.get("start_s"), "audio_end_s": ab.get("end_s"),
                         "vocal_mode": pc.get("vocal_mode") or v.get("vocal_mode")})
         return out

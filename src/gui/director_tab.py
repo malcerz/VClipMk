@@ -308,11 +308,12 @@ class DirectorTab(QWidget):
         cur = getattr(self.main, "current", None)
         if not cur:
             return None
-        if self.director is None or self._audio != str(cur):
+        if self.director is None or self._audio != str(cur) or Path(self.director.pdir) != Path(paths.project_dir(cur)):
             try:
                 lt = getattr(self.main, "lyrics_tab", None)
                 text = lt.editor.toPlainText() if lt is not None and lt.editor.toPlainText().strip() else None
-                self.director = Director(cur, cancelled=lambda: self._cancel, lyrics_text=text)
+                self.director = Director(cur, cancelled=lambda: self._cancel, lyrics_text=text,
+                                         project_dir=paths.project_dir(cur))
                 self._audio = str(cur)
                 self.wave = None
             except Exception as e:  # noqa: BLE001
@@ -595,10 +596,13 @@ class DirectorTab(QWidget):
         self.clist.blockSignals(True)
         self.clist.clear()
         if r:
+            from src.director import literalism as LIT
             ch = self.director.settings.get("chosen_concept")
+            has_text = bool(((self.director.ctx or {}).get("lyrics") or {}).get("has_text", True))
             for i, c in enumerate(r["concepts"]):
                 mark = ("★ " if i == ch else "") + ("🔒 " if i in self.director.state["locks"]["concepts"] else "")
-                self.clist.addItem(f"{mark}{c['id']} {c.get('title_pl')} — {S.VIDEO_TYPES_PL.get(c.get('video_type'))}, "
+                lbl = LIT.concept_spec(c, {"lyrics": {"has_text": has_text}}, index=i)["numbered_label_pl"] if has_text else c["id"]
+                self.clist.addItem(f"{mark}[{lbl}] {c.get('title_pl')} — {S.VIDEO_TYPES_PL.get(c.get('video_type'))}, "
                                    f"{S.AESTHETICS_PL.get(c.get('aesthetic'))}, trudność {c.get('generation_difficulty')}")
             v = r.get("validation") or {}
             self.cval.setText("Podobieństwo par (Jaccard): " + ", ".join(f"{p['pair']}: {p['jaccard']}" for p in v.get("similarity") or [])

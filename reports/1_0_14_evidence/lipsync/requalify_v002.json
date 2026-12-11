@@ -1,0 +1,289 @@
+{
+  "CLIP_003": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      92
+    ],
+    "active_vocal_frames": 84,
+    "silent_frames": 2,
+    "modified_frames": 92,
+    "modified_share": 1.0,
+    "mouth_open_active_share": 0.476,
+    "base_mouth_open_active_share": 0.81,
+    "mouth_open_area_active_mean": 0.00287,
+    "base_mouth_open_area_active_mean": 0.01021,
+    "mouth_open_area_silent_mean": 0.00132,
+    "mouth_motion_active": 0.00608,
+    "mouth_open_h_std_active": 0.01837,
+    "envelope_corr_0ms": 0.065,
+    "envelope_corr_peak": 0.118,
+    "envelope_best_lag_ms": 125.0,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "Brak wyraźnej korelacji otwarcia ust z obwiednią wokalu — synchronizację oceń ręcznie.",
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0029 vs 0.0102)."
+    ]
+  },
+  "CLIP_005": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      94
+    ],
+    "active_vocal_frames": 53,
+    "silent_frames": 21,
+    "modified_frames": 68,
+    "modified_share": 0.723,
+    "mouth_open_active_share": 0.321,
+    "base_mouth_open_active_share": 0.415,
+    "mouth_open_area_active_mean": 0.00523,
+    "base_mouth_open_area_active_mean": 0.00979,
+    "mouth_open_area_silent_mean": 0.00295,
+    "mouth_motion_active": 0.015,
+    "mouth_open_h_std_active": 0.0412,
+    "envelope_corr_0ms": 0.155,
+    "envelope_corr_peak": 0.314,
+    "envelope_best_lag_ms": 166.7,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "MuseTalk zmienił usta tylko w 72% wykorzystanych klatek.",
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0052 vs 0.0098)."
+    ]
+  },
+  "CLIP_010": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      107
+    ],
+    "active_vocal_frames": 70,
+    "silent_frames": 28,
+    "modified_frames": 105,
+    "modified_share": 0.981,
+    "mouth_open_active_share": 0.743,
+    "base_mouth_open_active_share": 0.9,
+    "mouth_open_area_active_mean": 0.00601,
+    "base_mouth_open_area_active_mean": 0.01789,
+    "mouth_open_area_silent_mean": 0.00407,
+    "mouth_motion_active": 0.00823,
+    "mouth_open_h_std_active": 0.02134,
+    "envelope_corr_0ms": 0.383,
+    "envelope_corr_peak": 0.424,
+    "envelope_best_lag_ms": -83.3,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0060 vs 0.0179)."
+    ]
+  },
+  "CLIP_012": {
+    "lipsync_status": "sync_error",
+    "lipsync_status_pl": "Błąd synchronizacji",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      91
+    ],
+    "active_vocal_frames": 76,
+    "silent_frames": 2,
+    "modified_frames": 28,
+    "modified_share": 0.308,
+    "mouth_open_active_share": 0.355,
+    "base_mouth_open_active_share": 0.447,
+    "mouth_open_area_active_mean": 0.00297,
+    "base_mouth_open_area_active_mean": 0.00416,
+    "mouth_open_area_silent_mean": 0.00579,
+    "mouth_motion_active": 0.00474,
+    "mouth_open_h_std_active": 0.02254,
+    "envelope_corr_0ms": -0.107,
+    "envelope_corr_peak": -0.008,
+    "envelope_best_lag_ms": 83.3,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [
+      "Obszar ust faktycznie zmieniony tylko w 31% klatek — wynik jest praktycznie przekodowaniem klipu bazowego.",
+      "Usta praktycznie nieruchome podczas śpiewu (ruch 0.0047 < 0.006)."
+    ],
+    "animation_notes_pl": [
+      "Brak wyraźnej korelacji otwarcia ust z obwiednią wokalu — synchronizację oceń ręcznie."
+    ]
+  },
+  "CLIP_013": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      96
+    ],
+    "active_vocal_frames": 41,
+    "silent_frames": 1,
+    "modified_frames": 91,
+    "modified_share": 0.948,
+    "mouth_open_active_share": 0.78,
+    "base_mouth_open_active_share": 0.756,
+    "mouth_open_area_active_mean": 0.00602,
+    "base_mouth_open_area_active_mean": 0.01202,
+    "mouth_open_area_silent_mean": 0.00018,
+    "mouth_motion_active": 0.01512,
+    "mouth_open_h_std_active": 0.02054,
+    "envelope_corr_0ms": 0.638,
+    "envelope_corr_peak": 0.65,
+    "envelope_best_lag_ms": -125.0,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0060 vs 0.0120)."
+    ]
+  },
+  "CLIP_018": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      79
+    ],
+    "active_vocal_frames": 70,
+    "silent_frames": 2,
+    "modified_frames": 78,
+    "modified_share": 0.987,
+    "mouth_open_active_share": 0.571,
+    "base_mouth_open_active_share": 1.0,
+    "mouth_open_area_active_mean": 0.0049,
+    "base_mouth_open_area_active_mean": 0.02568,
+    "mouth_open_area_silent_mean": 0.00748,
+    "mouth_motion_active": 0.02764,
+    "mouth_open_h_std_active": 0.03357,
+    "envelope_corr_0ms": 0.156,
+    "envelope_corr_peak": 0.299,
+    "envelope_best_lag_ms": 83.3,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0049 vs 0.0257)."
+    ]
+  },
+  "CLIP_019": {
+    "lipsync_status": "sync_error",
+    "lipsync_status_pl": "Błąd synchronizacji",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      91
+    ],
+    "active_vocal_frames": 63,
+    "silent_frames": 17,
+    "modified_frames": 33,
+    "modified_share": 0.363,
+    "mouth_open_active_share": 0.46,
+    "base_mouth_open_active_share": 0.619,
+    "mouth_open_area_active_mean": 0.00694,
+    "base_mouth_open_area_active_mean": 0.00879,
+    "mouth_open_area_silent_mean": 0.0,
+    "mouth_motion_active": 0.05032,
+    "mouth_open_h_std_active": 0.06691,
+    "envelope_corr_0ms": 0.156,
+    "envelope_corr_peak": 0.266,
+    "envelope_best_lag_ms": 208.3,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [
+      "Obszar ust faktycznie zmieniony tylko w 36% klatek — wynik jest praktycznie przekodowaniem klipu bazowego."
+    ],
+    "animation_notes_pl": []
+  },
+  "CLIP_022": {
+    "lipsync_status": "manual_review",
+    "lipsync_status_pl": "Synchronizacja wymaga ręcznej oceny",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      117
+    ],
+    "active_vocal_frames": 110,
+    "silent_frames": 1,
+    "modified_frames": 100,
+    "modified_share": 0.855,
+    "mouth_open_active_share": 0.752,
+    "base_mouth_open_active_share": 0.798,
+    "mouth_open_area_active_mean": 0.00884,
+    "base_mouth_open_area_active_mean": 0.01525,
+    "mouth_open_area_silent_mean": null,
+    "mouth_motion_active": 0.03737,
+    "mouth_open_h_std_active": 0.05606,
+    "envelope_corr_0ms": -0.202,
+    "envelope_corr_peak": 0.025,
+    "envelope_best_lag_ms": 208.3,
+    "longest_tracking_gap_frames": 3,
+    "longest_tracking_gap_s": 0.125,
+    "used_detection_rate": 0.9744,
+    "animation_errors_pl": [],
+    "animation_notes_pl": [
+      "Brak wyraźnej korelacji otwarcia ust z obwiednią wokalu — synchronizację oceń ręcznie.",
+      "Usta po Lip-Sync otwierają się słabiej niż w klipie bazowym (0.0088 vs 0.0153)."
+    ]
+  },
+  "CLIP_024": {
+    "lipsync_status": "sync_error",
+    "lipsync_status_pl": "Błąd synchronizacji",
+    "inference_completed": true,
+    "auto_accept": false,
+    "used_frame_range": [
+      0,
+      91
+    ],
+    "active_vocal_frames": 84,
+    "silent_frames": 0,
+    "modified_frames": 9,
+    "modified_share": 0.099,
+    "mouth_open_active_share": 0.893,
+    "base_mouth_open_active_share": 0.905,
+    "mouth_open_area_active_mean": 0.0256,
+    "base_mouth_open_area_active_mean": 0.02618,
+    "mouth_open_area_silent_mean": null,
+    "mouth_motion_active": 0.01741,
+    "mouth_open_h_std_active": 0.05565,
+    "envelope_corr_0ms": -0.23,
+    "envelope_corr_peak": -0.207,
+    "envelope_best_lag_ms": -166.7,
+    "longest_tracking_gap_frames": 0,
+    "longest_tracking_gap_s": 0.0,
+    "used_detection_rate": 1.0,
+    "animation_errors_pl": [
+      "Obszar ust faktycznie zmieniony tylko w 10% klatek — wynik jest praktycznie przekodowaniem klipu bazowego."
+    ],
+    "animation_notes_pl": [
+      "Brak wyraźnej korelacji otwarcia ust z obwiednią wokalu — synchronizację oceń ręcznie."
+    ]
+  }
+}

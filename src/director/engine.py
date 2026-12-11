@@ -50,9 +50,11 @@ def now():
 
 class Director:
     def __init__(self, audio_path, settings=None, backend=None, cancelled=None, on_progress=None, on_call=None,
-                 lyrics_text=None, alignment_path=None, analysis_path=None, subdir="director"):
+                 lyrics_text=None, alignment_path=None, analysis_path=None, subdir="director", project_dir=None):
         self.audio = Path(audio_path)
-        self.pdir = paths.project_dir(self.audio)
+        # 1.0.14: the caller's project folder is authoritative — several projects may exist for the same MP3
+        # (``..._fdb0067d`` and ``..._fdb0067d_20261211_1008``); never fall back to the default folder silently.
+        self.pdir = paths.ensure_inside(Path(project_dir), "folder projektu") if project_dir else paths.project_dir(self.audio)
         self.dir = paths.ensure_inside(self.pdir / subdir, "folder reżysera")
         self.work = self.dir / "work"
         self.work.mkdir(parents=True, exist_ok=True)
@@ -680,6 +682,7 @@ class Director:
         pclips, pinfo, pconf = PERF.allocate_performance(shots, pb, clip_s, fps, self.ctx, members, st,
                                                          id_of=lambda i: f"PERF_{i + 1:03d}")
         self.ctx.pop("_band_solos", None)
+        self.ctx["project_band_members"] = members  # 1.0.14: fallback for a bank band without references
         bank_info = CB_INT.apply_bank_to_performance(pclips, shots, self.ctx, b, catalog=self.ctx.get("clip_bank"))
         conflicts += pconf
         clips = clips + pclips
@@ -801,9 +804,11 @@ class Director:
         return {"clip_id": clip["id"], "description_pl": origin if clip.get("bank_clip_id") else clip["bank_blocked_pl"]}
 
     def _stage_shot_plan(self):
+        from src.director import literalism as LIT
         t0, n0 = time.perf_counter(), len(self.llm.calls)
         m = self.out("montage")
-        scenes = {s["id"]: s for s in self.out("story")["data"]["scenes"]}
+        story_d = self.out("story")["data"]
+        scenes = {s["id"]: s for s in story_d["scenes"]}
         res = {"scenes": {}, "validation": {}}
         ids = [s["id"] for s in m["scenes"]]
         for k, sid in enumerate(ids):
@@ -814,6 +819,13 @@ class Director:
                              [c for c in m["clips"] if (c.get("shot_kind") or "narrative") == "narrative"])
             res["scenes"][sid] = r["data"]
             res["validation"][sid] = r["validation"]
+        # 1.0.14: Populate per-shot/clip literalism metadata and synchronize timeline annotations before Stage 6 prompts
+        lit_rep, chron_w = LIT.enrich_and_audit(self.ctx, self.concept(), story_d, m, res)
+        res["literalism"] = lit_rep
+        if chron_w:
+            res["validation"]["chronology_warnings"] = chron_w
+        self._write("montage", m)
+        self._mark_output_changed("montage", m, keep_downstream=True)
         self._finish("shot_plan", res, self._calls_since(n0), t0)
 
     def _plan_for(self, sid):
@@ -915,7 +927,15 @@ class Director:
             self._write("prompts", pr)
             self.state["stages"]["prompts"]["output_fp"] = fingerprint(pr)
         det = self.validate_all()
-        self._finish("consistency", {"llm_issues": issues, "regenerated_after_review": fixed, "validation": det},
+        # 1.0.14: Re-enrich literalism metadata using finalized Stage 6 clip descriptions without mutating band/Lip-Sync
+        from src.director import literalism as LIT
+        lit_rep, chron_w = LIT.enrich_and_audit(
+            self.ctx, self.concept(), self.out("story")["data"], m, self.out("shot_plan"), prompts_data=pr
+        )
+        self._write("montage", m)
+        self._mark_output_changed("montage", m, keep_downstream=True)
+        self._finish("consistency", {"llm_issues": issues, "regenerated_after_review": fixed, "validation": det,
+                                     "literalism": lit_rep, "chronology_warnings": chron_w},
                      self._calls_since(n0), t0)
 
     # ----------------------------------------------------------- validation

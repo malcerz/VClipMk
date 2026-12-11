@@ -92,6 +92,7 @@ def run_lipsync_queue(
     threading.Thread(target=_watch_cancel, daemon=True).start()
 
     results: list[dict] = []
+    clip_errors: list[dict] = []
     loaded_ev: dict = {}
     released_ev: dict = {}
     cancelled = False
@@ -126,8 +127,14 @@ def run_lipsync_queue(
                     "WARNING" if qc.get("warnings_pl") or not qc.get("pass") else "INFO",
                     f"Lip-Sync gotowy [{ev.get('clip_id')}]: {meta.get('frames_out')} kl., "
                     f"inf={meta.get('inference_seconds')}s ({meta.get('inference_fps')} kl./s), "
-                    f"VRAM={meta.get('peak_vram_gib')} GiB, QC={'OK' if qc.get('pass') else 'UWAGA'}",
+                    f"VRAM={meta.get('peak_vram_gib')} GiB, QC={'OK' if qc.get('pass') else 'UWAGA'}, "
+                f"status={qc.get('lipsync_status_pl') or qc.get('lipsync_status') or '—'}, "
+                f"zmienione_usta={(qc.get('animation') or {}).get('modified_share')}, "
+                f"usta_otwarte_przy_wokalu={(qc.get('animation') or {}).get('mouth_open_active_share')}",
                 )
+            elif kind == "clip_error":
+                clip_errors.append({"clip_id": ev.get("clip_id"), "error": ev.get("error"), "kind": ev.get("kind")})
+                LH.log("lipsync", "ERROR", f"Lip-Sync [{ev.get('clip_id')}] przerwany: {ev.get('error')}")
             elif kind == "cancelled":
                 cancelled = True
             elif kind == "released":
@@ -150,6 +157,7 @@ def run_lipsync_queue(
 
     return {
         "results": results,
+        "errors": clip_errors,
         "load_seconds": loaded_ev.get("load_seconds"),
         "batch_size": loaded_ev.get("batch_size"),
         "precision": loaded_ev.get("precision"),
@@ -172,6 +180,8 @@ def prepare_clip_job(
     fps_mode: str = "native",
     target_face_ref: str | Path | None = None,
     source_frame_range: list[int] | None = None,
+    target_face_ref_version: str | None = None,
+    blend_mode: str = "mouth",
 ) -> dict:
     """Prepare a single Lip-Sync job dict (extracts exact vocal fragment from Demucs cache or full mix)."""
     pdir = Path(project_dir)
@@ -212,5 +222,7 @@ def prepare_clip_job(
         "use_isolated_vocals": used_isolated,
         "fps_mode": fps_mode,
         "target_face_ref": str(target_face_ref) if target_face_ref else None,
+        "target_face_ref_version": target_face_ref_version,
+        "blend_mode": blend_mode,
         "source_frame_range": source_frame_range,
     }

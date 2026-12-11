@@ -115,12 +115,21 @@ def concepts(items, ctx, user):
                 leak = [x for x in v if isinstance(x, str) and (FIELD_NAME.match(x.strip()) or DIFF_LEAK.match(x.strip()))]
                 if leak:
                     err.append(f"concepts[{i}].{f}: zawiera nazwy lub wartości innych pól {leak[:2]} — lista ma zawierać tylko {f}")
+    has_lyrics = bool((ctx.get("lyrics") or {}).get("has_text"))
+    expected_modes = ("literal", "mixed", "artistic")
+    sim_limit = 0.56 if has_lyrics else 0.45
     sims = []
+    if has_lyrics and len(items) == 3:
+        modes = [str(c.get("literalism_mode") or "").lower().strip() for c in items]
+        if modes != list(expected_modes):
+            for idx, exp in enumerate(expected_modes):
+                if modes[idx] != exp:
+                    err.append(f"concepts[{idx}].literalism_mode: oczekiwano '{exp}' ({exp}), jest '{modes[idx]}'")
     for i in range(len(items)):
         for j in range(i + 1, len(items)):
             s = similarity(items[i], items[j])
             sims.append(((i, j), s))
-            if s > 0.45:
+            if s > sim_limit:
                 err.append(f"concepts[{j}]: zbyt podobna do concepts[{i}] (podobieństwo {s:.2f}) — inna fabuła, miejsca i środki wyrazu")
     if vt == "auto" and len({c.get("video_type") for c in items}) == 1 and len({c.get("aesthetic") for c in items}) == 1:
         warn.append("wszystkie koncepcje mają ten sam typ i estetykę")

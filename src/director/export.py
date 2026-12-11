@@ -102,9 +102,13 @@ def export_version(d, note=None):
                           **{k: source[k] for k in ("material", "bank_clip_id", "bank_band_id", "bank_origin") if k in source},
                           "locked": s["id"] in d.state["locks"]["shots"], "manual": bool(s.get("manual")),
                           "flags": d.state["item_flags"].get(s["clip_id"]),
+                          **{k: s[k] for k in ("interpretation_type", "lyric_line_ids", "lyric_excerpt",
+                                               "lyric_start", "lyric_end", "visual_description",
+                                               "interpretation_reason") if s.get(k) is not None},
                           **({"shot_kind": s["shot_kind"], "audio_locked": bool(s.get("audio_locked"))} if s.get("shot_kind") else {})})
     dump("storyboard.json", {**H("storyboard"), "fps": (m or {}).get("fps"), "shots": board,
-                             "shot_plan": (plan or {}).get("scenes"), "consistency": cons})
+                             "shot_plan": (plan or {}).get("scenes"), "consistency": cons,
+                             **({"literalism": (m or {}).get("literalism")} if (m or {}).get("literalism") else {})})
     queue = []
     if m and pr:
         for c in m["clips"]:
@@ -130,6 +134,7 @@ def export_version(d, note=None):
                                "conflicts": (m or {}).get("conflicts"), "timeline_errors": (m or {}).get("timeline_errors"),
                                "estimate": (m or {}).get("estimate"), "budget_warnings": (m or {}).get("budget_warnings"),
                                "planner": (m or {}).get("planner"), "notes": (m or {}).get("notes"),
+                               **({"literalism": m["literalism"]} if (m or {}).get("literalism") else {}),
                                **({"performance": m["performance"]} if (m or {}).get("performance") else {})})
     (folder / "screenplay.md").write_text(_markdown(d, version, story, sp_scenes, bible, concepts, lines, m, pr), encoding="utf-8")
     (folder / "prompts.csv").write_text(_csv(m, pr), encoding="utf-8-sig")

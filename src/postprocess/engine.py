@@ -334,6 +334,71 @@ def _run_worker(jobs, upscaler, interpolator, order, on_progress, cancel_check) 
             "torch_peak_vram_gib": released.get("torch_peak_vram_gib"), "versions": (loaded or {}).get("versions")}
 
 
+def verify_render_inputs(bundle, plan: dict, segments: list[dict] | None, range_seconds=None) -> dict:
+    """1.0.14: compare the files ACTUALLY fed to the renderer with the approved (chosen) clip versions.
+
+    Logging ``chosen_version`` before the export proved nothing — a stale P6 cache or a re-cut timeline could still
+    route the base take. Here every rendered shot's input path is resolved (postprocess segment source or the
+    bundle path) and matched against ``video_assets.json``; singing / Lip-Sync seconds are summed per clip."""
+    fps = TL.parse_rational((plan.get("video") or {}).get("fps_rational") or 24)
+    va = bundle.video_assets or {}
+    vids, clips = va.get("videos") or {}, va.get("clips") or {}
+    planned_vocal = {c["id"]: c for c in bundle.editing_plan.get("clips") or []
+                     if c.get("id") and (c.get("lipsync_required") or c.get("vocal_mode") in ("singing", "spoken", "whispered"))}
+    seg_src = {g["shot_id"]: Path(g["src_path"]) for g in (segments or []) if g.get("src_path")}
+    rs, re_ = (float(range_seconds[0]), float(range_seconds[1])) if range_seconds else (None, None)
+    per_clip: dict[str, dict] = {}
+    mismatches: list[str] = []
+    for sh in plan.get("shots") or []:
+        cid = sh.get("clip_id")
+        if cid not in planned_vocal:
+            continue
+        t0, t1 = float(TL.frame_to_time(int(sh["start_frame"]), fps)), float(TL.frame_to_time(int(sh["end_frame"]), fps))
+        if rs is not None:
+            t0, t1 = max(t0, rs), min(t1, re_)
+            if t1 <= t0:
+                continue
+        chosen = (clips.get(cid) or {}).get("chosen")
+        vrec = vids.get(chosen) or {}
+        expected = (bundle.project_dir / vrec["path"]).resolve() if vrec.get("path") else None
+        actual = seg_src.get(sh["id"]) or bundle.clip_paths.get(cid)
+        actual = actual.resolve() if actual else None
+        ls = vrec.get("lipsync") or {}
+        e = per_clip.setdefault(cid, {"chosen_version": chosen, "lipsync_active": bool(ls.get("active")),
+                                      "lipsync_status": (vrec.get("qc") or {}).get("lipsync_status"),
+                                      "review_pending": (clips.get(cid) or {}).get("lipsync_review_pending"),
+                                      "renderer_inputs": set(), "seconds": 0.0, "match": True})
+        e["renderer_inputs"].add(str(actual) if actual else None)
+        e["seconds"] += t1 - t0
+        if expected is None or actual is None or actual != expected:
+            e["match"] = False
+            mismatches.append(f"{sh['id']}:{cid}")
+    for e in per_clip.values():
+        e["renderer_inputs"] = sorted(x for x in e["renderer_inputs"] if x)
+        e["seconds"] = round(e["seconds"], 3)
+    out = {
+        "vocal_clips_rendered": len(per_clip),
+        "vocal_clips_planned": len(planned_vocal),
+        "vocal_seconds_rendered": round(sum(e["seconds"] for e in per_clip.values()), 3),
+        "lipsync_seconds_rendered": round(sum(e["seconds"] for e in per_clip.values() if e["lipsync_active"]), 3),
+        "lipsync_clips_rendered": sorted(c for c, e in per_clip.items() if e["lipsync_active"]),
+        "base_takes_rendered": sorted(c for c, e in per_clip.items() if not e["lipsync_active"]),
+        "mismatches": mismatches,
+        "per_clip": per_clip,
+    }
+    for cid, e in sorted(per_clip.items()):
+        LH.log("export.lipsync", "INFO" if e["match"] else "ERROR",
+               f"Wejście renderera [{cid}]: wersja={e['chosen_version']} "
+               f"({'Lip-Sync' if e['lipsync_active'] else 'bazowa — Lip-Sync ' + ('do oceny: ' + e['review_pending'] if e['review_pending'] else 'nieaktywny')}), "
+               f"{e['seconds']:.2f}s, plik={'; '.join(Path(x).name for x in e['renderer_inputs'])}, zgodność={'TAK' if e['match'] else 'NIE'}")
+    LH.log("export.lipsync", "WARNING" if mismatches else "INFO",
+           f"Ujęcia śpiewające w eksporcie: {out['vocal_clips_rendered']} klipów, {out['vocal_seconds_rendered']:.2f}s "
+           f"(w tym Lip-Sync {out['lipsync_seconds_rendered']:.2f}s: {', '.join(out['lipsync_clips_rendered']) or '—'}; "
+           f"wersje bazowe: {', '.join(out['base_takes_rendered']) or '—'})"
+           + (f"; NIEZGODNE wejścia: {', '.join(mismatches)}" if mismatches else ""))
+    return out
+
+
 def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_check=None, range_seconds=None,
             allow_missing_placeholder=False) -> dict:
     """Full P7 export: (cached) AI postprocessing then the P6 renderer at the target geometry / FPS."""
@@ -373,6 +438,8 @@ def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_c
                          range_seconds=range_seconds, allow_missing_placeholder=allow_missing_placeholder,
                          on_progress=_rp, cancel_check=cancel_check, bitrate_kbps=settings.get("bitrate_kbps"))
     res["render"] = r
+    res["lipsync_render_check"] = verify_render_inputs(bundle, plan, (pp.get("segments") if needs_worker(settings, plan) else None),
+                                                       range_seconds=range_seconds)
     res["postprocess_seconds"] = round(t1 - t0, 3)
     res["total_seconds"] = round(time.perf_counter() - t0, 3)
     LH.log("export", "INFO",

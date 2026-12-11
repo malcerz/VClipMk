@@ -206,7 +206,7 @@ def metrics(out, approaches):
         if tog.exists():
             import cv2
             det_, _rec = qc.faces()
-            img = cv2.imread(str(tog))
+            img = cv2.imdecode(np.fromfile(str(tog), dtype=np.uint8), cv2.IMREAD_COLOR)  # 1.0.14: unicode-safe
             det_.setInputSize((img.shape[1], img.shape[0]))
             _, fs = det_.detect(img)
             res[ap]["together_faces_detected"] = 0 if fs is None else int(len(fs))

@@ -490,7 +490,10 @@ class ProductionView(QWidget):
         for text, fn in (("Przelicz ujęcia Lip-Sync", self.recalc_lipsync_project),
                          ("Duplikuj projekt", self.duplicate), ("Eksport projektu…", self.export_project),
                          ("Miejsce na dysku", self.disk_info), ("Otwórz Log…", self.open_log_dialog)):
-            mm.addAction(text, fn)
+            a = mm.addAction(text, fn)
+            if fn == self.recalc_lipsync_project:
+                self.act_recalc_lipsync = a
+                a.setEnabled(False)
         more.setMenu(mm)
         top.addWidget(more)
         self.auto_btn = QPushButton("⚡ Automatycznie")
@@ -575,6 +578,24 @@ class ProductionView(QWidget):
         self._lyrics_timer.timeout.connect(self._autosave)
         self.lyrics.textChanged.connect(self._lyrics_timer.start)
         self.hints.textChanged.connect(self._lyrics_timer.start)
+        # 1.0.14: band / ClipBank / Lip-Sync controls were saved only when a stage was started from this view — the
+        # GUI could show "bank 100 %" while production.json and the Director budget still had use_clip_bank=False.
+        self._band_timer = QTimer(self)
+        self._band_timer.setSingleShot(True)
+        self._band_timer.setInterval(500)
+        self._band_timer.timeout.connect(self._autosave)
+        for wdg in (self.band_share, self.band_venue, self.band_ratio, self.band_a2v, self.band_a2v_vocals,
+                    self.lipsync_enabled, self.lipsync_engine, self.lipsync_gender, self.lipsync_vocal_share,
+                    self.lipsync_isolated, getattr(self, "understanding_mode", None), getattr(self, "cb_use_bank", None),
+                    getattr(self, "cb_bank_band", None), getattr(self, "sp_bank_share", None),
+                    getattr(self, "cb_bank_gen_missing", None), getattr(self, "cb_bank_propose", None)):
+            if wdg is None:
+                continue
+            for sig_name in ("toggled", "valueChanged", "currentIndexChanged"):
+                sig = getattr(wdg, sig_name, None)
+                if sig is not None:
+                    sig.connect(lambda *_: self._band_timer.start())
+                    break
         for sig in (self.band_share.valueChanged, self.band_venue.currentIndexChanged, self.band_ratio.valueChanged,
                     self.band_a2v.toggled, self.band_a2v_vocals.toggled,
                     self.lipsync_enabled.toggled, self.lipsync_engine.currentIndexChanged,
@@ -873,6 +894,8 @@ class ProductionView(QWidget):
             "bazy, uruchamia MuseTalk 1.5 i odświeża plan montażu."
         )
         self.btn_recalc_lipsync.clicked.connect(self.recalc_lipsync_project)
+        self._recalc_tip = self.btn_recalc_lipsync.toolTip()
+        self.btn_recalc_lipsync.setEnabled(False)
         al.addWidget(self.btn_recalc_lipsync)
         f.addRow("Występ zespołu", av)
 
@@ -1118,18 +1141,22 @@ class ProductionView(QWidget):
             eng_lbl = self.lipsync_engine.currentText()
             gen_lbl = self.lipsync_gender.currentText()
             ls_extra = f"Lip-Sync: <b>{eng_lbl}</b> · wokal: {gen_lbl} · cel wokalnych w występie: {self.lipsync_vocal_share.value()} %"
-            if getattr(self, "pdir", None):
+            # 1.0.14: numbers of the accepted plan (same as the planner log), not an independent estimate
+            ls_sum = None
+            if getattr(self, "orch", None):
                 try:
-                    from src.director import performance as PERF
-                    vt_p = self.pdir / "vocal_timeline.json"
-                    ep_p = self.pdir / "editing" / "final_editing_plan.json"
-                    vt = json.loads(vt_p.read_text(encoding="utf-8")) if vt_p.exists() else None
-                    shots = (json.loads(ep_p.read_text(encoding="utf-8")).get("shots") or []) if ep_p.exists() else []
-                    ls_sum = PERF.plan_lipsync_summary(shots, vt, self._band_inputs())
-                    ls_extra += (f" · zaplanowany śpiew: <b>{ls_sum['planned_singing_seconds']:.1f} s</b> "
-                                 f"(~{ls_sum['planned_lipsync_ops']} operacji Lip-Sync)")
+                    ls_sum = self.orch.lipsync_plan_summary()
                 except Exception:
-                    pass
+                    ls_sum = None
+            if ls_sum:
+                ls_extra += (f" · zaplanowany śpiew: <b>{ls_sum['planned_singing_seconds']:.2f} s</b> "
+                             f"({ls_sum['lipsync_clips_count']} klipów / {ls_sum['lipsync_ops']} operacji Lip-Sync"
+                             + (f", aktywny wokal zespołu {float(ls_sum['active_vocal_band_seconds']):.1f} s"
+                                if ls_sum.get("active_vocal_band_seconds") else "")
+                             + f") · gotowe {ls_sum['done']}/{ls_sum['lipsync_ops']}"
+                             + (f", do oceny {ls_sum['review']}" if ls_sum.get("review") else ""))
+            else:
+                ls_extra += " · plan Lip-Sync powstanie po zaakceptowaniu scenariusza"
             txt += f"<br>{ls_extra}"
         self.band_info.setText(txt)
 
@@ -2348,6 +2375,8 @@ class ProductionView(QWidget):
         self.run_storyboard()
 
     def run_storyboard(self, slots=None, retry_failed=False, force=False):
+        if self.orch and not self._confirm_bank_zero():
+            return
         self._sb_stop_auto = False
         if self.orch and slots is None and not retry_failed and not force:
             # 1.0.4: the session flag is saved here, in the GUI thread — set from the task thread it raced with
@@ -2357,6 +2386,22 @@ class ProductionView(QWidget):
         self._start("storyboard", "storyboard", lambda: self.orch.run_storyboard(slots=slots, retry_failed=retry_failed, force=force,
                                                                                   mode="manual"),
                     {"slots": slots, "retry_failed": retry_failed, "force": force}, "Generowanie storyboardu…")
+
+    def _confirm_bank_zero(self) -> bool:
+        """1.0.14: the bank is on but matched no clip — ask before the storyboard generates every band shot."""
+        try:
+            w = self.orch.bank_zero_match()
+        except Exception:  # noqa: BLE001
+            return True
+        if not w or w["acknowledged"]:
+            return True
+        r = QMessageBox.warning(self, "Bank klipów — brak dopasowań",
+                                w["message_pl"] + "\n\nCzy mimo to rozpocząć storyboard bez materiału z banku?",
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if r != QMessageBox.Yes:
+            return False
+        self.orch.acknowledge_bank_zero()
+        return True
 
     def accept_storyboard(self):
         try:
@@ -2498,9 +2543,31 @@ class ProductionView(QWidget):
         self._after = lambda rec: self._show_export(rec) if isinstance(rec, dict) else None
         self._start("edit", "auto", lambda: self.orch.run_auto("auto", es), {}, "Tryb automatyczny: wszystkie etapy…")
 
+    def _update_recalc_lipsync_enabled(self):
+        """1.0.14: the button is active only once P1, P2 (lyrics) and the scenario of THIS project exist."""
+        rd = {"ready": False, "missing_pl": ["otwarty projekt"]}
+        if getattr(self, "orch", None):
+            try:
+                rd = self.orch.lipsync_recalc_readiness()
+            except Exception as e:  # noqa: BLE001
+                rd = {"ready": False, "missing_pl": [str(e)]}
+        btn = getattr(self, "btn_recalc_lipsync", None)
+        if btn is not None:
+            btn.setEnabled(bool(rd["ready"]) and not self.busy())
+            btn.setToolTip(self._recalc_tip if rd["ready"] else "Najpierw ukończ: " + ", ".join(rd["missing_pl"]))
+        act = getattr(self, "act_recalc_lipsync", None)
+        if act is not None:
+            act.setEnabled(bool(rd["ready"]))
+        return rd
+
     def recalc_lipsync_project(self):
         """1.0.13 §7: Update Lip-Sync vocal shots in an existing project without restarting from scratch."""
         if not self.orch or self.busy():
+            return
+        rd = self._update_recalc_lipsync_enabled()
+        if not rd["ready"]:
+            QMessageBox.information(self, "Przelicz ujęcia Lip-Sync",
+                                    "Przeliczenie ujęć Lip-Sync wymaga ukończenia: " + ", ".join(rd["missing_pl"]) + ".")
             return
         if not self.lipsync_enabled.isChecked():
             self.lipsync_enabled.setChecked(True)
@@ -2536,6 +2603,7 @@ class ProductionView(QWidget):
         if not self.orch:
             return
         self.orch.state.reload()
+        self._update_recalc_lipsync_enabled()
         summ = self.orch.state.summary()
         for k, b in self.stage_buttons.items():
             b.set_status(summ[k])
@@ -2578,14 +2646,21 @@ class ProductionView(QWidget):
         from PySide6.QtWidgets import QButtonGroup
         self._concept_group = QButtonGroup(self.concept_box)  # radios sit in separate cards: exclusive only in a group
         self._concept_cards = []
+        from src.director import literalism as LIT
+        has_lyrics = bool(sv.get("has_lyrics", True))
         for i, c in enumerate(sv["concepts"]):
             box = QFrame()
             box.setObjectName("conceptcard")
             box.setMinimumWidth(160)
             box.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             bl = QVBoxLayout(box)
-            # 1.0.2: short radio text + wrapped title and full description (a radio button never wraps)
-            r = QRadioButton(f"Koncepcja {i + 1}" + (" (wybrana)" if i == sv.get("chosen_concept") else ""))
+            # 1.0.2 + 1.0.14: numbered literalism labels when song has lyrics ("1. Dosłowny — 100%", ...)
+            if has_lyrics:
+                spec = LIT.concept_spec(c, {"lyrics": {"has_text": True}}, index=i)
+                card_title = spec["numbered_label_pl"]
+            else:
+                card_title = f"Koncepcja {i + 1}"
+            r = QRadioButton(card_title + (" (wybrana)" if i == sv.get("chosen_concept") else ""))
             r.setChecked(i == sv.get("chosen_concept"))
             r.setStyleSheet("QRadioButton {font-weight:600;} QRadioButton::indicator {width:14px;height:14px;"
                             "border:2px solid #9fb3c8;border-radius:9px;background:#20232b;}"
@@ -2613,6 +2688,29 @@ class ProductionView(QWidget):
         if sv.get("synopsis_pl"):
             h.append(f"<p>{sv['synopsis_pl']}</p>")
         h.append(f"<h4>Interpretacja</h4><p>{it.get('main_theme_pl', '')}</p><p><i>{it.get('message_pl', '')}</i></p>")
+        lit = sv.get("literalism") or {}
+        if lit and (lit.get("narrative_shots_total") or 0) > 0:
+            ex_html = "".join(
+                f"<li><code>{ex.get('shot_id')}</code> ({ex.get('start', 0):.1f}–{ex.get('end', 0):.1f} s) "
+                f"[<b>{ex.get('interpretation_type')}</b>]: "
+                + (f"<i>„{ex['lyric_excerpt'][:90]}”</i> → " if ex.get("lyric_excerpt") else "")
+                + f"{(ex.get('visual_description') or '')[:140]} "
+                f"<span style='color:#9fb3c8'>({(ex.get('interpretation_reason') or '')[:110]})</span></li>"
+                for ex in (lit.get("examples") or [])[:5]
+            )
+            h.append(
+                "<h4>Dosłowność scenariusza względem tekstu</h4>"
+                f"<p>Poziom: <b>{lit.get('label_pl') or '—'}</b>"
+                + (f" (cel {lit.get('target_literal_pct')} %)" if lit.get("target_literal_pct") is not None else "")
+                + f"<br>Ujęcia dosłowne: <b>{lit.get('literal_shots', 0)}</b> · "
+                  f"Ujęcia interpretacyjne: <b>{lit.get('interpretive_shots', 0)}</b> · "
+                  f"Rzeczywisty procent dosłowności: <b>{lit.get('achieved_literal_pct', 0):.1f} %</b> "
+                  f"(czasowo: <b>{lit.get('achieved_time_share_pct', 0):.1f} %</b> z {lit.get('narrative_seconds_total', 0):.1f} s ujęć fabularnych)"
+                + (f"<br><span style='color:#ffcf6b'>Skorygowano {lit['adjusted_from_literal']} ujęć z brakującym pokryciem tekstu na interpretacyjne.</span>"
+                   if lit.get("adjusted_from_literal") else "")
+                + "</p>"
+                + (f"<ul>{ex_html}</ul>" if ex_html else "")
+            )
         story_chars = [c for c in sv["characters"] if not c.get("performer")]
         band = [c for c in sv["characters"] if c.get("performer")]
         if story_chars:

@@ -113,31 +113,56 @@ def _allows_cutaway(clip):
             and not clip.get("vocalist_mouth_visible") and (clip.get("audio_sync") or {}).get("source") != "vocals")
 
 
-def _compatible(row, clip, catalog, uses):
-    if row["band_id"] != (catalog["band"] or {}).get("band_id") or row["aspect"] != catalog["aspect"]:
-        return False
-    if not row["accepted"] or row["status"] != "accepted" or row["venue"] != _venue(clip):
-        return False
+def reject_reason(row, clip, catalog, uses):
+    """1.0.14: ``None`` when the bank row may serve the planned clip, otherwise the concrete reason (Polish)."""
+    if row["band_id"] != (catalog["band"] or {}).get("band_id"):
+        return "inny zespół"
+    if row["aspect"] != catalog["aspect"]:
+        return f"proporcje {row['aspect']} ≠ {catalog['aspect']}"
+    if not row["accepted"] or row["status"] != "accepted":
+        return f"status {row['status']} (niezaakceptowany)"
+    if row["venue"] != _venue(clip):
+        return f"miejsce {row['venue']} ≠ {_venue(clip)}"
     if any(s.get("shot_kind") and _venue(s) != row["venue"] for s in uses):
-        return False
+        return "ujęcie użyte w innym miejscu występu"
     if clip.get("lipsync_required"):
         # 1.0.13: Type A (no_vocals) can NEVER replace a lipsync_required clip!
         # Only Type B (lipsync_base) vocalist clips in ClipBank may serve as reusable base footage for MuseTalk.
         if row["vocal_mode"] != "lipsync_base":
-            return False
+            return f"ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma {row['vocal_mode']}"
         want_g = clip.get("vocalist_gender")
         cat = str(row.get("category") or row.get("shot_type") or "").lower()
         if want_g == "female" and "male" in cat and "female" not in cat:
-            return False
+            return "płeć wokalisty niezgodna"
         if want_g == "male" and "female" in cat:
-            return False
+            return "płeć wokalisty niezgodna"
     else:
-        if row["vocal_mode"] != "no_vocals" or not _allows_cutaway(clip):
-            return False
+        if row["vocal_mode"] != "no_vocals":
+            return f"tryb wokalu klipu {row['vocal_mode']} (wymagany no_vocals)"
+        if not _allows_cutaway(clip):
+            return f"zaplanowane ujęcie wymaga widocznego wokalu ({clip.get('vocal_mode')})"
     duration = max((float(s.get("source_out") or 0) for s in uses), default=0.0)
     if not duration:
         duration = float(clip.get("duration_seconds") or 0)
-    return row["duration_seconds"] + 0.002 >= duration and Path(row["file_path"]).is_file()
+    if row["duration_seconds"] + 0.002 < duration:
+        return f"za krótki ({row['duration_seconds']:.2f}s < {duration:.2f}s)"
+    if not Path(row["file_path"]).is_file():
+        return "brak pliku MP4"
+    return None
+
+
+def _compatible(row, clip, catalog, uses):
+    return reject_reason(row, clip, catalog, uses) is None
+
+
+def rejection_summary(clip, catalog, uses) -> dict:
+    """{reason: count} over the band's catalog rows for one planned clip (only the selected band)."""
+    out = Counter()
+    for row in (catalog or {}).get("clips") or []:
+        r = reject_reason(row, clip, catalog, uses)
+        if r and r != "inny zespół":
+            out[r] += 1
+    return dict(out)
 
 
 def alternatives(clip, catalog, uses, ctx, preferred=None, counts=None):
@@ -178,7 +203,7 @@ def _within_cap(weights, cap):
     return selected
 
 
-def generation_support(clip, band, root=None):
+def generation_support(clip, band, root=None, project_members=None):
     """1.0.9: can a missing performance shot be generated with the band's own people? -> (ok, needs, warnings).
 
     ``needs`` lists reference slots (``src.clipbank.references.SLOTS``) without which a new shot would invent musicians.
@@ -191,6 +216,16 @@ def generation_support(clip, band, root=None):
     warnings = []
     if not st["venues"].get(venue):
         warnings.append(R.VENUE_SLOT[venue])
+    if not lineup and project_members:
+        # 1.0.14: the bank band has no line-up/references — generate with the project's OWN band (bible), which already
+        # exists in this project (no new band is created); the user is warned that the bank band lacks references
+        warnings.append("project_band")
+        if clip.get("lipsync_required") and not any(m.get("sings") or m.get("role") == "vocalist" or
+                                                     (m.get("band_role") or "").startswith("vocal")
+                                                     for m in project_members):
+            g = clip.get("vocalist_gender")
+            return False, ["vocalist_female" if g == "female" else ("vocalist_male" if g == "male" else "vocalist_female|vocalist_male")], warnings
+        return True, [], warnings
     if not lineup:
         if clip.get("lipsync_required"):
             g = clip.get("vocalist_gender")
@@ -235,11 +270,15 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
     free_cap = max(0, cap - sum(weights.get(cid, 0) for cid in keep))
     selected = keep | _within_cap({cid: weights[cid] for cid, rows in candidates.items()
                                    if rows and weights[cid] and cid not in keep}, free_cap)
-    support = {c["id"]: generation_support(c, band, (catalog or {}).get("root")) for c in perf_clips} if catalog else {}
+    pmembers = (ctx or {}).get("project_band_members") or []
+    support = {c["id"]: generation_support(c, band, (catalog or {}).get("root"), pmembers) for c in perf_clips} if catalog else {}
+    bank_off = st["clip_bank_max_share"] <= 0  # 1.0.14: a 0% share means "generate everything", never "block"
     over_cap = set()
     for c in perf_clips:
         cid = c["id"]
         if cid in selected or not candidates.get(cid) or not weights[cid]:
+            continue
+        if bank_off:
             continue
         if prefer_reuse or not st["clip_bank_generate_missing"] or not support[cid][0]:
             over_cap.add(cid)  # reuse the band's own footage rather than block or invent musicians
@@ -266,7 +305,7 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
                 c["production_status"] = "lipsync_pending"
             if cid in over_cap:
                 c["bank_over_cap"] = True
-        elif catalog and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
+        elif catalog and not bank_off and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
             ok, needs, _ = support.get(cid) or (False, [], [])
             if not st["clip_bank_generate_missing"]:
                 reason = "Wyłączono generowanie brakujących ujęć zespołu, a bank nie ma pasującego klipu."
@@ -283,6 +322,15 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
         elif catalog and support.get(cid) and support[cid][2]:
             c["bank_ref_warnings"] = support[cid][2]
     selected_all = selected | over_cap
+    rejections = {}
+    if catalog:
+        for c in perf_clips:
+            if c["id"] in selected_all:
+                continue
+            rs = rejection_summary(c, catalog, uses[c["id"]])
+            if candidates.get(c["id"]):
+                rs = {"poza limitem udziału banku": len(candidates[c["id"]]), **rs}
+            rejections[c["id"]] = rs
 
     rows = (catalog or {}).get("clips") or []
     oriented = [r for r in rows if r["aspect"] == catalog["aspect"]]
@@ -328,9 +376,22 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
         f"niedostępne={unavail}, udział_osi={100 * used / max(1, total_frames):.1f}%"
         + (f" | powód: {reason}" if reason else ""),
     )
+    if rejections:
+        agg = Counter()
+        for rs in rejections.values():
+            agg.update(rs)
+        LH.log("clipbank", "INFO",
+               "Przyczyny odrzucenia kandydatów z banku (łącznie po ujęciach): "
+               + "; ".join(f"{k}: {v}" for k, v in agg.most_common(8)))
+        for cid, rs in sorted(rejections.items()):
+            LH.log("clipbank", "DEBUG", f"Bank → {cid}: " + (", ".join(f"{k}×{v}" for k, v in rs.items()) or "brak klipów zespołu"))
+    elif catalog is None and st["use_clip_bank"]:
+        LH.log("clipbank", "WARNING", "Bank klipów włączony, ale nie wybrano zespołu (brak katalogu).")
     ls_clips_all = [c for c in perf_clips if c.get("lipsync_required")]
     return {
-        "enabled": catalog is not None, "band_id": band.get("band_id"), "aspect": (catalog or {}).get("aspect"),
+        "enabled": catalog is not None, "requested_enabled": st["use_clip_bank"],
+        "band_id": band.get("band_id"), "aspect": (catalog or {}).get("aspect"),
+        "rejections": rejections,
         "matched": len(selected_all), "matched_bank_clip_ids": sorted(counts),
         "within_cap": len(selected), "over_cap": len(over_cap), "over_cap_clip_ids": sorted(over_cap),
         "locked": len(keep),

@@ -1,0 +1,42 @@
+[
+  {
+    "variant": "A_mtcnn_vocals",
+    "inner_mouth_mean": 0.0038,
+    "inner_mouth_std": 0.0035,
+    "inner_mouth_p90": 0.0084,
+    "base_inner_mouth_mean": 0.0088,
+    "corr_rms": -0.092,
+    "open_frames_share": 0.471,
+    "box_h_median": 119.0
+  },
+  {
+    "variant": "B_mtcnn_mix",
+    "inner_mouth_mean": 0.0033,
+    "inner_mouth_std": 0.0031,
+    "inner_mouth_p90": 0.0079,
+    "base_inner_mouth_mean": 0.0088,
+    "corr_rms": -0.013,
+    "open_frames_share": 0.397,
+    "box_h_median": 119.0
+  },
+  {
+    "variant": "C_landmark5_vocals",
+    "inner_mouth_mean": 0.0019,
+    "inner_mouth_std": 0.0022,
+    "inner_mouth_p90": 0.0049,
+    "base_inner_mouth_mean": 0.0071,
+    "corr_rms": 0.117,
+    "open_frames_share": 0.174,
+    "box_h_median": 128.0
+  },
+  {
+    "variant": "D_landmark5_shift+0.1_vocals",
+    "inner_mouth_mean": 0.0017,
+    "inner_mouth_std": 0.002,
+    "inner_mouth_p90": 0.0048,
+    "base_inner_mouth_mean": 0.0074,
+    "corr_rms": 0.18,
+    "open_frames_share": 0.174,
+    "box_h_median": 122.0
+  }
+]

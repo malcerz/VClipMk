@@ -11,6 +11,7 @@ items are passed to the model as fixed and copied back verbatim.
 import json
 import re
 
+from src.director import literalism as LIT
 from src.director import schemas as S
 from src.director import validate as V
 from src.director.context import lines_for_prompt, segments_for_prompt
@@ -125,29 +126,48 @@ def _interp_brief(interp):
 
 # ------------------------------------------------------------------ 2 concepts
 def concepts(llm, ctx, user, interp, keep=None, nonce=None):
-    """3 different concepts. ``keep`` = {index: concept} kept unchanged (locked or chosen)."""
+    """3 concepts (100% literal, 50% mixed, 20% artistic when lyrics exist; classic 3 artistic when instrumental)."""
     keep = keep or {}
+    has_text = bool((ctx.get("lyrics") or {}).get("has_text"))
+
+    def _normalize_modes(items):
+        for i, c in enumerate(items):
+            c["id"] = f"C{i + 1}"
+            if has_text and i < 3:
+                mode = LIT.MODES[i]
+                c["literalism_mode"] = mode
+                c["target_literal_pct"] = LIT.TARGET_PCT[mode]
+        for i, c in keep.items():
+            if i < len(items):
+                items[i] = c
+        return items
 
     def build():
         k = ""
         if keep:
             k = "\nNastępujące koncepcje są ZABLOKOWANE i muszą wrócić bez zmian na tych samych pozycjach:\n" + json.dumps(
                 {str(i): c for i, c in keep.items()}, ensure_ascii=False)
+        facts = [f"{', '.join(x.get('line_ids') or [])}: {x.get('statement_pl')}" for x in (interp.get("data") or {}).get("text_facts") or []][:18]
+        facts_txt = ("\nFakty z tekstu:\n- " + "\n- ".join(facts)) if (has_text and facts) else ""
+        if has_text:
+            return (
+                f"ETAP 2 — TRZY KONCEPCJE TELEDYSKU WG STOPNIA DOSŁOWNOŚCI.\n{_song(ctx, with_lines=True)}\n\n"
+                f"Interpretacja:\n{_interp_brief(interp)}{facts_txt}\n\n{_directions(user)}\n\n"
+                f"{LIT.CONCEPT_GUIDANCE_PL}\n\n"
+                "Propozycje muszą różnić się nie tylko opisem ogólnym, ale przede wszystkim stopniem dosłowności względem tekstu "
+                "piosenki (C1=100%, C2=50%, C3=20%), fabułą, miejscami i zakończeniem. Dla każdej podaj także trudność realizacji "
+                "przez lokalny generator wideo (krótkie klipy ~5 s, stała postać jest trudna, tłumy i dialogi są bardzo trudne). "
+                "Zwróć dokładnie C1, C2, C3 z polami literalism_mode i target_literal_pct." + k
+            )
         return (f"ETAP 2 — TRZY KONCEPCJE TELEDYSKU.\n{_song(ctx, with_lines=False)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-                f"{_directions(user)}\n\nZaproponuj dokładnie 3 NAPRAWDĘ RÓŻNE koncepcje (inna fabuła, inne miejsca, inny "
-                "sposób pokazania tekstu, inne zakończenie). Dla każdej: opis, przesłanie, sposób przedstawienia tekstu, estetyka, "
-                "zakończenie, epoka, główne postacie, kluczowe miejsca i trudność realizacji przez lokalny generator wideo "
-                "(krótkie klipy ~5 s, stała postać jest trudna, tłumy i dialogi są bardzo trudne). ID: C1, C2, C3." + k)
+                f"{_directions(user)}\n\nUtwór jest instrumentalny — zaproponuj 3 wyraźnie odmienne koncepcje artystyczne "
+                "(inna fabuła/świat, inne miejsca, inna estetyka, inne zakończenie). Dla każdej: opis, przesłanie, sposób przedstawienia, "
+                "estetyka, zakończenie, epoka, główne postacie, kluczowe miejsca i trudność realizacji przez lokalny generator wideo. ID: C1, C2, C3." + k)
 
     def fix_ids(items):
-        for i, c in enumerate(items):
-            c["id"] = f"C{i + 1}"
-        for i, c in keep.items():
-            if i < len(items):
-                items[i] = c
-        return items
+        return _normalize_modes(items)
 
-    data = llm.json("2_concepts", _msg(build() + _variant(nonce)), S.CONCEPTS, temperature=0.8, num_predict=3500,
+    data = llm.json("2_concepts", _msg(build() + _variant(nonce)), S.CONCEPTS, temperature=0.8, num_predict=3800,
                     label="całość", use_cache=nonce is None)
     items = fix_ids(list(data.get("concepts") or [])[:3])
     retries = 0
@@ -182,13 +202,23 @@ def _bad_concepts(errors):
 
 def _one_concept(llm, ctx, user, interp, items, idx, errors, nonce=None):
     others = [c for j, c in enumerate(items) if j != idx]
-    prompt = (f"ETAP 2 — JEDNA KONCEPCJA (pozycja {idx + 1}).\n{_song(ctx, with_lines=False)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-              f"{_directions(user)}\n\nPozostałe koncepcje (nowa musi się od nich wyraźnie różnić fabułą, miejscami, "
+    has_text = bool((ctx.get("lyrics") or {}).get("has_text"))
+    spec = LIT.concept_spec(None, ctx, index=idx)
+    mode_hint = (
+        f"\nPozycja {idx + 1} ma obowiązkowo poziom dosłowności: {spec['numbered_label_pl']} "
+        f"(literalism_mode='{spec['mode']}', target_literal_pct={spec['target_pct']}).\n{LIT.CONCEPT_GUIDANCE_PL}\n"
+        if has_text else ""
+    )
+    prompt = (f"ETAP 2 — JEDNA KONCEPCJA (pozycja {idx + 1}).\n{_song(ctx, with_lines=has_text)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
+              f"{_directions(user)}{mode_hint}\n\nPozostałe koncepcje (nowa musi się od nich wyraźnie różnić fabułą, miejscami, "
               f"sposobem pokazania tekstu i zakończeniem):\n{json.dumps(others, ensure_ascii=False)[:5000]}\n\n"
               + ("Błędy do usunięcia:\n- " + "\n- ".join(errors) if errors else "") + _variant(nonce))
-    c = llm.json("2_concepts", _msg(prompt), S.CONCEPT_ONE, temperature=0.9, num_predict=1500, label=f"koncepcja {idx + 1}",
+    c = llm.json("2_concepts", _msg(prompt), S.CONCEPT_ONE, temperature=0.85, num_predict=1600, label=f"koncepcja {idx + 1}",
                  use_cache=nonce is None)["concept"]
     c["id"] = f"C{idx + 1}"
+    if has_text:
+        c["literalism_mode"] = spec["mode"]
+        c["target_literal_pct"] = spec["target_pct"]
     return c
 
 
@@ -225,13 +255,16 @@ def bible(llm, ctx, user, interp, concept, budget, locked=None, nonce=None):
     locked = locked or {}
     lk_ids = {x["id"] for g in ("characters", "locations", "props") for x in locked.get(g) or []}
 
+    spec = LIT.concept_spec(concept, ctx)
+    lit_rule = LIT.stage_guidance_pl(spec, "bible")
+
     def build():
         lk = ""
         if lk_ids:
             lk = ("\nPoniższe elementy są ZABLOKOWANE — zwróć je bez żadnej zmiany (te same ID i treść), dodaj tylko brakujące:\n"
                   + json.dumps(locked, ensure_ascii=False)[:6000])
         return (f"ETAP 3 — VISUAL BIBLE.\nWybrana koncepcja:\n{_concept_text(concept)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-                f"{_directions(user)}\n\nLimity budżetu: maks. {budget['max_characters']} postaci, maks. {budget['max_locations']} "
+                f"{_directions(user)}{lit_rule}\n\nLimity budżetu: maks. {budget['max_characters']} postaci, maks. {budget['max_locations']} "
                 f"lokalizacji. Format kadru jest stały: {_aspect(budget)} — nie proponuj innych proporcji obrazu. "
                 "Każda postać: stałe ID CHAR_01.., wiek, twarz, budowa, włosy, ubiór, cechy charakterystyczne, "
                 "osobowość, rola, angielski prompt referencyjny (pełny opis wyglądu do wygenerowania portretu referencyjnego) i "
@@ -337,10 +370,13 @@ def story(llm, ctx, user, interp, concept, bible_data, locked_scenes=None, nonce
                         "locations": [l for l in bible_data.get("locations") or [] if not l.get("performance_venue")]}
                        if band else bible_data)
 
+    spec = LIT.concept_spec(concept, ctx)
+    lit_rule = LIT.stage_guidance_pl(spec, "story")
+
     def build():
         l = ("\nZABLOKOWANE sceny (zwróć bez zmian, z tymi samymi ID):\n" + json.dumps(locked_scenes, ensure_ascii=False)[:4000]) if lk else ""
         return (f"ETAP 4 — HISTORIA I SCENY.\n{_song(ctx)}\n\nKoncepcja:\n{_concept_text(concept)}\n\nInterpretacja:\n{_interp_brief(interp)}\n\n"
-                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(narrative_bible)}\n\n{_directions(user)}{_framing(ctx)}\n\n"
+                f"Visual Bible (używaj tylko tych ID):\n{_bible_brief(narrative_bible)}\n\n{_directions(user)}{lit_rule}{_framing(ctx)}\n\n"
                 "Podziel teledysk na sceny SC01, SC02, … idące w kolejności segmentów. Każdy segment muzyczny należy do sceny; "
                 "scena może obejmować kilka segmentów i wiele wersów — nie rób cięcia na każdy wers. Scena może zacząć się w środku "
                 "segmentu tylko na wersie poziomu anchor (start_line_id), inaczej start_line_id = null. line_ids = wersy śpiewane "
@@ -494,31 +530,59 @@ def shot_plan(llm, ctx, concept, bible_data, scene, shots, clips, nonce=None):
     )
     known_chars = {c["id"] for c in bible_data.get("characters") or []}
 
+    spec = LIT.concept_spec(concept, ctx)
+    lit_rule = LIT.stage_guidance_pl(spec, "shot_plan")
+
     def _run_batch(batch_clips: list[dict], batch_nonce, concise: bool = False) -> tuple[dict, list[str], int]:
         b_ids = [c["id"] for c in batch_clips]
         b_rows = []
         for c in batch_clips:
             uses = [s for s in shots if s.get("clip_id") == c["id"]]
+            lyric_hint = LIT.shot_lyric_prompt_hint(ctx, scene, uses)
             b_rows.append(
                 f"{c['id']}: {c['duration_seconds']:g} s materiału, używany w ujęciach "
                 + ", ".join(
                     f"{s['id']} ({s['start']:.1f}–{s['end']:.1f}s, źródło {s['source_in']:.1f}–{s['source_out']:.1f}s)"
                     for s in uses
                 )
+                + f"\n  Wersy w oknie ujęcia: {lyric_hint}"
             )
         concise_rule = (
             " Odpowiadaj bardzo zwięźle (maks. 1–2 krótkie zdania w każdym polu tekstowym) i zamknij poprawnie wszystkie cudzysłowy JSON."
             if concise else ""
         )
 
+        ratio_hint = ""
+        if spec.get("enabled") and b_ids:
+            n_b = len(b_ids)
+            if spec["mode"] == "literal":
+                ratio_hint = (
+                    f"\nWAŻNE PROPORCJE ({n_b} klipy/ów, {spec['numbered_label_pl']}): oznacz 'literal' wszystkie klipy mające "
+                    "konkretne wersy w oknie czasu (chyba że okno jest czysto instrumentalne)."
+                )
+            else:
+                tgt_lit = max(0, min(n_b, round(n_b * float(spec["target_pct"]) / 100.0)))
+                if spec["mode"] == "artistic" and tgt_lit == n_b and n_b >= 2:
+                    tgt_lit = 1
+                tgt_int = n_b - tgt_lit
+                ratio_hint = (
+                    f"\nWAŻNE PROPORCJE ({n_b} klipy/ów, {spec['numbered_label_pl']}): w TEJ partii zaplanuj ok. {tgt_lit} klip(y) "
+                    f"jako 'literal' (bezpośrednia wizualizacja konkretnego wersu) oraz ok. {tgt_int} klip(y) jako 'interpretive' "
+                    "(metafora, symbol, wspomnienie lub nastrój — z opisem wizualnym pasującym do interpretacji, nie jako dosłowna ilustracja)."
+                )
+
         def build():
             return (
                 f"ETAP 5 — PLAN UJĘĆ SCENY {scene['id']}.\nKoncepcja: {concept.get('title_pl')} — {concept.get('description_pl')}\n\n"
                 f"Scena: {json.dumps(scene, ensure_ascii=False)}\n\nWersy w scenie:\n{lines_txt}\n\n"
-                f"Elementy scenografii:\n{brief_txt}\n\n"
+                f"Elementy scenografii:\n{brief_txt}{lit_rule}{ratio_hint}\n\n"
                 f"Klipy do wygenerowania (czasy policzył program montażowy — nie zmieniaj ich):\n" + "\n".join(b_rows)
-                + "\n\nDla każdego klipu opisz jeden ciągły moment akcji (moment_pl), plan (shot_type) i ruch kamery. Klipy "
-                  "kolejno się przeplatają, więc niech różnią się planem lub kątem. Opisz charakter montażu sceny, wejście i akcent. "
+                + "\n\nDla każdego klipu opisz jeden ciągły moment akcji (moment_pl), visual_description (co dokładnie widać w kadrze), "
+                  "interpretation_type ('literal' tylko gdy obraz bezpośrednio realizuje wers z tego okna, inaczej 'interpretive'), "
+                  "lyric_line_ids (WSZYSTKIE ID powiązanych wersów z podanego okna użycia tego klipu), "
+                  "interpretation_reason (krótko: dlaczego literal albo interpretive; przy literal nie używaj słów 'metafora/symbolika'), "
+                  "plan (shot_type) i ruch kamery. Klipy kolejno się przeplatają, więc niech różnią się planem lub kątem. "
+                  "Opisz charakter montażu sceny, wejście i akcent. "
                   f"Zwróć dokładnie klipy: {', '.join(b_ids)}.{concise_rule}" + _framing(ctx)
             )
 
@@ -527,13 +591,17 @@ def shot_plan(llm, ctx, concept, bible_data, scene, shots, clips, nonce=None):
             errs = []
             if sorted(got) != sorted(b_ids):
                 errs.append(f"clips: oczekiwane dokładnie {b_ids}, jest {got}")
+            known_lines = {ln["id"] for ln in ctx.get("lines") or []}
             for c in d.get("clips") or []:
                 bad = [x for x in c.get("character_ids") or [] if x not in known_chars]
                 if bad:
                     errs.append(f"{c.get('clip_id')}.character_ids: nieznane {bad}")
+                if c.get("lyric_line_ids"):
+                    c["lyric_line_ids"] = V.expand_line_ranges(c["lyric_line_ids"], known_lines)
+                    c["lyric_line_ids"] = [x for x in c["lyric_line_ids"] if x in known_lines]
             return errs
 
-        num_pred = max(700, 420 + 280 * len(b_ids)) + (350 if concise else 0)
+        num_pred = max(900, 520 + 360 * len(b_ids)) + (400 if concise else 0)
         try:
             data, errors, n = _retry_whole(
                 llm, "5_shot_plan", build, S.SHOT_PLAN, check, num_pred, batch_nonce,
@@ -650,14 +718,21 @@ def clip_prompts(llm, ctx, concept, bible_data, scene, plan, clips, nonce=None):
 def _prompt_request(ctx, concept, bible_data, scene, plan, chunk, brief, extra=""):
     chars = set(scene.get("character_ids") or [])
     props = set(scene.get("prop_ids") or [])
+    spec = LIT.concept_spec(concept, ctx)
+    lit_rule = LIT.stage_guidance_pl(spec, "prompts")
+    rows = []
     for c in chunk:
         b = brief.get(c["id"]) or {}
         chars |= set(b.get("character_ids") or [])
         props |= set(b.get("prop_ids") or [])
-    rows = [f"{c['id']} ({c['duration_seconds']:g} s): " + json.dumps(brief.get(c["id"]) or {}, ensure_ascii=False) for c in chunk]
+        payload = dict(b)
+        for k in ("interpretation_type", "lyric_line_ids", "lyric_excerpt", "visual_description", "interpretation_reason"):
+            if c.get(k) is not None and k not in payload:
+                payload[k] = c.get(k)
+        rows.append(f"{c['id']} ({c['duration_seconds']:g} s): " + json.dumps(payload, ensure_ascii=False))
     return (f"ETAP 6 — PROMPTY KLIPÓW sceny {scene['id']}.\nKoncepcja: {concept.get('title_pl')}, estetyka {concept.get('aesthetic')} "
             f"({concept.get('aesthetic_pl')}).\nScena: {scene.get('title_pl')} — {scene.get('action_pl')} Emocja: {scene.get('emotion_pl')}. "
-            f"Lokalizacja: {scene.get('location_id')}.\nCharakter montażu: {plan['data'].get('editing_character_pl')}\n\n"
+            f"Lokalizacja: {scene.get('location_id')}.\nCharakter montażu: {plan['data'].get('editing_character_pl')}{lit_rule}\n\n"
             f"Visual Bible (dosłowne cechy):\n{_bible_detail(bible_data, chars, scene.get('location_id'), props)}\n\n"
             f"Klipy (plan ujęć):\n" + "\n".join(rows) + f"\n\n{PROMPT_RULES}{_framing(ctx)}\nZwróć klipy: {', '.join(c['id'] for c in chunk)}." + extra)
 

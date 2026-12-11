@@ -287,6 +287,11 @@ class VideoAssetStore:
                 raise ValueError(f"{vid} nie należy do {clip_id}")
             self._choose(clip_id, vid, reason)
             v = self.data["videos"][vid]
+            if c.get("lipsync_review_pending") == vid:
+                # 1.0.14: the user looked at the MuseTalk take that QC could not verify and chose it deliberately
+                c.pop("lipsync_review_pending", None)
+                (v.setdefault("lipsync", {}))["manual_review"] = {"decision": "chosen", "reason": reason,
+                                                                  "at": time.strftime("%Y-%m-%d %H:%M:%S")}
             c["accepted"] = bool(v.get("accepted"))
             c["status"] = "approved" if c["accepted"] else v.get("status", "generated")
             self._recompute_ready(c)
@@ -450,7 +455,10 @@ class VideoAssetStore:
                 shutil.copy2(src_mp4, dest)
             meta_probe = PROC.probe_video(dest)
             qc = ls_meta.get("qc") or {}
-            was_accepted = bool(c.get("accepted")) or bool(accept)
+            # 1.0.14: a Lip-Sync take never inherits the base take's acceptance unless its QC verified visible mouth
+            # animation (``auto_accept``); legacy metadata without the verdict is treated as unverified.
+            was_accepted = bool(accept) or (bool(c.get("accepted")) and bool(qc.get("auto_accept")))
+            ls_status = qc.get("lipsync_status") or "inference_done"
             rec = {
                 "clip_id": clip_id,
                 "version_id": vid,
@@ -500,7 +508,10 @@ class VideoAssetStore:
                     "inference_fps": ls_meta.get("inference_fps"),
                     "qc": qc,
                 },
-                "status": "approved" if was_accepted else ("qc_warning" if qc.get("warnings_pl") else "generated"),
+                "status": "approved" if was_accepted else (
+                    "lipsync_sync_error" if ls_status == "sync_error" else
+                    "qc_warning" if (qc.get("warnings_pl") or ls_status != "mouth_animation_detected") else "generated"),
+                "lipsync_status": ls_status,
                 "accepted": was_accepted,
                 "locked": False,
                 "created_at": now(),
@@ -516,11 +527,13 @@ class VideoAssetStore:
                     c["locked"] = True
                 c["accepted"] = was_accepted
                 c["status"] = "approved" if was_accepted else rec["status"]
+                c.pop("lipsync_review_pending", None)
             else:
                 self._to_alternatives(vid)
+                c["lipsync_review_pending"] = vid
             self._recompute_ready(c)
             self.data["history"].append({
-                "at": now(), "event": "lipsync", "clip_id": clip_id,
+                "at": now(), "event": "lipsync", "lipsync_status": ls_status, "clip_id": clip_id,
                 "version_id": vid, "base_version_id": rec["base_version_id"],
                 "offset_ms": rec["lipsync"]["offset_ms"],
             })
