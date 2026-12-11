@@ -1,0 +1,122 @@
+{
+ "registration": {
+  "pending_before": [
+   "CLIP_003",
+   "CLIP_005",
+   "CLIP_010",
+   "CLIP_012",
+   "CLIP_013",
+   "CLIP_018",
+   "CLIP_019",
+   "CLIP_022",
+   "CLIP_024"
+  ],
+  "processed": 1,
+  "chosen": "CLIP_003_v004",
+  "accepted_after_generation": false,
+  "engine": "ltx_a2v",
+  "audio": [
+   14.75,
+   19.7917
+  ],
+  "isolated_vocals": true,
+  "tier": "720p",
+  "previous_versions_kept": [
+   "CLIP_003_v001",
+   "CLIP_003_v002",
+   "CLIP_003_v003"
+  ],
+  "other_clips_status_changed": [],
+  "pending_after": []
+ },
+ "graph": {
+  "template_hash": "2c66d8f4715997e1",
+  "nodes": 36,
+  "frames": 121,
+  "half_size": [
+   352,
+   640
+  ],
+  "unet": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+  "fps": 24.0,
+  "model_audio": false
+ },
+ "reference_graph_B": {
+  "template_hash": "2c66d8f4715997e1",
+  "nodes": 36,
+  "frames": 121,
+  "half_size": [
+   224,
+   416
+  ],
+  "unet": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+  "fps": 24.0,
+  "model_audio": false
+ },
+ "queue": {
+  "clips": [
+   "CLIP_001",
+   "CLIP_005",
+   "CLIP_003"
+  ],
+  "server_starts": 1,
+  "flags": [
+   "--reserve-vram",
+   "3.0"
+  ],
+  "graphs": 3,
+  "a2v_graphs": 2,
+  "wav_uploads": 2
+ },
+ "acceptance": {
+  "status": "accepted",
+  "lipsync_status": "done",
+  "lipsync_engine": "ltx_a2v"
+ },
+ "export_gate_missing": [],
+ "export": {
+  "file": "project_copy_480p24_9x16.mp4",
+  "exists": true,
+  "mismatches": [],
+  "lipsync_clips_rendered": [
+   "CLIP_003"
+  ],
+  "lipsync_seconds_rendered": 3.833,
+  "per_clip": {
+   "CLIP_003": {
+    "version": "CLIP_003_v005",
+    "match": true,
+    "seconds": 3.833
+   }
+  },
+  "speeds": [
+   1.0
+  ],
+  "a2v_source_unchanged": true,
+  "audio_matches_original": 1.0
+ },
+ "recalculate": {
+  "requested": [
+   "CLIP_010",
+   "CLIP_012",
+   "CLIP_013",
+   "CLIP_018",
+   "CLIP_019",
+   "CLIP_022",
+   "CLIP_024"
+  ],
+  "generated": [
+   "CLIP_010",
+   "CLIP_012",
+   "CLIP_013",
+   "CLIP_018",
+   "CLIP_019",
+   "CLIP_022",
+   "CLIP_024"
+  ],
+  "processed": 7,
+  "pending_after": [],
+  "versions_lost": [],
+  "other_clips_regenerated": []
+ }
+}

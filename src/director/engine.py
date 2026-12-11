@@ -694,7 +694,7 @@ class Director:
             conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{ai_clips_used} klipów AI > budżet {b['max_clips']}"})
         ls_info = pinfo.get("lipsync") or {}
         if st.get("lipsync_enabled"):
-            ls_note = (f"Synchronizacja ust aktywna ({'MuseTalk 1.5' if st.get('lipsync_engine') == 'musetalk' else 'LTX A2V'}): "
+            ls_note = (f"Synchronizacja ust aktywna ({'MuseTalk 1.5, eksperymentalnie' if st.get('lipsync_engine') == 'musetalk_exp' else 'LTX-2.5 A2V'}): "
                        f"zaplanowano {ls_info.get('lipsync_clips_count', 0)} klipów wokalnych "
                        f"({ls_info.get('planned_singing_seconds', 0.0):.1f} s śpiewu z {ls_info.get('band_vocal_seconds', 0.0):.1f} s aktywnego wokalu zespołu).")
             if ls_info.get("zero_reason_pl"):

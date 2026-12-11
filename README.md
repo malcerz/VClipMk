@@ -1,4 +1,6 @@
-# VClipMk 1.0.13
+# VClipMk 1.0.15
+
+Wersja 1.0.15 ustawia **LTX-2.5 Audio-to-Video** jako domyślny silnik synchronizacji śpiewu: ujęcia śpiewającego wokalisty powstają od razu z obrazu startowego i izolowanego wokalu (Demucs z P2), w jednej kolejce ComfyUI ze zwykłym LTX, w 480p lub 720p zależnie od wolnej pamięci GPU. Dźwiękiem teledysku pozostaje oryginalny utwór. MuseTalk jest opcją eksperymentalną uruchamianą tylko ręcznie. Bank klipów przechowuje zaakceptowane obrazy startowe A2V zespołu (także z Google Flow), a „Przelicz ujęcia Lip-Sync” zastępuje wyniki MuseTalk w istniejących projektach bez utraty poprzednich wersji ([raport 1.0.15](reports/RAPORT_1_0_15_LTX_A2V_INTEGRATION.md); wybór silnika: [porównanie](reports/RAPORT_LIPSYNC_MODELS_COMPARISON.md)).
 
 Wersja 1.0.13 integruje etap **P5.5 (MuseTalk 1.5 Lip-Sync)** z rzeczywistym procesem produkcji od ustawień GUI przez Reżysera, Bank klipów i Orchestrator aż po montaż P6/P7 ([raport 1.0.13](reports/RAPORT_1_0_13_LIPSYNC_PIPELINE_INTEGRATION.md)). Naprawia przekazywanie ustawień `lipsync_*` w `Orchestrator.BAND_KEYS` i cache zależności, rzeczywiste planowanie ujęć wokalnych przed doborem instrumentalnego banku klipów, ścisłą separację banku na typ A (`no_vocals`), B (`lipsync_base`) i C (`lipsync.mp4`), kolejkowanie `run_lipsync()` w produkcji i trybie automatycznym, blokadę cichego pomijania wymaganego Lip-Sync, akcję „Przelicz ujęcia Lip-Sync” dla istniejących projektów oraz błędy `5_shot_plan` JSON (automatyczne dzielenie partii) i `WinError 5` przy podmianie zablokowanego pliku eksportu.
 

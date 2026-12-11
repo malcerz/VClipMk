@@ -57,3 +57,9 @@ reports/p6_evidence/**/*.png
 reports/p7_evidence/private/
 reports/p7_evidence/monitor/
 reports/p7_1_evidence/monitor_run*.json
+
+# Test porownawczy lip-sync: surowe logi monitora C:
+reports/lipsync_models_evidence/private/
+
+# Globalny Bank klipow: prywatne materialy uzytkownika
+/ClipBank/

@@ -22,6 +22,7 @@ from src.production import acestep as ACE
 from src.production import formats as FMT
 from src.production import regen as REGEN
 from src.production.state import ProductionState, STAGES
+from src.lipsync import a2v as A2V
 
 COMFY_PY = paths.ENVIRONMENTS / "comfyui" / "Scripts" / "python.exe"
 # measured on the RTX 5070 Ti (P4/P5/P6 reports) — used until the project has its own measurements
@@ -1106,6 +1107,7 @@ class Orchestrator:
                                   "(dobór z banku tego samego zespołu) albo zaimportuj referencje zespołu w Banku klipów "
                                   "(„Edytuj zespół”). Gotowe klatki zostaną zachowane.")
         st.clear_error("storyboard")
+        self.apply_a2v_start_images()  # 1.0.15: accepted singer pictures of the band are used, not generated again
         if slots is None and not retry_failed and not force:
             self.set_storyboard_auto(True)  # 1.0.4: one start — the queue continues by itself after every acceptance
         args = ["-m", "src.imagegen.runner", "--project", str(self.pdir), "--mode", mode]
@@ -1265,7 +1267,75 @@ class Orchestrator:
             self.accept_images([i["slot"] for i in items if i["status"] != "accepted"] +
                                [r["slot"] for r in self.state.reference_items() if r["status"] == "review"])
         self.state.accept("storyboard", kind)
+        if kind == "manual":
+            self.save_a2v_start_images()
         self.set_storyboard_auto(False)  # 1.0.4: the automatic storyboard session ends with its acceptance
+
+    # ------------------------------------------------------------------ 1.0.15 A2V start images (ClipBank)
+    def _a2v_plan(self):
+        """(A2V clips of the exported plan, bank band the Visual Bible was built from, project aspect)."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        bible = (_read_json(d / "visual_bible.json") or {}).get("bible") if d else None
+        clips = [c for c in (ep or {}).get("clips") or [] if A2V.is_a2v(c)]
+        return clips, ((bible or {}).get("band") or {}).get("bank_band_id"), self.aspect()
+
+    def apply_a2v_start_images(self, bank=None) -> list[str]:
+        """Give every singing shot without a keyframe the accepted start image of ITS band from the ClipBank."""
+        clips, band_id, aspect = self._a2v_plan()
+        if not clips:
+            return []
+        from src.clipbank import a2v_images as AI
+        from src.clipbank.store import default_bank
+        store, used, done = self.image_store(), {}, []
+        for c in clips:
+            key = f"clip:{c['id']}:start"
+            if (store.slot(key) or {}).get("chosen"):
+                continue  # an existing keyframe is never replaced
+            path = c.get("a2v_bank_image")
+            if not path and band_id:
+                bank = bank or default_bank()
+                venue = c.get("performance_venue") or ("concert" if c.get("shot_kind") == "performance_concert" else "studio")
+                row = AI.pick(bank, band_id, venue=venue, aspect=aspect, gender=c.get("vocalist_gender"), used=used) \
+                    if bank.get_band(band_id) else None
+                path = row and row["path"]
+            if not path or not Path(path).is_file():
+                continue
+            rec = store.import_image(key, path, note="obraz startowy A2V z Banku klipów")
+            store.update_image(rec["id"], a2v_bank=True)
+            store.set_accepted(key, True)
+            done.append(c["id"])
+        if done:
+            from src import logging_hub as LH
+            LH.log("orchestrator.a2v", "INFO", f"Obrazy startowe A2V z Banku klipów: {', '.join(done)}")
+        return done
+
+    def save_a2v_start_images(self, bank=None) -> list[str]:
+        """After the user accepted the storyboard: keep the singer keyframes in the definition of the band."""
+        clips, band_id, aspect = self._a2v_plan()
+        if not (clips and band_id and self.band_settings().get("clip_bank_propose_save")):
+            return []
+        from src.clipbank import a2v_images as AI
+        from src.clipbank.store import default_bank
+        bank = bank or default_bank()
+        store, saved = self.image_store(), []
+        if not bank.get_band(band_id):
+            return []
+        for c in clips:
+            slot = store.slot(f"clip:{c['id']}:start") or {}
+            im = (store.data.get("images") or {}).get(slot.get("chosen")) or {}
+            gender = c.get("vocalist_gender")
+            if not slot.get("accepted") or im.get("a2v_bank") or gender not in AI.GENDERS or not im.get("path"):
+                continue
+            try:
+                AI.add(bank, band_id, store.abs(im["path"]), gender=gender, origin="project",
+                       venue="concert" if c.get("performance_venue") == "concert" else "studio",
+                       framing="medium_closeup")
+                saved.append(c["id"])
+            except (ValueError, OSError) as e:
+                from src import logging_hub as LH
+                LH.log("orchestrator.a2v", "WARNING", f"Nie zapisano obrazu startowego A2V {c['id']}: {e}")
+        return saved
 
     # ------------------------------------------------------------------ STAGE 3: P5 clips
     def run_shots(self, clips=None, retry_failed=False, force=False):
@@ -1288,9 +1358,12 @@ class Orchestrator:
             args.append("--force")
         t0 = time.perf_counter()
         info = {"done": 0, "total": None, "t0": time.perf_counter()}
+        a2v_errors = []
 
         def prog(ev):
             k = ev.get("event")
+            if k == "clip_error" and ev.get("a2v"):
+                a2v_errors.append(str(ev.get("error")))
             if ev.get("total_jobs") or ev.get("total"):
                 info["total"] = ev.get("total_jobs") or ev.get("total")
             if k in ("clip_done", "video", "done_clip"):
@@ -1300,8 +1373,6 @@ class Orchestrator:
         try:
             self._worker("shots", args, "video_queue.control.json", "Generowanie ujęć wideo", prog)
             st.add_timing("P5", time.perf_counter() - t0)
-            if self.band_settings().get("lipsync_enabled") and self.band_settings().get("lipsync_engine") == "musetalk":
-                self.run_lipsync(clips=clips, force=force)
             self.emit("shots", "done", label_pl="Ujęcia gotowe do akceptacji")
         except Cancelled:
             st.add_timing("P5", time.perf_counter() - t0)
@@ -1310,6 +1381,11 @@ class Orchestrator:
             from src import logging_hub as LH
             from src.error_classifier import classify_error
             LH.log_exception("orchestrator.shots", f"Błąd etapu shots: {e}", e)
+            if a2v_errors:  # 1.0.15: the concrete A2V reason reaches the user, never a generic worker failure
+                msg = a2v_errors[0]
+                st.set_error("shots", msg, "Usuń przyczynę i użyj „Ponów Lip-Sync”.")
+                self.emit("shots", "error", label_pl=msg, hint_pl="Usuń przyczynę i użyj „Ponów Lip-Sync”.", category="a2v")
+                raise RuntimeError(msg) from e
             info = classify_error(e)
             st.set_error("shots", info["summary_pl"], info["hint_pl"])
             self.emit("shots", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"], category=info["category"])
@@ -1354,8 +1430,55 @@ class Orchestrator:
         ref = self._vocalist_reference(vocalist_id)
         return ref["path"] if ref else None
 
+    def pending_a2v(self, clips=None, force: bool = False, range_seconds=None) -> list[str]:
+        """Singing shots without an A2V take at their song position (``force``: every wanted singing shot)."""
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        if not ep:
+            return []
+        wanted = set(clips) if clips else None
+        if range_seconds is not None:
+            rs, re_ = float(range_seconds[0]), float(range_seconds[1])
+            in_r = {s.get("clip_id") for s in ep.get("shots") or []
+                    if float(s.get("end") or 0.0) > rs and float(s.get("start") or 0.0) < re_}
+            wanted = in_r if wanted is None else wanted & in_r
+        vs = self.video_store()
+        out = []
+        for c in ep.get("clips") or []:
+            cid = c.get("id") or c.get("clip_id")
+            if not cid or not c.get("lipsync_required") or (wanted is not None and cid not in wanted):
+                continue
+            slot = vs.clip(cid) or {}
+            if slot.get("locked") or (slot.get("lipsync_waived") and not (force and clips)):
+                continue
+            ab = c.get("audio_binding") or {}
+            start = float(ab.get("start_s") if ab.get("start_s") is not None else c.get("anchor_s") or 0.0)
+            v = vs.chosen_video(cid)
+            if not force and A2V.is_a2v_take(v) and A2V.bound_to(v, start):
+                continue
+            out.append(cid)
+        return out
+
+    def run_a2v(self, clips=None, offset_ms: float | None = None, force: bool = False, range_seconds=None) -> dict:
+        """1.0.15: (re)generate ONLY the given singing shots with LTX-2.5 A2V from their existing start images."""
+        targets = self.pending_a2v(clips, force=force, range_seconds=range_seconds)
+        if not targets:
+            return {"processed": 0, "skipped": 0, "results": []}
+        vs = self.video_store()
+        before = {c: (vs.clip(c) or {}).get("chosen") for c in targets}
+        if offset_ms is not None:
+            for c in targets:
+                vs.set_a2v_offset(c, offset_ms)
+        self.run_shots(clips=targets, force=True)
+        vs = self.video_store()
+        done = [c for c in targets if (vs.clip(c) or {}).get("chosen") != before[c] and A2V.is_a2v_take(vs.chosen_video(c))]
+        return {"processed": len(done), "clips": targets, "results": [{"clip_id": c} for c in done]}
+
     def run_lipsync(self, clips=None, offset_ms: float | None = None, force: bool = False, range_seconds=None) -> dict:
-        """1.0.13: Stage P5.5 — run MuseTalk 1.5 queue on planned Lip-Sync clips and register results in VideoAssetStore."""
+        """Lip-Sync of the planned singing shots. Default: LTX-2.5 A2V (``run_a2v``). MuseTalk 1.5 runs only when
+        the user selected it as the experimental engine and asked for it — never automatically."""
+        if self.band_settings().get("lipsync_engine") != "musetalk_exp":
+            return self.run_a2v(clips=clips, offset_ms=offset_ms, force=force, range_seconds=range_seconds)
         from src import logging_hub as LH
         from src.lipsync.runner import LipSyncCancelled, prepare_clip_job, run_lipsync_queue
 
@@ -1365,9 +1488,6 @@ class Orchestrator:
         if not ep:
             return {"processed": 0, "skipped": 0, "results": []}
         bs = self.band_settings()
-        if bs.get("lipsync_engine") == "ltx_a2v" and clips is None:
-            LH.log("orchestrator.lipsync", "INFO", "Silnik LTX Audio-to-Video aktywny — pomijam kolejkę MuseTalk.")
-            return {"processed": 0, "skipped": 0, "results": []}
 
         wanted = set(clips) if clips else None
         if range_seconds is not None:
@@ -1519,7 +1639,7 @@ class Orchestrator:
         """Return clip IDs whose Lip-Sync is required (and not waived) in the project or target excerpt,
         but whose chosen video is NOT a valid Lip-Sync output."""
         bs = self.band_settings()
-        if not bs.get("lipsync_enabled") or bs.get("lipsync_engine") != "musetalk":
+        if not bs.get("lipsync_enabled"):
             return []
         d = self.state.director_dir()
         ep = _read_json(d / "editing_plan.json") if d else None
@@ -1584,6 +1704,9 @@ class Orchestrator:
     def recalculate_lipsync(self, range_seconds=None, run_generation: bool = True) -> dict:
         """1.0.13 §7: 'Przelicz ujęcia Lip-Sync' for an existing project without restarting from scratch.
 
+        1.0.15: the singing shots are generated with LTX-2.5 A2V; faulty MuseTalk takes of THIS project are first
+        marked by ``src.lipsync.migrate`` (nothing is deleted).
+
         Preserves P1/P2, story, accepted narrative images/videos, and valid instrumental ClipBank assignments.
         Recomputes only performance allocation for vocal shots, generates missing base keyframes & LTX clips,
         runs MuseTalk, and invalidates P6 edit cache so montage picks up the new lipsync.mp4 clips.
@@ -1635,8 +1758,16 @@ class Orchestrator:
             if blocked_ls:
                 raise RuntimeError(self.coverage_text(cov))
 
+        if bs.get("lipsync_engine") != "musetalk_exp":
+            from src.lipsync.migrate import migrate_project
+            rows = migrate_project(self.pdir, apply=True)
+            if rows:
+                LH.log("orchestrator.lipsync", "INFO", "Wyniki MuseTalk do ponownej oceny: "
+                       + ", ".join(f"{r['version_id']} ({r['action']})" for r in rows))
+
         self.state.accept("scenario", "auto")
         if run_generation and ls_cids:
+            self.apply_a2v_start_images()
             # Generate ONLY missing keyframes (references + start frames of missing Lip-Sync base clips)
             need_slots = []
             for it in self.state.storyboard_items():
@@ -1649,13 +1780,12 @@ class Orchestrator:
                 self.run_storyboard(slots=need_slots, mode="auto")
             self.state.accept("storyboard", "auto")
 
-            # Generate ONLY missing base LTX clips for the Lip-Sync clips, then run MuseTalk
-            shot_map = {i["clip_id"]: i for i in self.state.shot_items()}
-            need_vids = [cid for cid in ls_cids if (shot_map.get(cid) or {}).get("status") == "missing"]
-            if need_vids:
-                # Run LTX for missing base videos (run_shots also triggers run_lipsync for those clips)
-                self.run_shots(clips=need_vids)
-            # Ensure all target Lip-Sync clips in ls_cids are synchronized by MuseTalk
+            if bs.get("lipsync_engine") == "musetalk_exp":
+                shot_map = {i["clip_id"]: i for i in self.state.shot_items()}
+                need_vids = [cid for cid in ls_cids if (shot_map.get(cid) or {}).get("status") == "missing"]
+                if need_vids:
+                    self.run_shots(clips=need_vids)
+            # A2V: only shots without a valid A2V take are generated; earlier versions stay in alternatives/
             ls_res = self.run_lipsync(clips=ls_cids)
         else:
             ls_res = {"processed": 0, "results": []}
@@ -1681,7 +1811,7 @@ class Orchestrator:
         if pending_ls:
             raise ValueError(
                 "Wymagana synchronizacja Lip-Sync nie została wykonana dla: " + ", ".join(pending_ls)
-                + ". Użyj „Ponów Lip-Sync”, zmień bazowy klip albo świadomie zastąp ujęcie przebitką instrumentalną."
+                + ". Użyj „Ponów Lip-Sync”, popraw obraz startowy albo świadomie zastąp ujęcie przebitką instrumentalną."
             )
         if kind == "manual":
             vs = self.video_store()
@@ -1707,7 +1837,7 @@ class Orchestrator:
             pending_ls = self.check_pending_lipsync(range_seconds=range_seconds)
             if pending_ls and not preview:
                 raise RuntimeError(
-                    "Eksport zablokowany — brak wykonanej synchronizacji Lip-Sync (MuseTalk) dla klipów: "
+                    "Eksport zablokowany — brak wykonanej synchronizacji Lip-Sync (LTX A2V) dla klipów: "
                     + ", ".join(pending_ls)
                     + ". Ponów synchronizację, zmień bazowy klip lub świadomie zastąp ujęcie przebitką instrumentalną."
                 )

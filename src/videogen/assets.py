@@ -540,6 +540,36 @@ class VideoAssetStore:
             self.save()
             return rec
 
+    def mark_a2v(self, vid: str, meta: dict) -> dict:
+        """1.0.15: bind a generated LTX A2V take to its song range. It is the clip's Lip-Sync version (no base
+        take is needed), waits for the user's acceptance and never inherits the acceptance of an older version."""
+        with self.transaction():
+            v = self.data["videos"][vid]
+            cid = v["clip_id"]
+            c = self.clip(cid)
+            base = next((u for u in reversed(c.get("versions") or [])
+                         if u != vid and not ((self.data["videos"].get(u) or {}).get("lipsync") or {}).get("active")), None)
+            v["lipsync"] = {"active": True, "engine": "ltx_a2v", "base_version_id": base, "lipsync_mp4": str(self.abs(v["path"])),
+                            **meta}
+            v["base_version_id"] = base
+            v["lipsync_status"] = "done"
+            if c.get("chosen") == vid:
+                for key in ("lipsync_error", "lipsync_waived", "lipsync_review_pending", "stale_reason_pl",
+                            "source_changed"):
+                    c.pop(key, None)
+                c["accepted"] = False
+                c["status"] = v.get("status") or "generated"
+            self._recompute_ready(c)
+            self.data["history"].append({"at": now(), "event": "a2v", "clip_id": cid, "version_id": vid,
+                                         "audio_start_s": meta.get("audio_start_s")})
+            self.save()
+            return v
+
+    def set_a2v_offset(self, clip_id: str, offset_ms: float) -> None:
+        with self.transaction():
+            self.ensure_clip(clip_id)["a2v_offset_ms"] = float(offset_ms)
+            self.save()
+
     def revert_lipsync(self, clip_id: str, waive_requirement: bool = False) -> str | None:
         """Revert from a Lip-Sync version back to its base LTX / ClipBank version without regenerating LTX."""
         with self.transaction():

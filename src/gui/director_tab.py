@@ -1165,10 +1165,10 @@ class DirectorTab(QWidget):
         f.addRow("Koncert / studio (mieszane)", self.band_ratio)
         self.band_a2v = QCheckBox("Audio-to-Video (eksperymentalne, bez gwarancji lip-sync)")
         self.band_a2v_vocals = QCheckBox("wokal z P2 dla wokalisty")
-        self.lipsync_enabled = QCheckBox("Synchronizacja ust (Lip-Sync, P5.5)")
+        self.lipsync_enabled = QCheckBox("Synchronizacja ust")
         self.lipsync_engine = QComboBox()
-        self.lipsync_engine.addItem("MuseTalk 1.5", "musetalk")
-        self.lipsync_engine.addItem("LTX Audio-to-Video (eksperymentalny)", "ltx_a2v")
+        self.lipsync_engine.addItem("LTX-2.5 A2V", "ltx_a2v")
+        self.lipsync_engine.addItem("MuseTalk 1.5 (eksperymentalny)", "musetalk_exp")
         self.lipsync_gender = QComboBox()
         self.lipsync_gender.addItem("Automatyczny", "auto")
         self.lipsync_gender.addItem("Męski", "male")
@@ -1241,7 +1241,7 @@ class DirectorTab(QWidget):
         self.band_a2v.setChecked(bool(bs["band_a2v"]))
         self.band_a2v_vocals.setChecked(bool(bs["band_a2v_vocals"]))
         self.lipsync_enabled.setChecked(bool(bs.get("lipsync_enabled", False)))
-        self.lipsync_engine.setCurrentIndex(max(0, self.lipsync_engine.findData(bs.get("lipsync_engine") or "musetalk")))
+        self.lipsync_engine.setCurrentIndex(max(0, self.lipsync_engine.findData(bs.get("lipsync_engine") or "ltx_a2v")))
         self.lipsync_gender.setCurrentIndex(max(0, self.lipsync_gender.findData(bs.get("lipsync_vocal_gender") or "auto")))
         self.lipsync_vocal_share.setValue(int(round(100.0 * float(bs.get("lipsync_vocal_share", 0.40)))))
         self.lipsync_isolated.setChecked(bool(bs.get("lipsync_use_isolated_vocals", True)))
@@ -1290,7 +1290,7 @@ class DirectorTab(QWidget):
                  band_concert_ratio=round(self.band_ratio.value() / 100.0, 4), band_a2v=self.band_a2v.isChecked(),
                  band_a2v_vocals=self.band_a2v_vocals.isChecked(),
                  lipsync_enabled=self.lipsync_enabled.isChecked(),
-                 lipsync_engine=self.lipsync_engine.currentData() or "musetalk",
+                 lipsync_engine=self.lipsync_engine.currentData() or "ltx_a2v",
                  lipsync_vocal_gender=self.lipsync_gender.currentData() or "auto",
                  lipsync_vocal_share=round(self.lipsync_vocal_share.value() / 100.0, 4),
                  lipsync_use_isolated_vocals=self.lipsync_isolated.isChecked())

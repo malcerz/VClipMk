@@ -85,6 +85,21 @@ class TestClipBankFallback1014(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIn("project_band", warns)
 
+    def test_project_band_never_mixed_with_bank_footage(self):
+        members = [{"id": "CHAR_81", "performer": True, "band_role": "vocalist", "sings": True}]
+        catalog = self._catalog()
+        catalog["clips"] = [{"clip_id": "BANK_1", "band_id": "b1", "aspect": "9:16", "accepted": True,
+                             "status": "accepted", "venue": "studio", "vocal_mode": "no_vocals",
+                             "duration_seconds": 5.0, "file_path": __file__, "original_path": __file__,
+                             "origin": "test", "framing": "medium", "visible_musicians": [], "instruments": [],
+                             "bpm": None, "musician_refs": {}}]
+        clips = self._clips()
+        clips[0].update(vocal_mode="no_vocals")
+        CB.apply_bank_to_performance(clips, self._shots(), {"project_band_members": members},
+                                     {"use_clip_bank": True, "clip_bank_max_share": 1.0}, catalog=catalog)
+        self.assertEqual(clips[0].get("bank_clip_id"), "BANK_1")
+        self.assertEqual(clips[1].get("material"), "bank_unavailable")  # not generated with the project's singer
+
     def test_without_any_band_definition_still_blocked(self):
         clips = self._clips()
         CB.apply_bank_to_performance(clips, self._shots(), {}, {"use_clip_bank": True, "clip_bank_max_share": 1.0},

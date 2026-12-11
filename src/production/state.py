@@ -82,7 +82,7 @@ DEFAULT = {
                               "auto_regen_rejected": True, "band_share": 0.0, "band_venue": "concert",
                               "band_concert_ratio": 0.5, "band_a2v": False, "band_a2v_vocals": True,
                               # 1.0.13: Lip-Sync (P5.5) & ClipBank defaults
-                              "lipsync_enabled": False, "lipsync_engine": "musetalk",
+                              "lipsync_enabled": True, "lipsync_engine": "ltx_a2v",
                               "lipsync_vocal_gender": "auto", "lipsync_vocal_share": 0.40,
                               "lipsync_use_isolated_vocals": True,
                               "use_clip_bank": False, "clip_bank_band_id": "auto", "clip_bank_max_share": 0.5,
@@ -500,6 +500,7 @@ class ProductionState:
                         "bank_clip_id": v.get("bank_clip_id") or (material or {}).get("bank_clip_id"),
                         "bank_origin": v.get("bank_origin") or (material or {}).get("bank_origin"),
                         "lipsync_required": ls_req, "lipsync_status": ls_status, "lipsync_error": ls_err,
+                        "lipsync_engine": ls_rec.get("engine") if ls_done else None,
                         "lipsync_path": str(self.pdir / v["path"]) if (ls_done and v.get("path")) else None,
                         "lipsync_original_path": orig_p or (str(self.pdir / v["path"]) if v.get("path") else None),
                         "lipsync_offset_ms": float(ls_rec.get("offset_ms") or 0.0),

@@ -114,7 +114,7 @@ class TestLipSyncPipeline1013(unittest.TestCase):
         self.assertTrue(orch.state.gate("scenario")["accepted"])
 
         # Enabling Lip-Sync must invalidate montage deps and unaccept scenario WITHOUT changing bible/story deps
-        res = orch.set_band(lipsync_enabled=True, lipsync_engine="musetalk", lipsync_vocal_gender="female")
+        res = orch.set_band(lipsync_enabled=True, lipsync_engine="ltx_a2v", lipsync_vocal_gender="female")
         self.assertTrue(res["changed"])
         self.assertFalse(bool(orch.get_director().accepted))
         self.assertFalse(bool(orch.state.gate("scenario").get("accepted")))
@@ -135,7 +135,7 @@ class TestLipSyncPipeline1013(unittest.TestCase):
             "band_share": 1.0,
             "band_venue": "studio",
             "lipsync_enabled": True,
-            "lipsync_engine": "musetalk",
+            "lipsync_engine": "ltx_a2v",
             "lipsync_vocal_gender": "female",
             "lipsync_vocal_share": 0.40,
             "lipsync_use_isolated_vocals": True,
@@ -150,7 +150,7 @@ class TestLipSyncPipeline1013(unittest.TestCase):
 
         for c in ls_clips:
             self.assertTrue(c["lipsync_required"])
-            self.assertEqual(c["lipsync_engine"], "musetalk")
+            self.assertEqual(c["lipsync_engine"], "ltx_a2v")
             self.assertEqual(c["vocalist_id"], "CHAR_81")
             self.assertEqual(c["member_ids"], ["CHAR_81"])
             self.assertIn(c["vocal_mode"], ("singing", "spoken", "whispered"))
@@ -203,7 +203,7 @@ class TestLipSyncPipeline1013(unittest.TestCase):
             "clip_bank_max_share": 1.0,
             "clip_bank_generate_missing": True,
             "lipsync_enabled": True,
-            "lipsync_engine": "musetalk",
+            "lipsync_engine": "ltx_a2v",
             "lipsync_vocal_gender": "female",
             "lipsync_vocal_share": 0.40,
         }

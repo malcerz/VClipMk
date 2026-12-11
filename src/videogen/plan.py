@@ -14,9 +14,11 @@ from src.clipbank.integrate import is_bank_material
 from src.director import clipcheck as CC
 from src.imagegen import assets as IMG_A
 from src.imagegen import plan as IMG_P
+from src.lipsync import a2v as A2V
 from src.production import formats as FMT
 from src.videogen import procedural as PROC
 from src.videogen import profiles as PROF
+from src.videogen import workflows as VW
 
 
 def load_project_inputs(project_dir, version=None):
@@ -118,6 +120,7 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
     ep_reqs = editing_plan_requirements(exp["editing_plan"])
     seen = set()
     jobs = []
+    ep_clips = {c.get("id"): c for c in exp["editing_plan"].get("clips") or []}
 
     for c in exp["queue"].get("clips") or []:
         n = c["neutral"]
@@ -132,6 +135,8 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
         per_clip_ov = dict(overrides or {})
         if vclip and vclip.get("override"):
             per_clip_ov.update({k: v for k, v in vclip["override"].items() if v is not None})
+        # 1.0.15: a singing shot is generated directly by LTX-2.5 A2V (never a plain take followed by MuseTalk)
+        a2v = A2V.is_a2v(n) and not (vclip or {}).get("lipsync_waived")
 
         req_ep = ep_reqs.get(cid) or {"shots": n.get("used_by_shots") or [], "max_source_out": 0.0}
         min_dur = max(float(req_ep.get("max_source_out") or 0.0), 0.0) or None
@@ -144,7 +149,7 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
         end_kf = _keyframe_info(img_store, cid, "end")
 
         # Determine procedural vs AI (respecting force_ai override)
-        force_ai = bool(per_clip_ov.get("force_ai") or (vclip and vclip.get("force_ai")))
+        force_ai = bool(a2v or per_clip_ov.get("force_ai") or (vclip and vclip.get("force_ai")))
         p4_kind, p4_det = CC.material_of({
             "clip_id": cid, "image_prompt_en": n.get("keyframe_prompt_en"),
             "video_prompt_en": n.get("motion_prompt_en"), "material": n.get("material"),
@@ -182,8 +187,15 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             })
             continue
 
+        if a2v:
+            tier = per_clip_ov.get("resolution_tier") or PROF.PROFILES.get(profile, {}).get("resolution_tier") or "480p"
+            per_clip_ov.update(generator=A2V.GENERATOR, stages=A2V.STAGES, fps=A2V.FPS, offload=A2V.OFFLOAD,
+                               tiled_vae=True, use_end_frame=False, resolution_tier=tier,
+                               duration_seconds=max(req_dur, min_dur or 0.0))
+            per_clip_ov.pop("width", None)
+            per_clip_ov.pop("height", None)
         resolved = PROF.resolve_params(
-            profile_name=profile, req_width=req_w, req_height=req_h,
+            profile_name="standard" if a2v and profile == "preview" else profile, req_width=req_w, req_height=req_h,
             req_duration=req_dur, req_fps=req_fps, min_duration=min_dur, overrides=per_clip_ov,
         )
         act = resolved["actual"]
@@ -193,6 +205,22 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
         prompt = custom_prompt if custom_prompt else compose_video_prompt(n, exp["bible"], mode=mode)
         neg = per_clip_ov.get("negative_prompt") or n.get("negative_prompt_en") or None
         seed = int(per_clip_ov["seed"]) if per_clip_ov.get("seed") is not None else int(n.get("seed") or 42)
+        a2v_job = None
+        if a2v:
+            mode, use_end = "a2v", False
+            pc = ep_clips.get(cid) or {}
+            binding = n.get("audio_binding") or pc.get("audio_binding") or {}
+            if not custom_prompt:
+                prompt = A2V.prompt({**pc, **n}, pc.get("music"))
+            neg = ", ".join(x for x in (neg or VW.LTX_NEG_DEFAULT, A2V.NEGATIVE_EXTRA) if x)
+            a2v_job = {
+                "start_s": float(binding.get("start_s") if binding.get("start_s") is not None else pc.get("anchor_s") or 0.0),
+                "audio_sha256": binding.get("audio_sha256"),
+                "offset_ms": float((vclip or {}).get("a2v_offset_ms") or 0.0),
+                "use_isolated_vocals": bool(pc.get("lipsync_use_isolated_vocals",
+                                                   n.get("lipsync_use_isolated_vocals", True))),
+                "tier": per_clip_ov["resolution_tier"],
+            }
 
         jobs.append({
             "clip_id": cid,
@@ -213,6 +241,7 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             "end_frame": end_kf["path"] if (use_end and end_kf) else None,
             "end_frame_sha256": end_kf["sha256"] if (use_end and end_kf) else None,
             "requires_keyframe": mode != "t2v",
+            "a2v": a2v_job,
             "min_required_duration": min_dur,
             "requested": resolved["requested"],
             "actual": act,
@@ -238,7 +267,7 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
                     )
                     else None
                 )
-            ) if str(act["generator"]).startswith("ltx25") else None,
+            ) if str(act["generator"]).startswith("ltx25") and not a2v else None,
         })
 
     return jobs

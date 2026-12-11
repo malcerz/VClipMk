@@ -1,0 +1,37 @@
+{
+ "new_default": {
+  "enabled": true,
+  "engine": "LTX-2.5 A2V",
+  "engines": [
+   "LTX-2.5 A2V",
+   "MuseTalk 1.5 (eksperymentalny)"
+  ]
+ },
+ "legacy_project_engine": "ltx_a2v",
+ "propagated_orchestrator": {
+  "lipsync_engine": "ltx_a2v",
+  "lipsync_vocal_share": 0.55,
+  "lipsync_vocal_gender": "female",
+  "lipsync_use_isolated_vocals": false
+ },
+ "propagated_director": {
+  "lipsync_engine": "ltx_a2v",
+  "lipsync_vocal_share": 0.55,
+  "lipsync_vocal_gender": "female",
+  "lipsync_use_isolated_vocals": false
+ },
+ "labels": [
+  "AI — LTX",
+  "AI — LTX A2V Lip-Sync"
+ ],
+ "band_dialog_rows": [
+  [
+   "Wokalistka",
+   "Studio",
+   "Zbliżenie",
+   "9:16",
+   "Google Flow",
+   "tak"
+  ]
+ ]
+}

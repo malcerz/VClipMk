@@ -840,13 +840,15 @@ class ProductionView(QWidget):
         self.band_a2v_vocals.setChecked(True)
 
         # 1.0.11: Lip-Sync controls inside "Występ zespołu"
-        self.lipsync_enabled = QCheckBox("Synchronizacja ust (Lip-Sync)")
+        self.lipsync_enabled = QCheckBox("Synchronizacja ust")
+        self.lipsync_enabled.setChecked(True)
         self.lipsync_enabled.setToolTip(
-            "Uruchamia etap P5.5 Lip-Sync na śpiewających ujęciach zespołu (wyłącznie w fragmentach z aktywnym wokalem)."
+            "Śpiewające ujęcia wokalisty (tylko fragmenty z aktywnym wokalem) powstają od razu w LTX-2.5 "
+            "Audio-to-Video z obrazu startowego i izolowanego wokalu. Fabuła i instrumentaliści: zwykły LTX lub bank."
         )
         self.lipsync_engine = QComboBox()
-        self.lipsync_engine.addItem("MuseTalk 1.5", "musetalk")
-        self.lipsync_engine.addItem("LTX Audio-to-Video (eksperymentalny)", "ltx_a2v")
+        self.lipsync_engine.addItem("LTX-2.5 A2V", "ltx_a2v")
+        self.lipsync_engine.addItem("MuseTalk 1.5 (eksperymentalny)", "musetalk_exp")
         self.lipsync_gender = QComboBox()
         self.lipsync_gender.addItem("Automatyczny", "auto")
         self.lipsync_gender.addItem("Męski", "male")
@@ -891,7 +893,8 @@ class ProductionView(QWidget):
         self.btn_recalc_lipsync.setToolTip(
             "Aktualizuje wyłącznie śpiewające ujęcia zespołu w istniejącym projekcie: zachowuje analizę P1/P2, "
             "fabułę, zaakceptowane materiały fabularne i poprawne instrumentalne klipy z banku, generuje brakujące "
-            "bazy, uruchamia MuseTalk 1.5 i odświeża plan montażu."
+            "obrazy startowe, zastępuje klipy MuseTalk klipami LTX-2.5 A2V i odświeża plan montażu. "
+            "Poprzednie wersje filmów zostają zachowane."
         )
         self.btn_recalc_lipsync.clicked.connect(self.recalc_lipsync_project)
         self._recalc_tip = self.btn_recalc_lipsync.toolTip()
@@ -1165,7 +1168,7 @@ class ProductionView(QWidget):
              "band_concert_ratio": round(self.band_ratio.value() / 100.0, 4), "band_a2v": self.band_a2v.isChecked(),
              "band_a2v_vocals": self.band_a2v_vocals.isChecked(),
              "lipsync_enabled": self.lipsync_enabled.isChecked(),
-             "lipsync_engine": self.lipsync_engine.currentData() or "musetalk",
+             "lipsync_engine": self.lipsync_engine.currentData() or "ltx_a2v",
              "lipsync_vocal_gender": self.lipsync_gender.currentData() or "auto",
              "lipsync_vocal_share": round(self.lipsync_vocal_share.value() / 100.0, 4),
              "lipsync_use_isolated_vocals": self.lipsync_isolated.isChecked()}
@@ -1197,7 +1200,7 @@ class ProductionView(QWidget):
             self.band_a2v.setChecked(bool(inp.get("band_a2v")))
             self.band_a2v_vocals.setChecked(bool(inp.get("band_a2v_vocals", True)))
             self.lipsync_enabled.setChecked(bool(inp.get("lipsync_enabled", False)))
-            self.lipsync_engine.setCurrentIndex(max(0, self.lipsync_engine.findData(inp.get("lipsync_engine") or "musetalk")))
+            self.lipsync_engine.setCurrentIndex(max(0, self.lipsync_engine.findData(inp.get("lipsync_engine") or "ltx_a2v")))
             self.lipsync_gender.setCurrentIndex(max(0, self.lipsync_gender.findData(inp.get("lipsync_vocal_gender") or "auto")))
             self.lipsync_vocal_share.setValue(int(round(100.0 * float(
                 inp.get("lipsync_vocal_share") if inp.get("lipsync_vocal_share") is not None else 0.40
@@ -1297,7 +1300,7 @@ class ProductionView(QWidget):
         sv.addLayout(grid)
 
         # 1.0.11: Stage P5.5 Lip-Sync sub-panel inside "3. Ujęcia" (never a 5th main stage)
-        ls_box = QGroupBox("Lip-Sync (MuseTalk 1.5)")
+        ls_box = QGroupBox("Synchronizacja ust (Lip-Sync)")
         ls_v = QVBoxLayout(ls_box)
         ls_off_row = QHBoxLayout()
         ls_off_row.addWidget(QLabel("Przesunięcie:"))
@@ -1305,12 +1308,12 @@ class ProductionView(QWidget):
         self.sh_ls_offset.setRange(-500, 500)
         self.sh_ls_offset.setSingleStep(20)
         self.sh_ls_offset.setSuffix(" ms")
-        self.sh_ls_offset.setToolTip("Korekta przesunięcia synchronizacji ust w milisekundach (bez ponownej generacji LTX).")
+        self.sh_ls_offset.setToolTip("Korekta przesunięcia wokalu w milisekundach — stosowana przy „Ponów Lip-Sync”.")
         ls_off_row.addWidget(self.sh_ls_offset)
         ls_v.addLayout(ls_off_row)
         ls_btns = QHBoxLayout()
         self.btn_sh_ls_run = QPushButton("Ponów Lip-Sync")
-        self.btn_sh_ls_run.setToolTip("Uruchamia ponownie samą synchronizację ust (MuseTalk 1.5) bez regeneracji bazowego klipu LTX.")
+        self.btn_sh_ls_run.setToolTip("Generuje od nowa tylko wybrany klip (LTX-2.5 A2V) z jego obrazu startowego.")
         self.btn_sh_ls_run.clicked.connect(self._sh_run_lipsync_single)
         self.btn_sh_ls_cmp = QPushButton("Porównaj przed / po")
         self.btn_sh_ls_cmp.clicked.connect(self._sh_compare_lipsync)
@@ -1397,7 +1400,7 @@ class ProductionView(QWidget):
         sv.addLayout(grid)
 
         # 1.0.11: Stage P5.5 Lip-Sync sub-panel inside "3. Ujęcia" (never a 5th main stage)
-        ls_box = QGroupBox("Lip-Sync (MuseTalk 1.5)")
+        ls_box = QGroupBox("Synchronizacja ust (Lip-Sync)")
         ls_v = QVBoxLayout(ls_box)
         ls_off_row = QHBoxLayout()
         ls_off_row.addWidget(QLabel("Przesunięcie:"))
@@ -1405,12 +1408,12 @@ class ProductionView(QWidget):
         self.sh_ls_offset.setRange(-500, 500)
         self.sh_ls_offset.setSingleStep(20)
         self.sh_ls_offset.setSuffix(" ms")
-        self.sh_ls_offset.setToolTip("Korekta przesunięcia synchronizacji ust w milisekundach (bez ponownej generacji LTX).")
+        self.sh_ls_offset.setToolTip("Korekta przesunięcia wokalu w milisekundach — stosowana przy „Ponów Lip-Sync”.")
         ls_off_row.addWidget(self.sh_ls_offset)
         ls_v.addLayout(ls_off_row)
         ls_btns = QHBoxLayout()
         self.btn_sh_ls_run = QPushButton("Ponów Lip-Sync")
-        self.btn_sh_ls_run.setToolTip("Uruchamia ponownie samą synchronizację ust (MuseTalk 1.5) bez regeneracji bazowego klipu LTX.")
+        self.btn_sh_ls_run.setToolTip("Generuje od nowa tylko wybrany klip (LTX-2.5 A2V) z jego obrazu startowego.")
         self.btn_sh_ls_run.clicked.connect(self._sh_run_lipsync_single)
         self.btn_sh_ls_cmp = QPushButton("Porównaj przed / po")
         self.btn_sh_ls_cmp.clicked.connect(self._sh_compare_lipsync)
@@ -2569,6 +2572,13 @@ class ProductionView(QWidget):
             QMessageBox.information(self, "Przelicz ujęcia Lip-Sync",
                                     "Przeliczenie ujęć Lip-Sync wymaga ukończenia: " + ", ".join(rd["missing_pl"]) + ".")
             return
+        if QMessageBox.question(
+            self, "Przelicz ujęcia Lip-Sync",
+            "Śpiewające ujęcia tego projektu zostaną wygenerowane w LTX-2.5 A2V; wcześniejsze wyniki MuseTalk bez "
+            "weryfikacji zostaną oznaczone do ponownej oceny.\n\nAnaliza, tekst, scenariusz, klipy fabularne i "
+            "instrumentalne oraz poprzednie wersje filmów zostaną zachowane. Kontynuować?",
+        ) != QMessageBox.Yes:
+            return
         if not self.lipsync_enabled.isChecked():
             self.lipsync_enabled.setChecked(True)
         if self.band_share.value() <= 0:
@@ -2770,8 +2780,8 @@ class ProductionView(QWidget):
             ls_alloc = ((bp.get("allocation") or {}).get("lipsync")) or {}
             ls_st = bp.get("settings") or self.orch.band_settings()
             ls_on = bool(ls_alloc.get("enabled", ls_st.get("lipsync_enabled")))
-            ls_eng = ls_alloc.get("engine") or ls_st.get("lipsync_engine") or "musetalk"
-            ls_eng_pl = "MuseTalk 1.5" if ls_eng == "musetalk" else "LTX Audio-to-Video (eksperymentalny)"
+            ls_eng = ls_alloc.get("engine") or ls_st.get("lipsync_engine") or "ltx_a2v"
+            ls_eng_pl = "MuseTalk 1.5 (eksperymentalny)" if ls_eng == "musetalk_exp" else "LTX-2.5 A2V"
             ls_share_tgt = float(ls_alloc.get("vocal_share_target", ls_st.get("lipsync_vocal_share", 0.0)) or 0.0)
             ls_active_voc = float(ls_alloc.get("band_vocal_seconds") or ls_alloc.get("active_vocal_band_seconds") or 0.0)
             ls_song_voc = float(ls_alloc.get("song_active_vocal_seconds") or ls_active_voc)
@@ -3296,9 +3306,10 @@ class ProductionView(QWidget):
             if it.get("bank_clip_id"):
                 extra = " · BANK — Google Flow" if it.get("bank_origin") == "Veo" else " · BANK"
             elif not it.get("procedural"):
-                extra = f" · AI — LTX{extra}"
+                extra = (f" · AI — LTX A2V Lip-Sync{extra}" if it.get("lipsync_engine") == "ltx_a2v"
+                         else f" · AI — LTX{extra}")
             ls_state = it.get("lipsync_status")
-            if ls_state == "done":
+            if ls_state == "done" and it.get("lipsync_engine") != "ltx_a2v":
                 extra += " · LIP-SYNC — MuseTalk"
             elif ls_state == "pending":
                 extra += " · LIP-SYNC — oczekuje"
@@ -3326,7 +3337,7 @@ class ProductionView(QWidget):
         sh_ok = bool(items) and not (cnt["missing"] or cnt["rejected"] or ls_incomplete or any(i.get("format_mismatch") for i in items))
         self.btn_accept_sh.setEnabled(sh_ok and not self.busy())
         if ls_incomplete:
-            self.btn_accept_sh.setToolTip("Wymagane ujęcia Lip-Sync nie zostały jeszcze zsynchronizowane (MuseTalk). Użyj „Generuj brakujące”, „Ponów Lip-Sync” lub „Zastąp przebitką”.")
+            self.btn_accept_sh.setToolTip("Wymagane ujęcia Lip-Sync nie zostały jeszcze zsynchronizowane. Użyj „Generuj brakujące”, „Ponów Lip-Sync” lub „Zastąp przebitką”.")
         else:
             self.btn_accept_sh.setToolTip("" if sh_ok else "Najpierw wygeneruj brakujące lub odrzucone klipy.")
         self._reselect(self.sh_gallery, cur, "clip_id")
@@ -3338,12 +3349,15 @@ class ProductionView(QWidget):
 
     def _sh_run_lipsync_single(self):
         d = self._sh_cur()
-        if not d or not self.orch or not d.get("path"):
+        if not d or not self.orch:
             return
-        from src.lipsync import is_available
-        if not is_available():
-            QMessageBox.warning(self, "MuseTalk 1.5", "Środowisko lub modele MuseTalk 1.5 nie są jeszcze gotowe.")
-            return
+        engine = self.orch.band_settings().get("lipsync_engine")
+        if engine == "musetalk_exp":
+            from src.lipsync import is_available
+            if not is_available():
+                QMessageBox.warning(self, "MuseTalk 1.5", "Środowisko lub modele MuseTalk 1.5 nie są jeszcze gotowe.")
+                return
+        label = "MuseTalk 1.5" if engine == "musetalk_exp" else "LTX-2.5 A2V"
         cid = d["clip_id"]
         offset_ms = float(self.sh_ls_offset.value())
         self._release_players()
@@ -3353,7 +3367,7 @@ class ProductionView(QWidget):
             "lipsync",
             lambda: self.orch.run_lipsync(clips=[cid], offset_ms=offset_ms, force=True),
             {"clip_id": cid, "offset_ms": offset_ms},
-            f"Lip-Sync (MuseTalk 1.5) dla {cid} (offset {offset_ms:+.0f} ms)…",
+            f"Lip-Sync ({label}) dla {cid} (offset {offset_ms:+.0f} ms)…",
         )
 
     def _sh_compare_lipsync(self):
@@ -3366,7 +3380,7 @@ class ProductionView(QWidget):
             QMessageBox.information(self, "Porównanie Lip-Sync", "Dla wybranego klipu brak jeszcze wersji przed i po Lip-Sync.")
             return
         from src.gui.postprocess_panel import CompareDialog
-        dlg = CompareDialog(str(orig), str(synced), "Przed Lip-Sync (bazowy)", "Po Lip-Sync (MuseTalk 1.5)", self)
+        dlg = CompareDialog(str(orig), str(synced), "Przed Lip-Sync (bazowy)", "Po Lip-Sync", self)
         dlg.exec()
 
     def _sh_reject_lipsync(self):
@@ -3385,7 +3399,8 @@ class ProductionView(QWidget):
                 "Bazowy klip LTX pozostaje zachowany bez regeneracji.",
             )
         else:
-            QMessageBox.information(self, "Lip-Sync", f"Klip {cid} używa już wersji bazowej (brak aktywnej warstwy Lip-Sync).")
+            QMessageBox.information(self, "Lip-Sync", f"Klip {cid} nie ma wersji bazowej — aby odrzucić ujęcie LTX A2V, "
+                                                      "użyj „Odrzuć” albo „Ponów Lip-Sync”.")
 
     def _sh_replace_cutaway(self):
         d = self._sh_cur()

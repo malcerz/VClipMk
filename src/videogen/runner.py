@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 import src  # noqa: E402,F401  (installs J:\VClipMk paths + write guard)
 from src import paths  # noqa: E402
 from src import power  # noqa: E402
+from src.lipsync import a2v as A2V  # noqa: E402
 from src.imagegen.client import ComfyClient, ComfyError, Interrupted  # noqa: E402
 from src.imagegen.runner import Control, ServerStartError, unload_ollama  # noqa: E402
 from src.imagegen.server import ComfyServer, comfy_version  # noqa: E402
@@ -156,6 +157,9 @@ class VideoRunner:
         self._qc = None
         self._energy_start_mj = None
         self.clip_durations = []
+        self.force = False
+        self.a2v_in_queue = False
+        self._a2v_tier = None
         with self.store.transaction() as d:
             d["source"] = {
                 "director_version": self.exp["version"],
@@ -183,6 +187,9 @@ class VideoRunner:
             j["last_error"] = prev.get("last_error")
             q["jobs"][cid] = j
 
+            # 1.0.15: an existing take that is not A2V is never invalidated by the new A2V prompt (older projects are
+            # changed only by the user: „Przelicz ujęcia Lip-Sync”)
+            keep_old = bool(j.get("a2v")) and not A2V.is_a2v_take(self.store.chosen_video(cid))
             # Ensure clip record exists and check if source keyframe / prompt changed
             self.store.ensure_clip(
                 cid, used_by_shots=j["used_by_shots"],
@@ -193,7 +200,7 @@ class VideoRunner:
                 cid,
                 start_frame_sha=j.get("start_frame_sha256"),
                 end_frame_sha=j.get("end_frame_sha256"),
-                prompt_sha=VP.prompt_sha(j.get("prompt")),
+                prompt_sha=None if keep_old else VP.prompt_sha(j.get("prompt")),
                 source_keyframe_accepted=j["start_frame_accepted"],
                 aspect=("9:16" if int(j["actual"]["height"]) > int(j["actual"]["width"]) else "16:9")
                 if (j.get("actual") or {}).get("width") else None,
@@ -217,6 +224,8 @@ class VideoRunner:
         for cid, j in jobs.items():
             c = self.store.clip(cid)
             have = bool(c and c.get("chosen")) and c.get("status") not in ("needs_update", "rejected", "failed", "pending")
+            if have and j.get("a2v"):  # a plain take never counts for a singing shot
+                have = A2V.bound_to(self.store.chosen_video(cid), j["a2v"]["start_s"])
             if clips is not None:
                 if cid in clips:
                     want.append(cid)
@@ -424,6 +433,8 @@ class VideoRunner:
         if tiled_override is not None:
             act["tiled_vae"] = bool(tiled_override)
         offload = offload_override or act.get("offload") or "default"
+        if not offload_override and self.a2v_in_queue and VM.GENERATORS[act["generator"]]["family"] == "ltx25":
+            offload = A2V.OFFLOAD  # 1.0.15: same server flags for plain LTX and A2V — one ComfyUI per queue
         attention = act.get("attention") or "default"
         gid = act["generator"]
         ginfo = VM.GENERATORS[gid]
@@ -431,12 +442,16 @@ class VideoRunner:
         if not VM.generator_status(gid)["installed"]:
             raise RuntimeError(f"Generator {gid} nie jest zainstalowany (brakuje plików wag w models/comfyui).")
 
+        a2v_audio = None
+        if j.get("a2v"):
+            a2v_audio = self._prepare_a2v(j, act, offload, attention)
         self.ensure_server(offload=offload, attention=attention)
 
-        start_up = self.client.upload_image(j["start_frame"], name=f"{cid}_start.png") if j.get("start_frame") else None
+        start_path = j.get("a2v_start_frame") if a2v_audio else j.get("start_frame")
+        start_up = self.client.upload_image(start_path, name=f"{cid}_start.png") if start_path else None
         end_up = self.client.upload_image(j["end_frame"], name=f"{cid}_end.png") if j.get("end_frame") else None
 
-        a2v = self._audio_excerpt(j, act) if j.get("audio_sync") else None
+        a2v = a2v_audio or (self._audio_excerpt(j, act) if j.get("audio_sync") else None)
         audio_up = self.client.upload_audio(str(a2v["path"]), name=a2v["path"].name) if a2v else None
         graph = VW.build(
             gid, prompt=j["prompt"], width=act["width"], height=act["height"],
@@ -511,8 +526,10 @@ class VideoRunner:
             "adapt_notes": adapt_notes,
             **tel_w,
         }
+        c_before = self.store.clip(cid) or {}
         rec = self.store.add_video(
             cid, video_bytes=v0["bytes"], ext=ext,
+            choose=True if (a2v_audio and not c_before.get("locked")) else None,
             min_required_duration=j.get("min_required_duration"),
             meta={
                 "start_frame_sha256": j.get("start_frame_sha256"),
@@ -537,8 +554,57 @@ class VideoRunner:
                 audio_sync=j.get("audio_sync_used") or j.get("audio_sync"),
             )
             rec = self.store.data["videos"][rec["version_id"]]
+        if a2v_audio:
+            rec = self.store.mark_a2v(rec["version_id"], {
+                "song_sha256": a2v_audio["song_sha256"], "audio_start_s": a2v_audio["start_s"],
+                "audio_end_s": a2v_audio["end_s"], "offset_ms": a2v_audio["offset_ms"],
+                "use_isolated_vocals": a2v_audio["source"] == "vocals",
+                "vocal_fragment_wav": str(a2v_audio["path"]), "inference_seconds": total_s,
+                "resolution_tier": self._a2v_tier,
+            })
         self._post_qc(rec, j)
         return rec
+
+    def _prepare_a2v(self, j, act, offload, attention):
+        """Checks and inputs of one A2V shot: start image, GPU memory, cached vocals. ``act`` gets the final size."""
+        cid = j["clip_id"]
+        spec = j["a2v"]
+        if not (j.get("start_frame") and Path(j["start_frame"]).is_file()):
+            raise A2V.A2VError(f"{cid}: ujęcie śpiewane wymaga obrazu startowego — wygeneruj lub zaimportuj klatkę "
+                               "w etapie „Storyboard”.")
+        song = self._song_audio()
+        if song is None:
+            raise A2V.A2VError(f"{cid}: brak pliku utworu — nie można przygotować wokalu dla A2V.")
+        if self._a2v_tier is None:  # decided once per queue, with the card free (before the model is loaded)
+            unload_ollama()
+            total = free = None
+            s = VideoTelemetry().sample()
+            if "vram_total" in s:
+                total, free = s["vram_total"], s["vram_total"] - s["vram_used"]
+            if self.server is not None:  # our own loaded models count as available
+                free = total
+            tier, note = A2V.choose_tier(spec.get("tier") or "480p", total, free)
+            self._a2v_tier = tier
+            if note:
+                emit("log", clip_id=cid, message_pl=note)
+        tier = "480p" if spec.get("tier") != "720p" else self._a2v_tier
+        act["width"], act["height"] = A2V.size_for(act["width"], act["height"], tier)
+        out_dir = paths.ensure_inside(self.store.root / "audio_sync", "fragment wokalu A2V")
+        frag = A2V.vocal_fragment(self.pdir, song, out_dir, clip_id=cid, start_s=spec["start_s"],
+                                  frames=act["num_frames"], offset_ms=spec.get("offset_ms") or 0.0,
+                                  use_isolated=spec.get("use_isolated_vocals", True))
+        from src.imagegen import imgutil
+        fitted = out_dir / f"{cid}_start_{act['width']}x{act['height']}.png"
+        imgutil.cover_crop(str(j["start_frame"]), str(fitted), act["width"], act["height"])
+        j["a2v_start_frame"] = str(fitted)
+        j["audio_sync_used"] = {
+            "source": frag["source"], "audio_sha256": spec.get("audio_sha256") or frag["song_sha256"],
+            "offset_s": frag["offset_ms"] / 1000.0, "start_s": frag["start_s"], "end_s": frag["end_s"],
+            "duration_s": frag["duration_s"], "file": self.store.rel(frag["path"]), "lipsync_claimed": True,
+        }
+        emit("log", clip_id=cid, message_pl=f"LTX A2V Lip-Sync: {frag['source']} {frag['start_s']:.2f}–{frag['end_s']:.2f} s, "
+                                            f"{act['width']}×{act['height']}, {act['num_frames']} kl.")
+        return frag
 
     def _post_qc(self, rec, j):
         vid = rec["version_id"]
@@ -581,8 +647,8 @@ class VideoRunner:
         try:
             return self._run_ai_once(j)
         except Exception as e:
-            if isinstance(e, Interrupted) or not is_oom_error(e):
-                raise
+            if isinstance(e, (Interrupted, A2V.A2VError)) or not is_oom_error(e):
+                raise  # 1.0.15: an A2V pre-check already says exactly what is missing
             # Step 1–3: unload → restart server → verified offload (reserve_3gb, then lowvram + tiled VAE)
             for step_i, off_mode in ((1, "reserve_3gb"), (2, "lowvram")):
                 emit("oom_recovery", clip_id=cid, step=step_i,
@@ -599,6 +665,11 @@ class VideoRunner:
                 except Exception as e2:
                     if isinstance(e2, Interrupted) or not is_oom_error(e2):
                         raise
+                    if off_mode == "lowvram" and j.get("a2v"):
+                        raise A2V.A2VVramError(
+                            f"{cid}: brak pamięci VRAM dla LTX-2.5 A2V także przy odciążaniu lowvram. Zamknij programy "
+                            "korzystające z GPU albo wybierz rozdzielczość 480p i ponów ujęcie. Nie użyto zastępczo "
+                            "MuseTalk ani zwykłego LTX.") from e2
                     if off_mode == "lowvram":
                         # Step 4: suggest lower resolution — NEVER silently downgrade quality!
                         emit("oom_suggestion", clip_id=cid,
@@ -609,6 +680,7 @@ class VideoRunner:
     def run(self, clips=None, retry_failed=False, only_accepted_frames=False, force=False):
         with power.keep_awake() as awake_ok:
             self.load_queue()
+            self.force = force
             todo = self.select(clips=clips, retry_failed=retry_failed,
                                only_accepted_frames=only_accepted_frames, force=force)
             emit("start", total=len(todo), clips=todo, profile=self.profile, keep_awake=awake_ok)
@@ -623,6 +695,7 @@ class VideoRunner:
                     idx += 1
                     self._check_control()
                     j = self.q["jobs"][cid]
+                    self.a2v_in_queue = any((self.q["jobs"].get(x) or {}).get("a2v") for x in todo)
                     prev_status = (self.store.clip(cid) or {}).get("status", "pending")
                     j["status"] = "running"
                     j["attempts"] = int(j.get("attempts", 0)) + 1
@@ -668,7 +741,7 @@ class VideoRunner:
                         self.save_queue()
                         self.store.set_status(cid, "failed", last_error=str(e)[:500])
                         failed += 1
-                        emit("clip_error", clip_id=cid, error=str(e)[:500], trace=traceback.format_exc()[-1000:])
+                        emit("clip_error", clip_id=cid, a2v=bool(j.get("a2v")), error=str(e)[:500], trace=traceback.format_exc()[-1000:])
             except Interrupted as e:
                 emit("cancelled", message_pl=str(e), done=done, failed=failed)
                 return 2

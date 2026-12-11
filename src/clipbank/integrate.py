@@ -7,6 +7,7 @@ from math import floor
 
 from src import paths
 from src.clipbank.store import ClipBank, aspect_from_dims, default_bank
+from src.lipsync import a2v as A2V
 
 
 BANK_DEFAULTS = {
@@ -125,6 +126,8 @@ def reject_reason(row, clip, catalog, uses):
         return f"miejsce {row['venue']} ≠ {_venue(clip)}"
     if any(s.get("shot_kind") and _venue(s) != row["venue"] for s in uses):
         return "ujęcie użyte w innym miejscu występu"
+    if A2V.is_a2v(clip):
+        return "ujęcie Lip-Sync powstaje w LTX A2V (z obrazu startowego, nie z klipu banku)"
     if clip.get("lipsync_required"):
         # 1.0.13: Type A (no_vocals) can NEVER replace a lipsync_required clip!
         # Only Type B (lipsync_base) vocalist clips in ClipBank may serve as reusable base footage for MuseTalk.
@@ -203,7 +206,27 @@ def _within_cap(weights, cap):
     return selected
 
 
-def generation_support(clip, band, root=None, project_members=None):
+def a2v_images(perf_clips, catalog, bank=None) -> dict:
+    """1.0.15: {clip_id: picture} — accepted A2V start images of the SELECTED bank band for the singing shots."""
+    band = (catalog or {}).get("band") or {}
+    if not band.get("band_id"):
+        return {}
+    from src.clipbank import a2v_images as AI
+    from src.clipbank.store import ClipBank
+    bank = bank or (ClipBank(catalog["root"]) if catalog.get("root") else None)
+    if bank is None or not bank.get_band(band["band_id"]):
+        return {}
+    used, out = {}, {}
+    for c in perf_clips:
+        if A2V.is_a2v(c):
+            row = AI.pick(bank, band["band_id"], venue=_venue(c), aspect=catalog["aspect"],
+                          gender=c.get("vocalist_gender"), used=used)
+            if row:
+                out[c["id"]] = row["path"]
+    return out
+
+
+def generation_support(clip, band, root=None, project_members=None, a2v_image=None):
     """1.0.9: can a missing performance shot be generated with the band's own people? -> (ok, needs, warnings).
 
     ``needs`` lists reference slots (``src.clipbank.references.SLOTS``) without which a new shot would invent musicians.
@@ -216,6 +239,8 @@ def generation_support(clip, band, root=None, project_members=None):
     warnings = []
     if not st["venues"].get(venue):
         warnings.append(R.VENUE_SLOT[venue])
+    if a2v_image:  # 1.0.15: the band's own accepted start image shows its singer
+        return True, [], warnings
     if not lineup and project_members:
         # 1.0.14: the bank band has no line-up/references — generate with the project's OWN band (bible), which already
         # exists in this project (no new band is created); the user is warned that the bank band lacks references
@@ -271,7 +296,14 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
     selected = keep | _within_cap({cid: weights[cid] for cid, rows in candidates.items()
                                    if rows and weights[cid] and cid not in keep}, free_cap)
     pmembers = (ctx or {}).get("project_band_members") or []
-    support = {c["id"]: generation_support(c, band, (catalog or {}).get("root"), pmembers) for c in perf_clips} if catalog else {}
+    # 1.0.15: footage of a bank band without a line-up shows musicians the project knows nothing about. As soon as it is
+    # used, the project's own band must not fill the other shots - that would mix two different bands in one video.
+    starts = a2v_images(perf_clips, catalog, bank)
+    no_mix = bool(selected or starts) and not band.get("lineup") and bool(pmembers)
+    if no_mix:
+        pmembers = []
+    support = {c["id"]: generation_support(c, band, (catalog or {}).get("root"), pmembers, starts.get(c["id"]))
+               for c in perf_clips} if catalog else {}
     bank_off = st["clip_bank_max_share"] <= 0  # 1.0.14: a 0% share means "generate everything", never "block"
     over_cap = set()
     for c in perf_clips:
@@ -289,8 +321,10 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
         for key in ("material", "bank_clip_id", "bank_band_id", "bank_file_path", "bank_original_path",
                     "bank_origin", "bank_framing", "bank_instruments", "bank_musician_refs",
                     "bank_required_seconds", "consumes_ai_budget", "bank_blocked_pl", "bank_over_cap",
-                    "bank_needs_refs", "bank_ref_warnings"):
+                    "bank_needs_refs", "bank_ref_warnings", "a2v_bank_image"):
             c.pop(key, None)
+        if cid in starts and not band.get("lineup"):
+            c["a2v_bank_image"] = starts[cid]  # the bible has no musicians of this band: bind the picture itself
         if cid in selected or cid in over_cap:
             rows = alternatives(c, catalog, uses[cid], ctx, preferred=replacements.get(cid), counts=counts)
             pick = rows[0]
@@ -309,6 +343,10 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
             ok, needs, _ = support.get(cid) or (False, [], [])
             if not st["clip_bank_generate_missing"]:
                 reason = "Wyłączono generowanie brakujących ujęć zespołu, a bank nie ma pasującego klipu."
+            elif A2V.is_a2v(c):
+                reason = ("Wybrany zespół nie ma zdjęcia referencyjnego wokalisty ani obrazu startowego A2V dla tego "
+                          "miejsca i formatu. Zaimportuj je w Banku klipów („Edytuj zespół”) przed generowaniem "
+                          "storyboardu.")
             elif c.get("lipsync_required"):
                 reason = ("Bank klipów nie zawiera bazowego ujęcia wokalisty (lipsync_base), a wybrany zespół nie ma "
                           "zdjęcia referencyjnego wokalisty do wygenerowania bazy LTX. Zaimportuj referencję wokalisty "
@@ -317,6 +355,8 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
                 reason = ("Bank nie ma klipu tego zespołu zgodnego z orientacją, miejscem występu i wokalem, a zespół "
                           "nie ma referencji muzyków do wygenerowania nowego ujęcia. Zaimportuj referencje zespołu "
                           "(„Edytuj zespół”) lub zmień rodzaj ujęcia.")
+            if no_mix:
+                reason += " Zespołu projektu nie użyto, aby nie mieszać jego wyglądu z muzykami z banku."
             c.update(material="bank_unavailable", consumes_ai_budget=False, bank_blocked_pl=reason,
                      bank_needs_refs=needs)
         elif catalog and support.get(cid) and support[cid][2]:
@@ -437,7 +477,9 @@ def coverage_report(perf_clips, shots, ctx, budget, catalog=None, bank=None, pre
     if blocked:
         proposals.append({"action": "import_references",
                           "label_pl": "Zaimportuj referencje zespołu (Bank klipów → „Edytuj zespół”): "
-                                      + ", ".join(label(n) for n in needs if not n.startswith("member:"))})
+                                      + ", ".join(label(n) for n in needs if not n.startswith("member:"))
+                                      + (" — dla ujęć śpiewanych wystarczy obraz startowy A2V wokalisty"
+                                         if any(A2V.is_a2v(c) for c in blocked) else "")})
         venues = {_venue(c) for c in blocked}
         other = [r for r in catalog.get("clips") or [] if r["aspect"] == catalog["aspect"] and r["accepted"]
                  and r["status"] == "accepted" and r["vocal_mode"] == "no_vocals" and r["venue"] not in venues]

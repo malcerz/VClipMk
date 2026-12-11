@@ -310,6 +310,7 @@ class BandEditDialog(QDialog):
         h.addWidget(b_zip)
         h.addStretch(1)
         v.addLayout(h)
+        v.addWidget(self._a2v_box())
         self.lbl_status = QLabel("")
         self.lbl_status.setWordWrap(True)
         v.addWidget(self.lbl_status)
@@ -317,8 +318,82 @@ class BandEditDialog(QDialog):
         bb.accepted.connect(self._save)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
-        self.resize(820, 520)
+        self.resize(820, 760)
         self._show(band)
+        self._a2v_show()
+
+    # ------------------------------------------------------------------ 1.0.15 A2V start images
+    def _a2v_box(self):
+        from src.clipbank import a2v_images as AI
+        box = QGroupBox("Obrazy startowe A2V (wokalista / wokalistka) — używane ponownie w kolejnych produkcjach")
+        v = QVBoxLayout(box)
+        self.a2v_table = QTableWidget(0, 6)
+        self.a2v_table.setHorizontalHeaderLabels(["Wokal", "Miejsce", "Kadr", "Format", "Pochodzenie", "Zaakceptowany"])
+        self.a2v_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.a2v_table.verticalHeader().setVisible(False)
+        self.a2v_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.a2v_table.setSelectionMode(QTableWidget.SingleSelection)
+        v.addWidget(self.a2v_table)
+        h = QHBoxLayout()
+        self.a2v_gender, self.a2v_venue, self.a2v_framing, self.a2v_origin = QComboBox(), QComboBox(), QComboBox(), QComboBox()
+        for combo, values in ((self.a2v_gender, AI.GENDERS), (self.a2v_venue, AI.VENUES), (self.a2v_framing, AI.FRAMINGS),
+                              (self.a2v_origin, {k: AI.ORIGINS[k] for k in ("google_flow", "import")})):
+            for key, label in values.items():
+                combo.addItem(label, key)
+            h.addWidget(combo)
+        for text, fn in (("Importuj obrazy…", self._a2v_import), ("Akceptuj / cofnij", self._a2v_toggle),
+                         ("Usuń z listy", self._a2v_remove)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            h.addWidget(b)
+        v.addLayout(h)
+        return box
+
+    def _a2v_show(self):
+        from src.clipbank import a2v_images as AI
+        rows = AI.entries(self.bank, self.band_id)
+        self.a2v_table.setRowCount(len(rows))
+        for i, r in enumerate(rows):
+            vals = (AI.GENDERS.get(r["gender"], r["gender"]), AI.VENUES.get(r["venue"], r["venue"]),
+                    AI.FRAMINGS.get(r["framing"], r["framing"]), r["aspect"], AI.ORIGINS.get(r["origin"], r["origin"]),
+                    "tak" if r["accepted"] else "nie")
+            for col, text in enumerate(vals):
+                it = QTableWidgetItem(text)
+                it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+                it.setData(Qt.UserRole, (r["sha256"], r["accepted"]))
+                it.setToolTip(f"<img src='{r['path']}' width='240'>")
+                self.a2v_table.setItem(i, col, it)
+
+    def _a2v_current(self):
+        it = self.a2v_table.item(self.a2v_table.currentRow(), 0)
+        return it.data(Qt.UserRole) if it else None
+
+    def _a2v_import(self):
+        from src.clipbank import a2v_images as AI
+        files, _ = QFileDialog.getOpenFileNames(self, "Obrazy startowe A2V", "", "Obrazy (*.png *.jpg *.jpeg *.webp *.bmp)")
+        for f in files:
+            try:
+                AI.add(self.bank, self.band_id, f, venue=self.a2v_venue.currentData(),
+                       framing=self.a2v_framing.currentData(), gender=self.a2v_gender.currentData(),
+                       origin=self.a2v_origin.currentData())
+            except (ValueError, OSError, KeyError) as e:
+                QMessageBox.warning(self, "Obrazy startowe A2V", str(e))
+        self._a2v_show()
+
+    def _a2v_toggle(self):
+        from src.clipbank import a2v_images as AI
+        cur = self._a2v_current()
+        if cur:
+            AI.set_accepted(self.bank, self.band_id, cur[0], not cur[1])
+            self._a2v_show()
+
+    def _a2v_remove(self):
+        from src.clipbank import a2v_images as AI
+        cur = self._a2v_current()
+        if cur and QMessageBox.question(self, "Obrazy startowe A2V", "Usunąć obraz z listy zespołu? Plik zostanie "
+                                        "w katalogu zespołu.") == QMessageBox.Yes:
+            AI.remove(self.bank, self.band_id, cur[0])
+            self._a2v_show()
 
     def _current(self, band) -> dict[str, list[str]]:
         cur = {k: [str(self.bank.root / x) for x in val] for k, val in (band.get("references") or {}).items()}

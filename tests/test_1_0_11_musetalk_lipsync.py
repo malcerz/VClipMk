@@ -31,7 +31,7 @@ class TestMuseTalkLipSync(unittest.TestCase):
         # Older projects without lipsync keys default cleanly (lipsync_enabled=False, share=0.40)
         old_st = PERF.settings_of({"band_share": 0.5})
         self.assertFalse(old_st["lipsync_enabled"])
-        self.assertEqual(old_st["lipsync_engine"], "musetalk")
+        self.assertEqual(old_st["lipsync_engine"], "ltx_a2v")  # 1.0.15 default
         self.assertEqual(old_st["lipsync_vocal_gender"], "auto")
         self.assertAlmostEqual(old_st["lipsync_vocal_share"], 0.40, places=3)
         self.assertTrue(old_st["lipsync_use_isolated_vocals"])

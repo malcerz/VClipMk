@@ -845,7 +845,7 @@ class VideoTab(QWidget):
             ("Generuj zaznaczone", self.gen_selected_jobs),
             ("Generuj tylko zaakceptowane klatki", lambda: self.start_run(only_accepted_frames=True)),
             ("Ponów nieudane", lambda: self.start_run(retry_failed=True)),
-            ("Synchronizuj usta (P5.5)", lambda: self.start_lipsync_run()),
+            ("Synchronizuj usta (Lip-Sync)", lambda: self.start_lipsync_run()),
             ("Pauza", lambda: self.send("pause")),
             ("Wznów", self.resume),
             ("Anuluj", lambda: self.send("cancel")),
@@ -1200,15 +1200,11 @@ class VideoTab(QWidget):
     def _finished(self, code, _status):
         self.qlog.appendPlainText(f"proces wideo zakończony (kod {code})")
         self.refresh(keep=True)
-        # 1.0.13: Automatically run P5.5 Lip-Sync queue in Advanced mode after P5 completes cleanly
-        if code == 0 and not any(e.get("event") == "cancelled" for e in getattr(self, "events", [])):
-            self.start_lipsync_run(auto_after_p5=True)
 
-    def start_lipsync_run(self, clips=None, auto_after_p5=False):
-        """1.0.13: Run P5.5 MuseTalk Lip-Sync queue from Advanced VideoTab (never parallel with LTX)."""
+    def start_lipsync_run(self, clips=None):
+        """Synchronise the pending singing shots (LTX A2V, or MuseTalk when chosen as experimental engine)."""
         if self.running() or getattr(self, "_ls_thread", None) is not None:
-            if not auto_after_p5:
-                QMessageBox.information(self, "Lip-Sync (P5.5)", "Kolejka GPU już pracuje.")
+            QMessageBox.information(self, "Lip-Sync", "Kolejka GPU już pracuje.")
             return
         pdir = self.project_dir()
         audio = getattr(self.main, "current_file", None)
@@ -1218,9 +1214,6 @@ class VideoTab(QWidget):
         from src.production.orchestrator import Orchestrator
 
         orch = Orchestrator(pdir, audio)
-        pending = orch.check_pending_lipsync()
-        if auto_after_p5 and not pending:
-            return
         self.cplayer.stop()
         self.cplayer.setSource(QUrl())
 
@@ -1232,7 +1225,7 @@ class VideoTab(QWidget):
             def run(self_w):
                 try:
                     orch.on_event = lambda ev: self_w.msg.emit(ev.get("label_pl") or "")
-                    res = orch.run_lipsync(clips=clips, force=not auto_after_p5 and bool(clips))
+                    res = orch.run_lipsync(clips=clips, force=bool(clips))
                     self_w.done.emit(res)
                 except Exception as exc:  # noqa: BLE001
                     self_w.err.emit(str(exc))
@@ -1249,13 +1242,12 @@ class VideoTab(QWidget):
             self._ls_thread = None
             self.qlog.appendPlainText(f"[P5.5] Błąd Lip-Sync: {msg}")
             self.refresh(keep=True)
-            if not auto_after_p5:
-                QMessageBox.warning(self, "Lip-Sync (P5.5)", msg)
+            QMessageBox.warning(self, "Lip-Sync", msg)
 
         th.done.connect(_ls_done)
         th.err.connect(_ls_err)
         self._ls_thread = th
-        self.qlog.appendPlainText("[P5.5] Start kolejki MuseTalk 1.5…")
+        self.qlog.appendPlainText("[Lip-Sync] Start…")
         th.start()
 
     def _poll(self):

@@ -37,7 +37,7 @@ VENUES = ("concert", "studio", "mixed")
 VENUE_PL = {"concert": "Koncert", "studio": "Studio / sala prób", "mixed": "Mieszane"}
 DEFAULTS = {"band_share": 0.0, "band_venue": "concert", "band_concert_ratio": 0.5, "band_a2v": False,
             "band_a2v_vocals": True, "band_lipsync_confirmed": False,
-            "lipsync_enabled": False, "lipsync_engine": "musetalk", "lipsync_vocal_gender": "auto",
+            "lipsync_enabled": False, "lipsync_engine": "ltx_a2v", "lipsync_vocal_gender": "auto",
             "lipsync_vocal_share": 0.40, "lipsync_use_isolated_vocals": True,
             "use_clip_bank": False, "clip_bank_band_id": "auto", "clip_bank_max_share": 0.5,
             "clip_bank_generate_missing": True, "clip_bank_propose_save": True}
@@ -56,8 +56,8 @@ def settings_of(budget: dict | None) -> dict:
     out["band_share"] = snap_share(out["band_share"])
     out["band_concert_ratio"] = min(1.0, max(0.0, round(float(out["band_concert_ratio"] or 0.0), 4)))
     out["lipsync_vocal_share"] = snap_share(out.get("lipsync_vocal_share") if out.get("lipsync_vocal_share") is not None else 0.40)
-    if out.get("lipsync_engine") not in ("musetalk", "ltx_a2v"):
-        out["lipsync_engine"] = "musetalk"
+    if out.get("lipsync_engine") != "musetalk_exp":  # 1.0.15: also "musetalk" stored by older projects (old default)
+        out["lipsync_engine"] = "ltx_a2v"
     if out.get("lipsync_vocal_gender") not in ("auto", "male", "female"):
         out["lipsync_vocal_gender"] = "auto"
     out["lipsync_enabled"] = bool(out.get("lipsync_enabled", False))
@@ -850,7 +850,7 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
                 "source": "vocals" if st.get("lipsync_use_isolated_vocals", True) else "mix",
                 "lipsync_claimed": True,
             }
-            sync = dict(binding) if (st.get("lipsync_engine") == "ltx_a2v" or st.get("band_a2v")) else None
+            sync = dict(binding) if (st.get("lipsync_engine") != "musetalk_exp" or st.get("band_a2v")) else None
             c = {
                 "id": cid, "scene_id": w["shots"][0]["scene_id"],
                 "duration_seconds": clip_s, "duration_frames": clip_f,
@@ -861,7 +861,7 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
                 "vocalist_gender": vocal_member.get("gender") or resolved_gender,
                 "vocal_mode": vmode, "vocalist_mouth_visible": mouth_visible,
                 "lipsync_required": True,
-                "lipsync_engine": st.get("lipsync_engine", "musetalk"),
+                "lipsync_engine": st.get("lipsync_engine", "ltx_a2v"),
                 "lipsync_use_isolated_vocals": bool(st.get("lipsync_use_isolated_vocals", True)),
                 "required_frame_range": [0, int(take_frames)],
                 "song_id": audio_sha,
@@ -987,7 +987,7 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
         ) or (f"Brak kwalifikujących się ujęć zespołu w fragmentach wokalnych (wykluczone okna: {len(excluded_reasons)}).")
     ls_summary = {
         "enabled": bool(st.get("lipsync_enabled")),
-        "engine": st.get("lipsync_engine", "musetalk"),
+        "engine": st.get("lipsync_engine", "ltx_a2v"),
         "vocal_gender_setting": st.get("lipsync_vocal_gender", "auto"),
         "resolved_gender": resolved_gender,
         "use_isolated_vocals": bool(st.get("lipsync_use_isolated_vocals", True)),

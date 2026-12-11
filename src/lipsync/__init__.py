@@ -36,8 +36,8 @@ LICENSE_NOTES = {
 }
 
 LIPSYNC_ENGINES = {
-    "musetalk": "MuseTalk 1.5",
-    "ltx_a2v": "LTX Audio-to-Video (eksperymentalny)",
+    "ltx_a2v": "LTX-2.5 A2V",
+    "musetalk_exp": "MuseTalk 1.5 (eksperymentalny)",
 }
 
 VOCAL_GENDER_CHOICES = {
