@@ -20,10 +20,12 @@ def neutral(clip, prompt, budget, project_id, bible, scene):
     refs = [f"ref_{cid}.png" for cid in prompt.get("character_ids") or []]
     if prompt.get("location_id"):
         refs.append(f"ref_{prompt['location_id']}.png")
-    # 1.0.3 + 1.0.6: kind of material, performance framing, vocal_mode, audio_binding and ClipBank refs
+    # 1.0.3 + 1.0.6 + 1.0.13: kind of material, performance framing, vocal_mode, Lip-Sync contract and ClipBank refs
     band = {k: clip[k] for k in ("shot_kind", "performance_venue", "framing", "member_ids", "anchor_s", "audio_sync",
                                  "vocal_mode", "vocalist_mouth_visible", "audio_binding", "sync_confidence",
-                                 "material", "bank_clip_id", "bank_band_id", "bank_origin",
+                                 "lipsync_required", "lipsync_engine", "lipsync_use_isolated_vocals",
+                                 "vocalist_id", "vocalist_gender", "required_frame_range", "song_id",
+                                 "production_status", "material", "bank_clip_id", "bank_band_id", "bank_origin",
                                  "bank_blocked_pl") if clip.get(k) is not None}
     return {**band, 
         "clip_id": clip["id"], "scene_id": clip["scene_id"],

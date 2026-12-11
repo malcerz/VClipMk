@@ -60,8 +60,11 @@ def validate_lipsync_bindings(
         a1 = ls.get("audio_end_s")
         s0 = float(sh.get("start") or 0.0)
         s1 = float(sh.get("end") or s0)
+        src_in = float(sh.get("source_in") or 0.0)
         if a0 is not None and a1 is not None:
-            if abs(s0 - float(a0)) > tolerance_s or s1 > float(a1) + tolerance_s:
+            # Effective song timestamp at frame source_in of lipsync.mp4 is (a0 + src_in)
+            eff_start = float(a0) + src_in
+            if abs(s0 - eff_start) > tolerance_s or s0 < float(a0) - tolerance_s or s1 > float(a1) + tolerance_s:
                 issues.append({
                     "kind": "lipsync_time_shifted",
                     "shot_id": shot_id,
@@ -70,8 +73,8 @@ def validate_lipsync_bindings(
                     "bound_range": [float(a0), float(a1)],
                     "shot_range": [round(s0, 3), round(s1, 3)],
                     "message_pl": (
-                        f"Ujęcie {shot_id} ({cid}) przesunięto z {float(a0):.2f}–{float(a1):.2f}s "
-                        f"na {s0:.2f}–{s1:.2f}s — oznaczono do ponownej synchronizacji Lip-Sync "
+                        f"Ujęcie {shot_id} ({cid}) wykracza poza zsynchronizowany zakres {float(a0):.2f}–{float(a1):.2f}s "
+                        f"(oś czasu {s0:.2f}–{s1:.2f}s) — oznaczono do ponownej synchronizacji Lip-Sync "
                         "lub zastąpienia przebitką instrumentalną."
                     ),
                 })

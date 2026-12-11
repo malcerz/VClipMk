@@ -80,7 +80,13 @@ DEFAULT = {
                               "aspect": "16:9", "gen_resolution": None, "export_resolution": None,
                               # 1.0.3: automatic regeneration of rejected material + band performance shots
                               "auto_regen_rejected": True, "band_share": 0.0, "band_venue": "concert",
-                              "band_concert_ratio": 0.5, "band_a2v": False, "band_a2v_vocals": True},
+                              "band_concert_ratio": 0.5, "band_a2v": False, "band_a2v_vocals": True,
+                              # 1.0.13: Lip-Sync (P5.5) & ClipBank defaults
+                              "lipsync_enabled": False, "lipsync_engine": "musetalk",
+                              "lipsync_vocal_gender": "auto", "lipsync_vocal_share": 0.40,
+                              "lipsync_use_isolated_vocals": True,
+                              "use_clip_bank": False, "clip_bank_band_id": "auto", "clip_bank_max_share": 0.5,
+                              "clip_bank_generate_missing": True, "clip_bank_propose_save": True},
     "gates": {s: None for s in STAGES},
     "current_stage": "scenario",
     "queue": [],
@@ -425,6 +431,11 @@ class ProductionState:
                 seen.append(cid)
         return seen
 
+    def plan_clips(self) -> dict[str, dict]:
+        version = self.director_dir()
+        ep = (_read(version / "editing_plan.json") or {}) if version else {}
+        return {(c.get("id") or c.get("clip_id")): c for c in ep.get("clips") or [] if (c.get("id") or c.get("clip_id"))}
+
     def shot_items(self):
         va = self.videos() or {}
         clips, vids = va.get("clips") or {}, va.get("videos") or {}
@@ -437,26 +448,59 @@ class ProductionState:
         from src.production import formats as FMT
         cur_fmt = self.aspect()
         materials = self.bank_materials()
+        pclips = self.plan_clips()
         out = []
         for cid in self.clip_order():
             c = clips.get(cid)
             v = vids.get((c or {}).get("chosen")) or {}
             material = materials.get(cid)
-            if not c or not v or (material and (not material.get("bank_clip_id")
-                                                 or material["bank_clip_id"] != v.get("bank_clip_id"))):
-                out.append({"clip_id": cid, "status": "missing", "bank_material": bool(material)})
+            pc = pclips.get(cid) or {}
+            ls_req = bool(pc.get("lipsync_required")) and not bool((c or {}).get("lipsync_waived"))
+            ab = pc.get("audio_binding") or {}
+            ls_rec = v.get("lipsync") or {}
+            ls_done = bool(ls_rec.get("active"))
+            if ls_done and ab.get("start_s") is not None and ls_rec.get("audio_start_s") is not None:
+                if abs(float(ab["start_s"]) - float(ls_rec["audio_start_s"])) > 0.12:
+                    ls_done = False  # bound to a different song timestamp -> needs re-sync
+            if not c or not v or (material and not ls_done and (not material.get("bank_clip_id")
+                                                                or material["bank_clip_id"] != v.get("bank_clip_id"))):
+                out.append({"clip_id": cid, "status": "missing", "bank_material": bool(material),
+                            "lipsync_required": ls_req, "lipsync_status": "pending" if ls_req else None,
+                            "audio_start_s": ab.get("start_s"), "audio_end_s": ab.get("end_s")})
                 continue
             wrong = cur_fmt in FMT.ASPECTS and FMT.aspect_of(v.get("width"), v.get("height")) not in (None, cur_fmt)
             stale = bool(c.get("stale_reason_pl") or v.get("stale")) or wrong or (
-                v.get("start_frame_sha256") and kf.get(cid) and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural"))
-            st = ("stale" if wrong and not c.get("locked") else "accepted" if c.get("accepted") else
+                not ls_done and v.get("start_frame_sha256") and kf.get(cid)
+                and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural")
+            )
+            ls_err = (c or {}).get("lipsync_error")
+            if ls_req:
+                ls_status = "done" if ls_done else ("error" if ls_err else "pending")
+            else:
+                ls_status = "done" if ls_done else None
+            st = ("stale" if wrong and not c.get("locked") else
+                  "stale" if (ls_req and not ls_done) else
+                  "accepted" if c.get("accepted") else
                   "rejected" if c.get("status") == "rejected" else "stale" if stale else "review")
+            orig_p = ls_rec.get("original_mp4")
+            if not orig_p and ls_rec.get("base_version_id"):
+                bv = vids.get(ls_rec["base_version_id"]) or {}
+                if bv.get("path"):
+                    orig_p = str(self.pdir / bv["path"])
             out.append({"clip_id": cid, "status": st, "path": v.get("path"), "versions": c.get("versions") or [],
                         "chosen": c.get("chosen"), "prompt": v.get("prompt"), "model": v.get("model"),
-                        "procedural": bool(v.get("procedural")), "seconds": (v.get("benchmark") or {}).get("total_seconds"),
+                        "procedural": bool(v.get("procedural")), "seconds": v.get("duration_seconds") or (v.get("benchmark") or {}).get("total_seconds"),
                         "locked": bool(c.get("locked")), "stale": bool(stale), "format_mismatch": wrong,
                         "width": v.get("width"), "height": v.get("height"),
-                        "bank_material": bool(material), "bank_clip_id": v.get("bank_clip_id"), "bank_origin": v.get("bank_origin")})
+                        "bank_material": bool(material) and not ls_req,
+                        "bank_clip_id": v.get("bank_clip_id") or (material or {}).get("bank_clip_id"),
+                        "bank_origin": v.get("bank_origin") or (material or {}).get("bank_origin"),
+                        "lipsync_required": ls_req, "lipsync_status": ls_status, "lipsync_error": ls_err,
+                        "lipsync_path": str(self.pdir / v["path"]) if (ls_done and v.get("path")) else None,
+                        "lipsync_original_path": orig_p or (str(self.pdir / v["path"]) if v.get("path") else None),
+                        "lipsync_offset_ms": float(ls_rec.get("offset_ms") or 0.0),
+                        "audio_start_s": ab.get("start_s"), "audio_end_s": ab.get("end_s"),
+                        "vocal_mode": pc.get("vocal_mode") or v.get("vocal_mode")})
         return out
 
     # ------------------------------------------------------------------ status

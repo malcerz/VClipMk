@@ -689,15 +689,25 @@ class Director:
         ai_clips_used = sum(c.get("consumes_ai_budget", True) for c in clips)
         if ai_clips_used > int(b["max_clips"]):
             conflicts.append({"kind": "band_clips_over_budget", "message_pl": f"{ai_clips_used} klipów AI > budżet {b['max_clips']}"})
+        ls_info = pinfo.get("lipsync") or {}
+        if st.get("lipsync_enabled"):
+            ls_note = (f"Synchronizacja ust aktywna ({'MuseTalk 1.5' if st.get('lipsync_engine') == 'musetalk' else 'LTX A2V'}): "
+                       f"zaplanowano {ls_info.get('lipsync_clips_count', 0)} klipów wokalnych "
+                       f"({ls_info.get('planned_singing_seconds', 0.0):.1f} s śpiewu z {ls_info.get('band_vocal_seconds', 0.0):.1f} s aktywnego wokalu zespołu).")
+            if ls_info.get("zero_reason_pl"):
+                ls_note += " Uwaga: " + ls_info["zero_reason_pl"]
+        elif not st.get("band_lipsync_confirmed"):
+            ls_note = ("Synchronizacja ust wyłączona — zamiast frontalnych zbliżeń śpiewającego wokalisty "
+                       "używane są ujęcia instrumentalne, z profilu, sylwetki i plany ogólne.")
+        else:
+            ls_note = "Synchronizacja ust oznaczona przez użytkownika jako potwierdzona."
         info = {"settings": st, "stats": kstats, "allocation": pinfo, "clip_bank": bank_info,
                 "budget": {"max_clips": int(b["max_clips"]), "narrative": nb, "performance": pb,
                            "narrative_needed": n_narr_need, "performance_takes": n_perf_need,
                            "used": len(clips), "ai_used": ai_clips_used, "from_bank": bank_info.get("matched", 0)},
                 "reused_clip_ids": kept, "previous_clip_signatures": PERF.signatures(prev_clips),
                 "lineup": (bible_d.get("band") or {}).get("lineup"),
-                "lipsync_note_pl": ("Synchronizacja ust nie jest potwierdzona — zamiast frontalnych zbliżeń śpiewającego wokalisty "
-                                    "używane są ujęcia z profilu, sylwetki, plany ogólne i instrumenty.")
-                if not st.get("band_lipsync_confirmed") else "Synchronizacja ust oznaczona przez użytkownika jako potwierdzona."}
+                "lipsync_note_pl": ls_note}
         return clips, cinfo, conflicts, info
 
     def reselect_bank(self, replacement=None, only_missing=False, prefer_reuse=False):
@@ -733,16 +743,37 @@ class Director:
             band = bible["data"]["band"]
             members = PERF.band_members(bible["data"])
             target_band = band.get("bank_band_id")
+            member_ids_known = {m["id"] for m in members}
             for c in perf:
-                # 1.0.9: a shot planned while the band had no musicians gets the musicians defined by its references
-                gains_members = (members and not c.get("member_ids") and c.get("consumes_ai_budget", True)
-                                 and c.get("material") != "bank_unavailable")
+                # 1.0.9 + 1.0.13: a shot planned while the band had no musicians (or synthetic vocalist placeholder)
+                # gets the musicians defined by its newly added references
+                needs_singer_bind = (
+                    c.get("lipsync_required")
+                    and members
+                    and not (set(c.get("member_ids") or []) & member_ids_known)
+                )
+                gains_members = (
+                    (members and not c.get("member_ids") and c.get("consumes_ai_budget", True)
+                     and c.get("material") != "bank_unavailable")
+                    or (needs_singer_bind and c.get("material") != "bank_unavailable")
+                )
                 if source_band != target_band or gains_members:
-                    c["member_ids"] = [m["id"] for m in members if not c.get("audio_binding") or m.get("sings")]
-                    if c.get("framing") != "vocalist_profile" and not c.get("audio_binding"):
-                        c["framing"] = "full_band" if members else "gear_detail"
+                    if c.get("lipsync_required"):
+                        want_g = c.get("vocalist_gender")
+                        singers = [m for m in members if m.get("sings") and (not want_g or want_g == "uncertain" or m.get("gender") == want_g)]
+                        if not singers:
+                            singers = [m for m in members if m.get("sings")]
+                        if singers:
+                            c["member_ids"] = [singers[0]["id"]]
+                            c["vocalist_id"] = singers[0]["id"]
+                    else:
+                        c["member_ids"] = [m["id"] for m in members if not c.get("audio_binding") or m.get("sings")]
+                        if c.get("framing") != "vocalist_profile" and not c.get("audio_binding"):
+                            c["framing"] = "full_band" if members else "gear_detail"
+                had_prompt = bool((prompts["clips"].get(c["id"]) or {}).get("image_prompt_en"))
                 if (source_band != target_band or gains_members or previous.get(c["id"])
-                        or c.get("consumes_ai_budget") is False):
+                        or c.get("consumes_ai_budget") is False
+                        or (c.get("consumes_ai_budget", True) and not had_prompt)):
                     prompts["clips"][c["id"]] = self.performance_prompt(c, bible["data"])
             self._write("bible", bible)
             self._mark_output_changed("bible", bible, keep_downstream=True)

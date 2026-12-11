@@ -165,7 +165,7 @@ def bible(data, budget, locked_ids=()):
             continue
         if not english(c.get("reference_prompt_en")):
             err.append(f"characters[{i}].reference_prompt_en: musi być po angielsku")
-        if len(c.get("invariant_traits_en") or []) < 3:
+        if not c.get("from_references") and len(c.get("invariant_traits_en") or []) < 3:
             err.append(f"characters[{i}].invariant_traits_en: co najmniej 3 niezmienne cechy")
     for i, l in enumerate(lo):
         if l.get("id") in locked_ids:

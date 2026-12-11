@@ -633,8 +633,39 @@ def render_video(
         err_msg = "\n".join(stderr_lines[-15:]) or f"FFmpeg zwrócił kod {rc}"
         raise RuntimeError(f"Błąd renderowania FFmpeg ({enc_info['actual_encoder']}, rc={rc}): {err_msg}")
 
-    # Atomic promote to final destination
-    os.replace(tmp_out, out_p)
+    # 1.0.13 §8B: Atomic promote to final destination with Windows file-lock resilience.
+    # Never delete an existing locked export and never lose a validly rendered tmp_out.
+    orig_out_p = out_p
+    saved_as_new_file = False
+    locked_original_path = None
+    replaced = False
+    for attempt in range(6):
+        try:
+            os.replace(tmp_out, out_p)
+            replaced = True
+            break
+        except PermissionError:
+            import gc
+            gc.collect()
+            time.sleep(0.25 * (attempt + 1))
+    if not replaced:
+        from src import logging_hub as LH
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        alt_p = out_p.with_name(f"{out_p.stem}_{stamp}{out_p.suffix}")
+        suffix_idx = 1
+        while alt_p.exists():
+            alt_p = out_p.with_name(f"{out_p.stem}_{stamp}_{suffix_idx}{out_p.suffix}")
+            suffix_idx += 1
+        os.replace(tmp_out, alt_p)
+        locked_original_path = str(orig_out_p)
+        saved_as_new_file = True
+        out_p = alt_p
+        LH.log(
+            "editing.renderer",
+            "WARNING",
+            f"Docelowy plik eksportu był zablokowany przez inny proces ({locked_original_path}); "
+            f"poprzedni eksport został zachowany, a nowy render zapisano jako: {out_p}",
+        )
 
     # Post-export verification with ffprobe (§9, §12, §13)
     sync_check = AUD.verify_audio_video_sync(
@@ -648,6 +679,8 @@ def render_video(
         "status": "completed",
         "cancelled": False,
         "output_path": str(out_p),
+        "saved_as_new_file": saved_as_new_file,
+        "locked_original_path": locked_original_path,
         "container": container,
         "encoder": enc_info,
         "quality": quality,

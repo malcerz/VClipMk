@@ -231,7 +231,7 @@ class FaceTracker:
             x1, y1 = max(0, x1), max(0, y1)
             x2, y2 = min(w, x2), min(h, y2)
             return self._embed_crop(rgb[y1:y2, x1:x2])
-        return self._embed_crop(rgb)
+        return None
 
     def detect_and_track(
         self,

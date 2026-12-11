@@ -621,123 +621,341 @@ def _pick_even(n_items, n_pick):
     return sorted({min(n_items - 1, int((i + 0.5) * n_items / n_pick)) for i in range(n_pick)})
 
 
+def _resolve_vocal_gender(ctx: dict | None, st: dict) -> str:
+    want = st.get("lipsync_vocal_gender") or "auto"
+    if want in ("male", "female"):
+        return want
+    vtl = (ctx or {}).get("vocal_timeline") or {}
+    dom = ((vtl.get("summary") or {}).get("voice_summary") or {}).get("dominant_gender")
+    if dom in ("male", "female"):
+        return dom
+    return "uncertain"
+
+
 def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, settings, id_of=None):
-    """Performance clips for the performance shots. Returns (clips, info, conflicts). Shots get clip_id and source range;
-    takes beyond the budget reuse a clip of the same venue (marked, never audio-synchronised)."""
-    st = settings
+    """Performance clips for the performance shots. Returns (clips, info, conflicts).
+
+    1.0.13: When ``lipsync_enabled`` is active and ``lipsync_vocal_share > 0``:
+    1. Identifies windows with verified active vocal activity (never instrumental intros/breaks/outros).
+    2. Reserves ``lipsync_required=True`` vocal takes FIRST up to ``lipsync_vocal_share`` of vocal performance time.
+    3. Builds real Lip-Sync clip contracts (``lipsync_required``, ``lipsync_engine``, ``vocalist_id``,
+       ``vocal_mode``, ``audio_binding``, ``required_frame_range``, ``song_id``, ``production_status``).
+    4. Only remaining takes are allocated as ``no_vocals`` instrumental/band clips for ClipBank / reuse.
+    """
+    from src import logging_hub as LH
+
+    st = settings_of(settings)
     clip_f = round(clip_s * fps)
     wins = perf_windows(shots, clip_f)
-    n = min(len(wins), int(budget_clips))
+    n = min(len(wins), max(0, int(budget_clips)))
     conflicts = []
     if wins and n <= 0:
         conflicts.append({"kind": "no_clip_budget_for_band", "message_pl": "Budżet klipów nie zostawia miejsca na ujęcia zespołu."})
         n = 1
-    # quota per kind ∝ duration, ≥ 1 for a kind that has takes
+
+    # Strict role separation: vocalists do not play instruments; instrumentalists do not sing
+    resolved_gender = _resolve_vocal_gender(ctx, st)
+    norm_members = []
+    for m in members or []:
+        mc = dict(m)
+        role = mc.get("band_role") or mc.get("role")
+        if role == "vocalist" or mc.get("sings"):
+            mc["sings"] = True
+            mc["instrument_en"] = None
+            if resolved_gender in ("male", "female") and not mc.get("gender"):
+                mc["gender"] = resolved_gender
+        else:
+            mc["sings"] = False
+        norm_members.append(mc)
+    members = norm_members
+
+    vocal_member = None
+    if resolved_gender in ("male", "female"):
+        vocal_member = next((m for m in members if m.get("sings") and m.get("gender") == resolved_gender), None)
+    if vocal_member is None:
+        vocal_member = next((m for m in members if m.get("sings")), None)
+    if vocal_member is None and st.get("lipsync_enabled") and st.get("lipsync_vocal_share", 0) > 0:
+        # Flow-only ClipBank band with empty lineup: create deterministic vocalist contract slot so planner
+        # reserves Lip-Sync clips and ClipBank / pre-storyboard check verifies vocalist reference or base clip.
+        g_eff = resolved_gender if resolved_gender in ("male", "female") else None
+        vocal_member = {
+            "id": f"CHAR_{BAND_ID0:02d}",
+            "role": "vocalist",
+            "band_role": "vocalist",
+            "role_pl": "Wokalistka" if g_eff == "female" else "Wokalista",
+            "role_en": "lead vocalist",
+            "instrument_en": None,
+            "sings": True,
+            "gender": g_eff,
+            "synthetic_placeholder": True,
+        }
+
+    # Evaluate vocal eligibility of every performance window
+    win_music = []
+    qualifying_vocal_wins = []
+    excluded_reasons = {}
+    for i, w in enumerate(wins):
+        t_a, t_b = w["anchor_frame"] / fps, w["end_frame"] / fps
+        mus = music_at(ctx, t_a, t_b)
+        win_music.append(mus)
+        rec_mode = mus.get("recommended_vocal_mode") or "no_vocals"
+        seg_type = str(mus.get("segment_type") or "").lower()
+        inst_frac = float(mus.get("instrumental_fraction") or 0.0)
+        dur_s = t_b - t_a
+        if seg_type in ("intro", "inst", "instrumental", "solo", "break", "outro", "silence") and inst_frac >= 0.45:
+            excluded_reasons[i] = f"sekcja instrumentalna ({seg_type or 'inst'})"
+        elif not mus.get("allow_singing_lips") or rec_mode not in ("singing", "spoken", "whispered"):
+            excluded_reasons[i] = f"brak potwierdzonego śpiewu (stan={mus.get('vocal_state')})"
+        elif inst_frac >= 0.45:
+            excluded_reasons[i] = f"zbyt duży udział ciszy/instrumentów ({inst_frac * 100:.0f}%)"
+        elif dur_s < 0.8:
+            excluded_reasons[i] = f"zbyt krótkie ujęcie ({dur_s:.2f}s)"
+        else:
+            qualifying_vocal_wins.append(i)
+
+    # Step 1: Reserve Lip-Sync takes FIRST when enabled
+    lipsync_own: set[int] = set()
+    vocal_perf_frames = sum(wins[i]["end_frame"] - wins[i]["anchor_frame"] for i in qualifying_vocal_wins)
+    target_ls_frames = 0
+    if st.get("lipsync_enabled") and st.get("lipsync_vocal_share", 0) > 0 and wins:
+        target_ls_frames = int(round(vocal_perf_frames * st["lipsync_vocal_share"]))
+        if qualifying_vocal_wins and vocal_member and target_ls_frames > 0:
+            # Leave 1 slot for reusable no_vocals ONLY when ClipBank is off and non-vocal takes exist
+            non_voc_exists = len(qualifying_vocal_wins) < len(wins)
+            reserve_inst = 1 if (non_voc_exists and not st.get("use_clip_bank") and n >= 2) else 0
+            max_ls = max(1, n - reserve_inst)
+            # Estimate how many takes needed to cover target_ls_frames, spread evenly across song
+            avg_f = max(1.0, vocal_perf_frames / len(qualifying_vocal_wins))
+            want_k = min(max_ls, len(qualifying_vocal_wins), max(1, int(round(target_ls_frames / avg_f))))
+            even_pos = _pick_even(len(qualifying_vocal_wins), want_k)
+            acc_f = 0
+            for pos in even_pos:
+                wi = qualifying_vocal_wins[pos]
+                # Prefer a neighbouring qualifying window if its duration is closer to 3–6s
+                best_wi = wi
+                for cand_pos in (pos, pos - 1, pos + 1):
+                    if 0 <= cand_pos < len(qualifying_vocal_wins):
+                        cwi = qualifying_vocal_wins[cand_pos]
+                        if cwi in lipsync_own:
+                            continue
+                        d_cur = (wins[best_wi]["end_frame"] - wins[best_wi]["anchor_frame"]) / fps
+                        d_cnd = (wins[cwi]["end_frame"] - wins[cwi]["anchor_frame"]) / fps
+                        score_cur = (0 if 2.5 <= d_cur <= 6.2 else abs(d_cur - 4.2)) - float(win_music[best_wi].get("sync_confidence") or 0)
+                        score_cnd = (0 if 2.5 <= d_cnd <= 6.2 else abs(d_cnd - 4.2)) - float(win_music[cwi].get("sync_confidence") or 0)
+                        if score_cnd + 0.15 < score_cur:
+                            best_wi = cwi
+                lipsync_own.add(best_wi)
+                acc_f += wins[best_wi]["end_frame"] - wins[best_wi]["anchor_frame"]
+            # If still significantly below target_ls_frames and budget remains, add another qualifying take
+            for wi in qualifying_vocal_wins:
+                if len(lipsync_own) >= max_ls or acc_f >= target_ls_frames * 0.85:
+                    break
+                if wi not in lipsync_own:
+                    lipsync_own.add(wi)
+                    acc_f += wins[wi]["end_frame"] - wins[wi]["anchor_frame"]
+        elif st.get("lipsync_enabled") and st.get("lipsync_vocal_share", 0) > 0:
+            vtl_has = bool(((ctx.get("vocal_timeline") or {}).get("summary") or {}).get("has_vocals"))
+            if vtl_has and not qualifying_vocal_wins:
+                conflicts.append({
+                    "kind": "lipsync_no_qualifying_band_shots",
+                    "message_pl": "Lip-Sync jest aktywny, ale żadne ujęcie zespołu nie wypadło w potwierdzonym fragmencie wokalnym.",
+                })
+            elif vtl_has and not vocal_member:
+                conflicts.append({
+                    "kind": "lipsync_missing_vocalist",
+                    "message_pl": "Lip-Sync jest aktywny, ale wybrany zespół nie posiada zdefiniowanego wokalisty.",
+                })
+
+    # Step 2: Allocate remaining own clip slots across non-Lip-Sync windows proportionally by venue
+    rem_n = max(0, n - len(lipsync_own))
     by_kind = {}
     for i, w in enumerate(wins):
-        by_kind.setdefault(w["kind"], []).append(i)
-    dur = {k: sum(wins[i]["end_frame"] - wins[i]["anchor_frame"] for i in v) for k, v in by_kind.items()}
-    tot = sum(dur.values()) or 1
-    quota = {k: max(1, int(round(n * dur[k] / tot))) for k in by_kind}
-    while sum(quota.values()) > n and any(q > 1 for q in quota.values()):
-        k = max(quota, key=lambda x: quota[x] - n * dur[x] / tot)
-        quota[k] -= 1
-    while sum(quota.values()) < n:
-        k = max(quota, key=lambda x: (len(by_kind[x]) - quota[x], dur[x]))
-        if quota[k] >= len(by_kind[k]):
-            break
-        quota[k] += 1
-    own = set()
-    for k, idx in by_kind.items():
-        q = min(quota.get(k, 0), len(idx))
-        if q < len(idx):  # prefer takes with more musical weight, still evenly spread
-            weights = [sum(shot_weight(s, ctx) for s in wins[i]["shots"]) for i in idx]
-            even = _pick_even(len(idx), q)
-            chosen = set(idx[j] for j in even)
-            # swap an evenly chosen take for a stronger neighbour (±1) when it is clearly stronger
-            for j in even:
-                for nb in (j - 1, j + 1):
-                    if 0 <= nb < len(idx) and idx[nb] not in chosen and weights[nb] > weights[j] + 0.25:
-                        chosen.discard(idx[j])
-                        chosen.add(idx[nb])
-                        break
-            own |= chosen
-        else:
-            own |= set(idx)
-    vocal_member = next((m for m in members if m.get("sings")), None)
-    audio_sha = ((ctx.get("audio") or {}).get("sha256"))
+        if i not in lipsync_own:
+            by_kind.setdefault(w["kind"], []).append(i)
+    own = set(lipsync_own)
+    if rem_n > 0 and by_kind:
+        dur = {k: sum(wins[i]["end_frame"] - wins[i]["anchor_frame"] for i in v) for k, v in by_kind.items()}
+        tot = sum(dur.values()) or 1
+        quota = {k: max(1, int(round(rem_n * dur[k] / tot))) for k in by_kind}
+        while sum(quota.values()) > rem_n and any(q > 1 for q in quota.values()):
+            k = max(quota, key=lambda x: quota[x] - rem_n * dur[x] / tot)
+            quota[k] -= 1
+        while sum(quota.values()) < rem_n:
+            k = max(quota, key=lambda x: (len(by_kind[x]) - quota[x], dur[x]))
+            if quota[k] >= len(by_kind[k]):
+                break
+            quota[k] += 1
+        for k, idx in by_kind.items():
+            q = min(quota.get(k, 0), len(idx))
+            if q <= 0:
+                continue
+            if q < len(idx):
+                weights = [sum(shot_weight(s, ctx) for s in wins[i]["shots"]) for i in idx]
+                even = _pick_even(len(idx), q)
+                chosen = set(idx[j] for j in even)
+                for j in even:
+                    for nb in (j - 1, j + 1):
+                        if 0 <= nb < len(idx) and idx[nb] not in chosen and weights[nb] > weights[j] + 0.25:
+                            chosen.discard(idx[j])
+                            chosen.add(idx[nb])
+                            break
+                own |= chosen
+            else:
+                own |= set(idx)
+
+    # When ClipBank is enabled and some non-Lip-Sync takes are not in own, ensure at least 1 no_vocals clip slot
+    # exists per venue that has non-Lip-Sync takes (consumes_ai_budget will become False once matched to bank)
+    all_by_kind = {}
+    for i, w in enumerate(wins):
+        all_by_kind.setdefault(w["kind"], []).append(i)
+    for k, idx in all_by_kind.items():
+        non_ls = [i for i in idx if i not in lipsync_own]
+        if non_ls and not any((i in own and i not in lipsync_own) for i in non_ls):
+            if st.get("use_clip_bank") or not any(i in own for i in idx):
+                own.add(non_ls[0])
+
+    audio_sha = ((ctx.get("audio") or {}).get("sha256")) or ctx.get("audio_sha256")
     global_off = float(((ctx.get("vocal_timeline") or {}).get("global_offset_seconds")) or ((ctx.get("p2") or {}).get("global_offset_seconds")) or 0.0)
-    # Count takes per venue so we know whether a venue needs reusable no_vocals material
-    takes_per_kind = {k: len(v) for k, v in by_kind.items()}
-    own_per_kind = {k: sum(1 for i in v if i in own) for k, v in by_kind.items()}
+    takes_per_kind = {k: len([i for i in v if i not in lipsync_own]) for k, v in all_by_kind.items()}
+    own_per_kind = {k: sum(1 for i in v if (i in own and i not in lipsync_own)) for k, v in all_by_kind.items()}
+
     clips, by_id = [], {}
-    cov_state = {"ptr": 0, "venues": set(), "angles": {}, "n_own": len(own), "n_venues": len(by_kind),
+    cov_state = {"ptr": 0, "venues": set(), "angles": {}, "n_own": len(own), "n_venues": len(all_by_kind),
                  "no_vocals_by_kind": {}}
     for i, w in enumerate(wins):
         if i not in own:
             continue
         t_a = w["anchor_frame"] / fps
         t_b = w["end_frame"] / fps
-        mus = music_at(ctx, t_a, t_b)
-        # If this venue has more takes than own clips and we don't yet have a no_vocals clip for it,
-        # force an instrumental / no_vocals clip so reused takes never get a singing clip!
-        need_reusable = (takes_per_kind.get(w["kind"], 0) > own_per_kind.get(w["kind"], 0)
-                         and cov_state["no_vocals_by_kind"].get(w["kind"], 0) == 0)
-        fr, who, vmode = plan_framing(w, ctx, members, st, cov_state, force_no_vocals=need_reusable)
-        if vmode == "no_vocals":
-            cov_state["no_vocals_by_kind"][w["kind"]] = cov_state["no_vocals_by_kind"].get(w["kind"], 0) + 1
-        cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
-        is_vocal_clip = vmode in ("singing", "spoken", "whispered")
-        mouth_visible = bool(
-            is_vocal_clip
-            and fr == "vocalist_mic"
-            and st.get("band_lipsync_confirmed")
-        )
-        # Vocal clips are ALWAYS bound to their exact audio position (never freely reusable)
-        binding = {
-            "audio_sha256": audio_sha,
-            "offset_s": round(global_off, 4),
-            "start_s": round(t_a, 4),
-            "end_s": round(min(t_a + clip_s, float(ctx.get("duration") or (t_a + clip_s))), 4),
-            "duration_s": float(clip_s),
-            "source": "vocals" if (is_vocal_clip and st.get("band_a2v_vocals") and vocal_member) else "mix",
-            "lipsync_claimed": False,
-        }
-        sync = None
-        if st.get("band_a2v") or is_vocal_clip:
-            sync = dict(binding) if st.get("band_a2v") else None
+        take_frames = w["end_frame"] - w["anchor_frame"]
+        mus = win_music[i]
         venue_name = "concert" if w["kind"] == "performance_concert" else "studio"
-        c = {"id": cid, "scene_id": w["shots"][0]["scene_id"], "duration_seconds": clip_s, "duration_frames": clip_f,
-             "fps": fps, "used_by_shots": [], "uses": [], "shot_kind": w["kind"], "performance_venue": venue_name,
-             "framing": fr, "member_ids": who,
-             "vocal_mode": vmode, "vocalist_mouth_visible": mouth_visible,
-             "sync_confidence": float(mus.get("sync_confidence") or 0.0),
-             "audio_binding": binding if is_vocal_clip else None,
-             "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
-             "music": mus, "camera_angle": camera_angle(fr, w["kind"], cov_state)}
+        cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
+
+        if i in lipsync_own and vocal_member:
+            fr = "vocalist_mic"
+            who = [vocal_member["id"]]
+            vmode = mus.get("recommended_vocal_mode") if mus.get("recommended_vocal_mode") in ("singing", "spoken", "whispered") else "singing"
+            mouth_visible = True
+            ls_req = True
+            clip_end_s = round(min(t_a + clip_s, float(ctx.get("duration") or (t_a + clip_s))), 4)
+            binding = {
+                "audio_sha256": audio_sha,
+                "offset_s": round(global_off, 4),
+                "start_s": round(t_a, 4),
+                "end_s": round(t_b, 4),
+                "clip_end_s": clip_end_s,
+                "duration_s": round(t_b - t_a, 4),
+                "clip_duration_s": float(clip_s),
+                "source": "vocals" if st.get("lipsync_use_isolated_vocals", True) else "mix",
+                "lipsync_claimed": True,
+            }
+            sync = dict(binding) if (st.get("lipsync_engine") == "ltx_a2v" or st.get("band_a2v")) else None
+            c = {
+                "id": cid, "scene_id": w["shots"][0]["scene_id"],
+                "duration_seconds": clip_s, "duration_frames": clip_f,
+                "fps": fps, "used_by_shots": [], "uses": [],
+                "shot_kind": w["kind"], "performance_venue": venue_name,
+                "framing": fr, "member_ids": who,
+                "vocalist_id": vocal_member["id"],
+                "vocalist_gender": vocal_member.get("gender") or resolved_gender,
+                "vocal_mode": vmode, "vocalist_mouth_visible": mouth_visible,
+                "lipsync_required": True,
+                "lipsync_engine": st.get("lipsync_engine", "musetalk"),
+                "lipsync_use_isolated_vocals": bool(st.get("lipsync_use_isolated_vocals", True)),
+                "required_frame_range": [0, int(take_frames)],
+                "song_id": audio_sha,
+                "production_status": "lipsync_pending",
+                "sync_confidence": float(mus.get("sync_confidence") or 0.0),
+                "audio_binding": binding,
+                "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
+                "music": mus, "camera_angle": "eye level frontal medium close-up",
+            }
+        else:
+            # Non-Lip-Sync take: strictly no open-mouth frontal singing without Lip-Sync
+            need_reusable = (takes_per_kind.get(w["kind"], 0) > own_per_kind.get(w["kind"], 0)
+                             and cov_state["no_vocals_by_kind"].get(w["kind"], 0) == 0)
+            fr, who, vmode = plan_framing(w, ctx, members, st, cov_state, force_no_vocals=True if not st.get("band_lipsync_confirmed") else need_reusable)
+            if vmode != "no_vocals" and not st.get("band_lipsync_confirmed"):
+                vmode = "no_vocals"
+                if fr in ("vocalist_mic", "vocalist_profile"):
+                    fr = "vocalist_silent"
+            if vmode == "no_vocals":
+                cov_state["no_vocals_by_kind"][w["kind"]] = cov_state["no_vocals_by_kind"].get(w["kind"], 0) + 1
+            ls_req = False
+            mouth_visible = False
+            is_vocal_clip = vmode in ("singing", "spoken", "whispered")
+            binding = {
+                "audio_sha256": audio_sha,
+                "offset_s": round(global_off, 4),
+                "start_s": round(t_a, 4),
+                "end_s": round(min(t_a + clip_s, float(ctx.get("duration") or (t_a + clip_s))), 4),
+                "duration_s": float(clip_s),
+                "source": "vocals" if (is_vocal_clip and st.get("band_a2v_vocals") and vocal_member) else "mix",
+                "lipsync_claimed": False,
+            }
+            sync = dict(binding) if st.get("band_a2v") else None
+            c = {
+                "id": cid, "scene_id": w["shots"][0]["scene_id"],
+                "duration_seconds": clip_s, "duration_frames": clip_f,
+                "fps": fps, "used_by_shots": [], "uses": [],
+                "shot_kind": w["kind"], "performance_venue": venue_name,
+                "framing": fr, "member_ids": who,
+                "vocal_mode": vmode, "vocalist_mouth_visible": mouth_visible,
+                "lipsync_required": False,
+                "production_status": "pending",
+                "sync_confidence": float(mus.get("sync_confidence") or 0.0),
+                "audio_binding": binding if is_vocal_clip else None,
+                "anchor_frame": w["anchor_frame"], "anchor_s": round(t_a, 4), "audio_sync": sync,
+                "music": mus, "camera_angle": camera_angle(fr, w["kind"], cov_state),
+            }
         clips.append(c)
         by_id[cid] = c
         for s in w["shots"]:
-            a, b = s["start_frame"] - w["anchor_frame"], s["end_frame"] - w["anchor_frame"]
-            _use(c, s, a, b, fps, reuse=False, synced=bool(sync or is_vocal_clip))
-    # takes without an own clip: reuse ONLY a no_vocals clip of the same venue (NEVER reuse a singing/spoken/whispered clip!)
+            a, b_f = s["start_frame"] - w["anchor_frame"], s["end_frame"] - w["anchor_frame"]
+            _use(c, s, a, b_f, fps, reuse=False, synced=bool(ls_req or sync))
+            if ls_req:
+                s["lipsync_required"] = True
+
+    # takes without an own clip: reuse ONLY a non-Lip-Sync no_vocals clip of the same venue (NEVER downgrade a Lip-Sync clip!)
     prev_cid = None
     for i, w in enumerate(wins):
         if i in own:
             prev_cid = w["shots"][-1].get("clip_id")
             continue
-        same_venue = [c for c in clips if c["shot_kind"] == w["kind"]]
+        same_venue = [c for c in clips if c["shot_kind"] == w["kind"] and not c.get("lipsync_required")]
         no_voc_same = [c for c in same_venue if c.get("vocal_mode") == "no_vocals"]
         pool = no_voc_same
-        if not pool:
-            # Safety fallback: never reuse a vocal-bound clip; downgrade least-used same-venue clip to no_vocals
-            fallback_c = min(same_venue or clips, key=lambda x: len(x["used_by_shots"]))
+        if not pool and same_venue:
+            fallback_c = min(same_venue, key=lambda x: len(x["used_by_shots"]))
             fallback_c["vocal_mode"] = "no_vocals"
             fallback_c["vocalist_mouth_visible"] = False
             fallback_c["audio_binding"] = None
             if fallback_c["framing"] in ("vocalist_mic", "vocalist_profile"):
                 fallback_c["framing"] = "vocalist_silent"
             pool = [fallback_c]
+        if not pool:
+            # Create a dedicated non-Lip-Sync cutaway slot so we NEVER destroy a lipsync_required clip!
+            venue_name = "concert" if w["kind"] == "performance_concert" else "studio"
+            cid = id_of(len(clips)) if id_of else f"PERF_{len(clips) + 1:03d}"
+            instr_pool = [m["id"] for m in members if not m.get("sings")]
+            cut_c = {
+                "id": cid, "scene_id": w["shots"][0]["scene_id"],
+                "duration_seconds": clip_s, "duration_frames": clip_f,
+                "fps": fps, "used_by_shots": [], "uses": [],
+                "shot_kind": w["kind"], "performance_venue": venue_name,
+                "framing": "full_band" if len(members) >= 2 else ("single_musician" if instr_pool else "gear_detail"),
+                "member_ids": [m["id"] for m in members] if len(members) >= 2 else instr_pool[:1],
+                "vocal_mode": "no_vocals", "vocalist_mouth_visible": False,
+                "lipsync_required": False, "production_status": "pending",
+                "sync_confidence": 0.0, "audio_binding": None,
+                "anchor_frame": w["anchor_frame"], "anchor_s": round(w["anchor_frame"] / fps, 4),
+                "audio_sync": None, "music": win_music[i],
+                "camera_angle": camera_angle("full_band", w["kind"], cov_state),
+            }
+            clips.append(cut_c)
+            by_id[cid] = cut_c
+            pool = [cut_c]
         for s in w["shots"]:
             d = s["end_frame"] - s["start_frame"]
             cand = [c for c in pool if c["id"] != prev_cid] or pool
@@ -745,16 +963,65 @@ def allocate_performance(shots, budget_clips, clip_s, fps, ctx, members, setting
             a = 0 if d >= clip_f else min(clip_f - d, (len(c["used_by_shots"]) * round(fps * 0.7)) % max(1, clip_f - d + 1))
             _use(c, s, a, a + min(d, clip_f), fps, reuse=True, synced=False)
             prev_cid = c["id"]
-    # 1.0.5: a clip that serves many shots gets a moving camera (arc around the musicians), so its uses show different
-    # angles of the performance — not only different crops of one still picture
+
     for c in clips:
-        if len(c["used_by_shots"]) >= MOVING_FROM_USES and c["framing"] in ARC_FRAMINGS and not c.get("audio_sync"):
+        if len(c["used_by_shots"]) >= MOVING_FROM_USES and c["framing"] in ARC_FRAMINGS and not c.get("audio_sync") and not c.get("lipsync_required"):
             c["camera_move"] = "orbit"
+
+    ls_clips = [c for c in clips if c.get("lipsync_required")]
+    planned_ls_frames = sum(
+        (s["end_frame"] - s["start_frame"])
+        for s in shots
+        if s.get("clip_id") in {c["id"] for c in ls_clips}
+    )
+    vtl_regs = ((ctx or {}).get("vocal_timeline") or {}).get("regions") or []
+    song_voc_s = round(sum(
+        max(0.0, float(r.get("end") or 0) - float(r.get("start") or 0))
+        for r in vtl_regs if r.get("state") in ("singing", "spoken", "whispered") and r.get("allow_singing_lips", True)
+    ), 2)
+    zero_reason = None
+    if st.get("lipsync_enabled") and st.get("lipsync_vocal_share", 0) > 0 and not ls_clips:
+        zero_reason = next(
+            (cf.get("message_pl") for cf in conflicts if "lipsync" in (cf.get("kind") or "")),
+            None,
+        ) or (f"Brak kwalifikujących się ujęć zespołu w fragmentach wokalnych (wykluczone okna: {len(excluded_reasons)}).")
+    ls_summary = {
+        "enabled": bool(st.get("lipsync_enabled")),
+        "engine": st.get("lipsync_engine", "musetalk"),
+        "vocal_gender_setting": st.get("lipsync_vocal_gender", "auto"),
+        "resolved_gender": resolved_gender,
+        "use_isolated_vocals": bool(st.get("lipsync_use_isolated_vocals", True)),
+        "vocal_share_target": float(st.get("lipsync_vocal_share", 0.40)),
+        "song_active_vocal_seconds": song_voc_s,
+        "band_vocal_seconds": round(vocal_perf_frames / fps, 2),
+        "active_vocal_band_seconds": round(vocal_perf_frames / fps, 2),
+        "target_singing_seconds": round(target_ls_frames / fps, 2),
+        "planned_singing_seconds": round(planned_ls_frames / fps, 2),
+        "lipsync_clips_count": len(ls_clips),
+        "lipsync_clip_ids": [c["id"] for c in ls_clips],
+        "qualifying_windows": len(qualifying_vocal_wins),
+        "excluded_windows": len(excluded_reasons),
+        "excluded_reasons_sample": [f"okno#{k + 1}: {v}" for k, v in list(excluded_reasons.items())[:8]],
+        **({"zero_reason_pl": zero_reason} if zero_reason else {}),
+    }
+    LH.log(
+        "director.lipsync",
+        "WARNING" if (st.get("lipsync_enabled") and st.get("lipsync_vocal_share", 0) > 0 and not ls_clips) else "INFO",
+        f"Planowanie Lip-Sync: enabled={ls_summary['enabled']}, engine={ls_summary['engine']}, "
+        f"gender={resolved_gender}, udział_zadany={100 * ls_summary['vocal_share_target']:.0f}%, "
+        f"aktywny_wokal_zespołu={ls_summary['active_vocal_band_seconds']}s, "
+        f"zaplanowany_śpiew={ls_summary['planned_singing_seconds']}s, klipy_lipsync={len(ls_clips)} "
+        f"(wykluczone_okna={len(excluded_reasons)})",
+    )
+    if excluded_reasons and st.get("lipsync_enabled"):
+        LH.log("director.lipsync", "DEBUG", "Wykluczone okna występu: " + "; ".join(ls_summary["excluded_reasons_sample"]))
+
     reused = sum(s["end_frame"] - s["start_frame"] for s in shots if s.get("shot_kind") != "narrative" and s.get("reuses_material"))
     info = {"takes": len(wins), "clips": len(clips), "reused_seconds": round(reused / fps, 3),
             "clips_by_kind": {k: sum(1 for c in clips if c["shot_kind"] == k) for k in KINDS if k != "narrative"},
             "framings": {c["id"]: c["framing"] for c in clips},
-            "coverage": coverage_summary(clips, members)}
+            "coverage": coverage_summary(clips, members),
+            "lipsync": ls_summary}
     return clips, info, conflicts
 
 
@@ -1070,6 +1337,14 @@ def template_prompt(clip, bible_data, style_en=""):
         "gear_detail": f"Insert shot of music gear {place}: amplifier knobs, cables and pedals in shallow focus.",
     }[fr]
     no_voc_cue = NO_VOCALS_CUE_INTRO if seg_type == "intro" else NO_VOCALS_CUE_SECTION
+    if clip.get("lipsync_required"):
+        g = clip.get("vocalist_gender") or (who[0].get("gender") if who else None)
+        g_adj = "female " if g == "female" else ("male " if g == "male" else "")
+        singer_txt = names or f"the {g_adj}lead vocalist"
+        if g_adj and g_adj.strip() not in singer_txt.lower() and ("woman" not in singer_txt.lower() and "man" not in singer_txt.lower()):
+            singer_txt = f"the {g_adj}singer ({singer_txt})"
+        img = (f"Medium close-up portrait of {singer_txt} at the microphone {place}, "
+               f"{LIPSYNC_PROMPT_RULES_EN}.")
     if vmode in ("no_vocals", "unknown") and (has_singer_in_frame or fr in ("full_band", "vocalist_silent", "stage_pov", "crowd_pov", "control_room")):
         img += f" {no_voc_cue}"
     angle = clip.get("camera_angle")
@@ -1109,7 +1384,12 @@ def template_prompt(clip, bible_data, style_en=""):
         "gear_detail": "Indicator lights flicker and cables vibrate gently with the bass; the camera stays static.",
     }[fr]
     cam = FRAMING_CAM.get(fr, "static")
-    if clip.get("camera_move") == "orbit":  # 1.0.5: a clip used in many shots — every part shows another side
+    if clip.get("lipsync_required"):
+        motion = ("The lead vocalist sings expressively with natural subtle head and torso movement, frontal or slight "
+                  "three-quarter face remaining clearly visible and well-lit, microphone staying below the lips without "
+                  "obscuring the mouth; moderate steady camera.")
+        cam = "static"
+    elif clip.get("camera_move") == "orbit":  # 1.0.5: a clip used in many shots — every part shows another side
         motion = {"full_band": f"The band plays energetically, heads nodding to the beat, while the camera arcs slowly around "
                                f"the {'stage' if clip['shot_kind'] == 'performance_concert' else 'recording studio'}, revealing each musician from a new side."
                                + (f" {no_voc_cue}" if vmode in ("no_vocals", "unknown") else ""),
@@ -1142,7 +1422,13 @@ def template_prompt(clip, bible_data, style_en=""):
             "performance_venue": clip.get("performance_venue") or ("concert" if clip["shot_kind"] == "performance_concert" else "studio"),
             "framing": fr, "vocal_mode": vmode,
             "vocalist_mouth_visible": bool(clip.get("vocalist_mouth_visible", False)),
+            "lipsync_required": bool(clip.get("lipsync_required", False)),
+            "lipsync_engine": clip.get("lipsync_engine"),
+            "vocalist_id": clip.get("vocalist_id"),
             "audio_binding": clip.get("audio_binding"),
+            "required_frame_range": clip.get("required_frame_range"),
+            "song_id": clip.get("song_id"),
+            "production_status": clip.get("production_status"),
             "sync_confidence": float(clip.get("sync_confidence") or 0.0),
             "source": "template"}
 
@@ -1151,8 +1437,9 @@ def template_prompt(clip, bible_data, style_en=""):
 def signature(clip):
     if (clip.get("shot_kind") or "narrative") == "narrative":
         return ("narrative", clip.get("scene_id"), clip.get("_ordinal", 0))
-    sync = clip.get("audio_sync")
-    return (clip["shot_kind"], clip.get("framing"), tuple(clip.get("member_ids") or []),
+    sync = clip.get("audio_sync") or (clip.get("audio_binding") if clip.get("lipsync_required") else None)
+    return (clip["shot_kind"], clip.get("framing"), bool(clip.get("lipsync_required")),
+            tuple(clip.get("member_ids") or []),
             round(float(sync["start_s"]), 2) if sync else None, clip.get("_ordinal", 0))
 
 

@@ -417,6 +417,165 @@ class VideoAssetStore:
             c["force_ai"] = bool(value)
             self.save()
 
+    def register_lipsync_version(
+        self,
+        clip_id: str,
+        lipsync_mp4: str | Path,
+        base_version_id: str | None = None,
+        ls_meta: dict | None = None,
+        *,
+        choose: bool = True,
+        accept: bool = False,
+    ) -> dict:
+        """1.0.13: Register a MuseTalk Lip-Sync MP4 into ``video_assets.json`` as a first-class version
+        so P6/P7 editing renders ``lipsync.mp4`` while preserving the base LTX / ClipBank version."""
+        import shutil
+        from src.videogen import procedural as PROC
+        ls_meta = dict(ls_meta or {})
+
+        src_mp4 = Path(lipsync_mp4)
+        if not src_mp4.is_file():
+            raise FileNotFoundError(f"Brak wynikowego pliku Lip-Sync: {src_mp4}")
+        with self.transaction():
+            c = self.ensure_clip(clip_id)
+            base_rec = self.data["videos"].get(base_version_id) if base_version_id else (self.chosen_video(clip_id) or {})
+            vid = self.next_version_id(clip_id)
+            dest = self.root / f"{vid}.mp4"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.exists():
+                dest.unlink()
+            try:
+                os.link(src_mp4, dest)
+            except OSError:
+                shutil.copy2(src_mp4, dest)
+            meta_probe = PROC.probe_video(dest)
+            qc = ls_meta.get("qc") or {}
+            was_accepted = bool(c.get("accepted")) or bool(accept)
+            rec = {
+                "clip_id": clip_id,
+                "version_id": vid,
+                "path": self.rel(dest),
+                "sha256": sha256(dest),
+                "start_frame_sha256": base_rec.get("start_frame_sha256"),
+                "end_frame_sha256": base_rec.get("end_frame_sha256"),
+                "model": ls_meta.get("engine", "musetalk_1.5"),
+                "model_version": "1.5",
+                "precision": ls_meta.get("precision", "fp16"),
+                "workflow": "musetalk_1.5_lipsync",
+                "prompt": base_rec.get("prompt"),
+                "negative_prompt": base_rec.get("negative_prompt"),
+                "prompt_sha256": base_rec.get("prompt_sha256"),
+                "seed": base_rec.get("seed"),
+                "width": meta_probe["width"],
+                "height": meta_probe["height"],
+                "num_frames": meta_probe["num_frames"],
+                "fps_rational": meta_probe["fps_rational"],
+                "fps": meta_probe["fps"],
+                "timebase": meta_probe["timebase"],
+                "duration_seconds": meta_probe["duration_seconds"],
+                "codec": meta_probe["codec"],
+                "pix_fmt": meta_probe["pix_fmt"],
+                "has_audio": meta_probe["has_audio"],
+                "size_bytes": meta_probe["size_bytes"],
+                "ffprobe": meta_probe,
+                "procedural": False,
+                "qc": qc,
+                "thumbnail": base_rec.get("thumbnail"),
+                "base_version_id": base_rec.get("version_id") or base_version_id,
+                "base_bank_clip_id": base_rec.get("bank_clip_id"),
+                "lipsync": {
+                    "active": True,
+                    "engine": ls_meta.get("engine", "musetalk_1.5"),
+                    "base_version_id": base_rec.get("version_id") or base_version_id,
+                    "original_mp4": ls_meta.get("original_mp4"),
+                    "lipsync_mp4": str(src_mp4),
+                    "vocal_fragment_wav": ls_meta.get("vocal_fragment_wav"),
+                    "song_sha256": ls_meta.get("song_sha256"),
+                    "audio_start_s": ls_meta.get("audio_start_s"),
+                    "audio_end_s": ls_meta.get("audio_end_s"),
+                    "offset_ms": float(ls_meta.get("offset_ms") or 0.0),
+                    "source_frame_range": ls_meta.get("source_frame_range"),
+                    "use_isolated_vocals": bool(ls_meta.get("use_isolated_vocals", True)),
+                    "inference_seconds": ls_meta.get("inference_seconds"),
+                    "inference_fps": ls_meta.get("inference_fps"),
+                    "qc": qc,
+                },
+                "status": "approved" if was_accepted else ("qc_warning" if qc.get("warnings_pl") else "generated"),
+                "accepted": was_accepted,
+                "locked": False,
+                "created_at": now(),
+            }
+            self.data["videos"][vid] = rec
+            c.setdefault("versions", []).append(vid)
+            c.pop("lipsync_error", None)
+            c.pop("lipsync_waived", None)
+            if choose:
+                was_locked = c.pop("locked", False)
+                self._choose(clip_id, vid, reason="lipsync_musetalk")
+                if was_locked:
+                    c["locked"] = True
+                c["accepted"] = was_accepted
+                c["status"] = "approved" if was_accepted else rec["status"]
+            else:
+                self._to_alternatives(vid)
+            self._recompute_ready(c)
+            self.data["history"].append({
+                "at": now(), "event": "lipsync", "clip_id": clip_id,
+                "version_id": vid, "base_version_id": rec["base_version_id"],
+                "offset_ms": rec["lipsync"]["offset_ms"],
+            })
+            self.save()
+            return rec
+
+    def revert_lipsync(self, clip_id: str, waive_requirement: bool = False) -> str | None:
+        """Revert from a Lip-Sync version back to its base LTX / ClipBank version without regenerating LTX."""
+        with self.transaction():
+            c = self.clip(clip_id)
+            if not c or not c.get("chosen"):
+                return None
+            cur = self.data["videos"].get(c["chosen"]) or {}
+            ls = cur.get("lipsync") or {}
+            base_vid = ls.get("base_version_id") or cur.get("base_version_id")
+            if not base_vid or base_vid not in (c.get("versions") or []):
+                base_vid = next(
+                    (uid for uid in reversed(c.get("versions") or [])
+                     if not ((self.data["videos"].get(uid) or {}).get("lipsync") or {}).get("active")),
+                    None,
+                )
+            if not base_vid:
+                return None
+            was_locked = c.pop("locked", False)
+            self._choose(clip_id, base_vid, reason="revert_lipsync")
+            if was_locked:
+                c["locked"] = True
+            bv = self.data["videos"][base_vid]
+            c["accepted"] = bool(bv.get("accepted"))
+            c["status"] = "approved" if c["accepted"] else bv.get("status", "generated")
+            if waive_requirement:
+                c["lipsync_waived"] = True
+            self._recompute_ready(c)
+            self.save()
+            return base_vid
+
+    def set_lipsync_error(self, clip_id: str, message: str | None) -> None:
+        with self.transaction():
+            c = self.ensure_clip(clip_id)
+            if message:
+                c["lipsync_error"] = str(message)
+            else:
+                c.pop("lipsync_error", None)
+            self.save()
+
+    def waive_lipsync(self, clip_id: str, value: bool = True) -> None:
+        with self.transaction():
+            c = self.ensure_clip(clip_id)
+            if value:
+                c["lipsync_waived"] = True
+                c.pop("lipsync_error", None)
+            else:
+                c.pop("lipsync_waived", None)
+            self.save()
+
     def update_video(self, vid, **fields):
         with self.transaction():
             v = self.data["videos"][vid]

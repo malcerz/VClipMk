@@ -82,10 +82,13 @@ def band_bible(bible, catalog):
         return {**item, "bank_refs": out}
 
     members = [item_with_refs(m, "char") for m in band.get("lineup") or []]
-    venues = [item_with_refs({**v, "performance_venue": kind}, "loc") for kind, v in (
-        ("concert", (band.get("venues") or {}).get("concert_stage")),
-        ("studio", (band.get("venues") or {}).get("studio")),
-    ) if v]
+    fb_venues = {v["performance_venue"]: v for v in PERF.fallback_venues(band.get("style") or "")}
+    raw_venues = band.get("venues") or {}
+    venues = []
+    for kind, vkey in (("concert", "concert_stage"), ("studio", "studio")):
+        v = raw_venues.get(vkey) or (fb_venues.get(kind) if members else None)
+        if v:
+            venues.append(item_with_refs({**v, "performance_venue": kind}, "loc"))
     story = {c["id"] for c in bible.get("characters") or [] if not c.get("performer")}
     story |= {l["id"] for l in bible.get("locations") or [] if not l.get("performance_venue")}
     if story.intersection(x["id"] for x in members + venues):
@@ -105,7 +108,8 @@ def _venue(clip):
 
 
 def _allows_cutaway(clip):
-    return (clip.get("vocal_mode") == "no_vocals" and not clip.get("audio_binding")
+    return (not clip.get("lipsync_required")
+            and clip.get("vocal_mode") == "no_vocals" and not clip.get("audio_binding")
             and not clip.get("vocalist_mouth_visible") and (clip.get("audio_sync") or {}).get("source") != "vocals")
 
 
@@ -116,8 +120,20 @@ def _compatible(row, clip, catalog, uses):
         return False
     if any(s.get("shot_kind") and _venue(s) != row["venue"] for s in uses):
         return False
-    if row["vocal_mode"] != "no_vocals" or not _allows_cutaway(clip):
-        return False
+    if clip.get("lipsync_required"):
+        # 1.0.13: Type A (no_vocals) can NEVER replace a lipsync_required clip!
+        # Only Type B (lipsync_base) vocalist clips in ClipBank may serve as reusable base footage for MuseTalk.
+        if row["vocal_mode"] != "lipsync_base":
+            return False
+        want_g = clip.get("vocalist_gender")
+        cat = str(row.get("category") or row.get("shot_type") or "").lower()
+        if want_g == "female" and "male" in cat and "female" not in cat:
+            return False
+        if want_g == "male" and "female" in cat:
+            return False
+    else:
+        if row["vocal_mode"] != "no_vocals" or not _allows_cutaway(clip):
+            return False
     duration = max((float(s.get("source_out") or 0) for s in uses), default=0.0)
     if not duration:
         duration = float(clip.get("duration_seconds") or 0)
@@ -176,6 +192,10 @@ def generation_support(clip, band, root=None):
     if not st["venues"].get(venue):
         warnings.append(R.VENUE_SLOT[venue])
     if not lineup:
+        if clip.get("lipsync_required"):
+            g = clip.get("vocalist_gender")
+            vslot = "vocalist_female" if g == "female" else ("vocalist_male" if g == "male" else "vocalist_female|vocalist_male")
+            return False, [vslot], warnings
         return False, ["vocalist_female|vocalist_male", "guitarist", "bassist", "drummer"], warnings
     have = {m["id"]: m for m in st["members"]}
     for mid in clip.get("member_ids") or []:
@@ -236,17 +256,24 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
             rows = alternatives(c, catalog, uses[cid], ctx, preferred=replacements.get(cid), counts=counts)
             pick = rows[0]
             counts[pick["clip_id"]] += 1
-            c.update(material="clip_bank", bank_clip_id=pick["clip_id"], bank_band_id=pick["band_id"],
+            mat_kind = "clip_bank_lipsync_base" if c.get("lipsync_required") else "clip_bank"
+            c.update(material=mat_kind, bank_clip_id=pick["clip_id"], bank_band_id=pick["band_id"],
                      bank_file_path=pick["file_path"], bank_original_path=pick["original_path"],
                      bank_origin=pick["origin"], bank_framing=pick["framing"], bank_instruments=pick["instruments"],
                      bank_musician_refs=pick["musician_refs"], consumes_ai_budget=False,
                      bank_required_seconds=max((s.get("source_out") or 0 for s in uses[cid]), default=0) or c.get("duration_seconds"))
+            if c.get("lipsync_required"):
+                c["production_status"] = "lipsync_pending"
             if cid in over_cap:
                 c["bank_over_cap"] = True
         elif catalog and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
             ok, needs, _ = support.get(cid) or (False, [], [])
             if not st["clip_bank_generate_missing"]:
                 reason = "Wyłączono generowanie brakujących ujęć zespołu, a bank nie ma pasującego klipu."
+            elif c.get("lipsync_required"):
+                reason = ("Bank klipów nie zawiera bazowego ujęcia wokalisty (lipsync_base), a wybrany zespół nie ma "
+                          "zdjęcia referencyjnego wokalisty do wygenerowania bazy LTX. Zaimportuj referencję wokalisty "
+                          "w Banku klipów („Edytuj zespół”) przed generowaniem storyboardu.")
             else:
                 reason = ("Bank nie ma klipu tego zespołu zgodnego z orientacją, miejscem występu i wokalem, a zespół "
                           "nie ma referencji muzyków do wygenerowania nowego ujęcia. Zaimportuj referencje zespołu "
@@ -301,6 +328,7 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
         f"niedostępne={unavail}, udział_osi={100 * used / max(1, total_frames):.1f}%"
         + (f" | powód: {reason}" if reason else ""),
     )
+    ls_clips_all = [c for c in perf_clips if c.get("lipsync_required")]
     return {
         "enabled": catalog is not None, "band_id": band.get("band_id"), "aspect": (catalog or {}).get("aspect"),
         "matched": len(selected_all), "matched_bank_clip_ids": sorted(counts),
@@ -308,6 +336,10 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
         "locked": len(keep),
         "to_generate": sum(c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable"
                            for c in perf_clips),
+        "lipsync_total": len(ls_clips_all),
+        "lipsync_from_bank_base": sum(bool(c.get("bank_clip_id")) for c in ls_clips_all),
+        "lipsync_to_generate_ltx": sum(c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable" for c in ls_clips_all),
+        "lipsync_blocked": sum(c.get("material") == "bank_unavailable" for c in ls_clips_all),
         "bank_share_planned": round(used / max(1, total), 4),
         "timeline_share": round(used / max(1, total_frames), 4),
         "ai_budget_saved": len(selected_all), "reason_pl": reason,
@@ -363,11 +395,17 @@ def coverage_report(perf_clips, shots, ctx, budget, catalog=None, bank=None, pre
             proposals.append({"action": "increase_reuse",
                               "label_pl": f"Zwiększ wykorzystanie istniejących klipów: {len(reusable)} z "
                                           f"{len(generate)} nowych ujęć może użyć materiału z banku (bez generowania)."})
+    ls_clips = [c for c in clips if c.get("lipsync_required")]
+    ls_from_bank = [c for c in ls_clips if c.get("material") == "clip_bank_lipsync_base"]
+    ls_to_gen = [c for c in ls_clips if c.get("consumes_ai_budget", True) and c.get("material") != "bank_unavailable"]
+    ls_blocked = [c for c in ls_clips if c.get("material") == "bank_unavailable"]
     return {
         "enabled": True, "band_id": band.get("band_id"), "band_name": band.get("name"), "aspect": catalog["aspect"],
         "total": len(clips), "from_bank": info["matched"], "within_cap": info["within_cap"],
         "over_cap": info["over_cap"], "to_generate": len(generate), "blocked": len(blocked),
         "blocked_clip_ids": [c["id"] for c in blocked], "generate_clip_ids": [c["id"] for c in generate],
+        "lipsync_total": len(ls_clips), "lipsync_from_bank_base": len(ls_from_bank),
+        "lipsync_to_generate_ltx": len(ls_to_gen), "lipsync_blocked": len(ls_blocked),
         "needs_references": needs, "needs_references_pl": [label(n) for n in needs],
         "missing_reference_warnings": warn_refs, "references": rstat,
         "references_ok": not needs, "ok": not blocked, "proposals": proposals,
@@ -406,7 +444,7 @@ def materialize_bank_clips(
             with store.transaction():
                 slot = store.clip(cid)
                 chosen = store.chosen_video(cid) or {}
-                if chosen.get("bank_clip_id"):
+                if chosen.get("bank_clip_id") and not ((chosen.get("lipsync") or {}).get("active")):
                     slot.update(chosen=None, accepted=False, status="pending", production_ready=False)
                     store.save()
             continue
@@ -421,12 +459,16 @@ def materialize_bank_clips(
             cslot = store.ensure_clip(cid)
             existing = next((v for uid in cslot["versions"] if (v := store.data["videos"].get(uid))
                              and v.get("bank_clip_id") == bcid and store.abs(v["path"]).is_file()), None)
+            cur_chosen = store.data["videos"].get(cslot.get("chosen")) or {}
+            if (cur_chosen.get("lipsync") or {}).get("active") and cur_chosen.get("base_bank_clip_id") == bcid:
+                continue  # 1.0.13: keep approved Type C lipsync.mp4 derived from this Type B bank base!
             if existing and existing.get("thumbnail") and store.abs(existing["thumbnail"]).is_file():
-                if cslot.get("chosen") != existing["version_id"] or not cslot["production_ready"]:
-                    cslot.update(chosen=existing["version_id"], status="approved", accepted=True, requires_keyframe=False)
-                    cslot.pop("stale_reason_pl", None)
-                    store._recompute_ready(cslot)
-                    store.save()
+                if not ((cur_chosen.get("lipsync") or {}).get("active")):
+                    if cslot.get("chosen") != existing["version_id"] or not cslot["production_ready"]:
+                        cslot.update(chosen=existing["version_id"], status="approved", accepted=True, requires_keyframe=False)
+                        cslot.pop("stale_reason_pl", None)
+                        store._recompute_ready(cslot)
+                        store.save()
                 continue
             vid = store.next_version_id(cid)
             dest = store.root / f"{vid}{ext}"
@@ -458,7 +500,8 @@ def materialize_bank_clips(
                 "num_frames": meta_probe["num_frames"],
                 "procedural": False,
                 "shot_kind": c.get("shot_kind") or ("performance_concert" if bc["venue"] == "concert" else "performance_studio"),
-                "vocal_mode": "no_vocals",
+                "vocal_mode": bc.get("vocal_mode") or "no_vocals",
+                "lipsync_base": bc.get("vocal_mode") == "lipsync_base",
                 "bank_clip_id": bcid,
                 "bank_band_id": bc["band_id"],
                 "bank_origin": bc["origin"],

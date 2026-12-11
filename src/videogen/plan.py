@@ -229,9 +229,16 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             "bank_clip_id": n.get("bank_clip_id"),
             "bank_band_id": n.get("bank_band_id"),
             "audio_sync": (
-                (n.get("audio_sync") or (n.get("audio_binding") if n.get("vocal_mode") in ("singing", "spoken", "whispered") else None))
-                if str(act["generator"]).startswith("ltx25") else None
-            ),
+                n.get("audio_sync")
+                or (
+                    n.get("audio_binding")
+                    if (
+                        n.get("vocal_mode") in ("singing", "spoken", "whispered")
+                        and (not n.get("lipsync_required") or n.get("lipsync_engine") == "ltx_a2v")
+                    )
+                    else None
+                )
+            ) if str(act["generator"]).startswith("ltx25") else None,
         })
 
     return jobs

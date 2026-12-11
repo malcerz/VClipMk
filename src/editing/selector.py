@@ -476,20 +476,34 @@ def select_segments_for_shots(
 
         an = clip_analyses[cid]
 
-        # 1.0.3 + 1.0.6: a band take synced to the song (audio_locked or vocal-bound) keeps its exact source range
+        # 1.0.3 + 1.0.6 + 1.0.13: a band take synced to the song (audio_locked, vocal-bound, or MuseTalk Lip-Sync)
+        # keeps speed=1.0 and locks its source frame offset directly to the master song timeline!
         cn_meta = bundle.clip_neutral_by_id.get(cid) or {}
-        is_vocal_locked = bool(s.get("audio_locked")) or (
+        ls_info = ((vrec or {}).get("lipsync") or {}) if vrec else {}
+        ls_active = bool(ls_info.get("active"))
+        is_vocal_locked = ls_active or bool(s.get("audio_locked")) or bool(cn_meta.get("lipsync_required")) or (
             cn_meta.get("vocal_mode") in ("singing", "spoken", "whispered") and bool(cn_meta.get("audio_binding") or cn_meta.get("audio_sync"))
         )
         if preserve_locked and is_vocal_locked and not (s.get("locked") or s.get("manual_trim")):
-            want = int(round(float(s.get("source_in") or 0.0) * float(src_fps)))
-            sin = max(0, min(want, an["num_frames"] - req_src_f))
+            s["speed"] = 1.0
+            req_src_f = TL.map_source_frames_for_output(dur_f, t_fps, src_fps, speed=1.0)
+            src_fps_f = float(src_fps[0]) / max(1.0, float(src_fps[1])) if isinstance(src_fps, (tuple, list)) else float(src_fps)
+            ab_meta = cn_meta.get("audio_binding") or {}
+            anchor_s = ls_info.get("audio_start_s") if ls_active and ls_info.get("audio_start_s") is not None else ab_meta.get("start_s")
+            if anchor_s is not None and s.get("start") is not None:
+                want = int(round((float(s["start"]) - float(anchor_s)) * src_fps_f))
+            else:
+                want = int(round(float(s.get("source_in") or 0.0) * src_fps_f))
+            sin = max(0, min(want, max(0, an["num_frames"] - req_src_f)))
             sout = min(an["num_frames"], sin + req_src_f)
             s["source_in_frame"], s["source_out_frame"] = sin, sout
             s["source_fps"] = TL.fps_to_str(src_fps)
             s["source_in"] = TL.frame_to_float(sin, src_fps, 4)
             s["source_out"] = TL.frame_to_float(sout, src_fps, 4)
-            s["audio_sync_offset_frames"] = sin - want  # 0 = exactly at its song position
+            s["audio_locked"] = True
+            s["audio_sync_offset_frames"] = sin - want  # 0 = frame-exact lock to song audio
+            if sin != want:
+                s["lipsync_needs_resync"] = True
             used_ranges_by_clip.setdefault(cid, []).append((sin, sout))
             updated.append(s)
             continue

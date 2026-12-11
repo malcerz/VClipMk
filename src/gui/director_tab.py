@@ -1303,9 +1303,27 @@ class DirectorTab(QWidget):
         d = self._d()
         if d is None:
             return
+        from src.director import performance as PERF
+        old_b = dict(d.settings.get("budget") or {})
+        new_b = self._budget_from_ui()
         d.update_settings({"video_type": self.vt.currentData(), "aesthetic": self.ae.currentData(),
                            "custom_aesthetic": self.ae_custom.text().strip(), "directions": self.dirs.toPlainText().strip(),
-                           "concept_mode": self.cmode.currentData(), "budget": self._budget_from_ui()})
+                           "concept_mode": self.cmode.currentData(), "budget": new_b})
+        # 1.0.13: Keep Simple mode production.json and acceptance gate synchronized when band / Lip-Sync settings change
+        try:
+            from src.production.orchestrator import Orchestrator
+            from src.production.state import ProductionState
+            ps = ProductionState(d.pdir)
+            band_patch = {k: new_b[k] for k in Orchestrator.BAND_KEYS if k in new_b}
+            if band_patch:
+                ps.update(lambda data: data["inputs"].update(band_patch))
+            if PERF.deps(old_b, "montage") != PERF.deps(new_b, "montage"):
+                if d.accepted:
+                    d.accept_scenario(value=False)
+                if ps.gate("scenario").get("accepted"):
+                    ps.unaccept("scenario")
+        except Exception:
+            pass
 
     def _replan(self):
         d = self._d()

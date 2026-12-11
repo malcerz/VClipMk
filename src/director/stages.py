@@ -485,35 +485,96 @@ def shot_plan(llm, ctx, concept, bible_data, scene, shots, clips, nonce=None):
         return {"data": {"scene_id": scene["id"], "editing_character_pl": "ponowne użycie materiału sceny "
                          + str(scene.get("reuse_clips_from_scene")), "transition_in_pl": "", "emphasis_pl": "", "clips": []},
                 "validation": {"errors": [], "retries": 0}}
-    rows = []
-    for c in own:
-        uses = [s for s in shots if s.get("clip_id") == c["id"]]
-        rows.append(f"{c['id']}: {c['duration_seconds']:g} s materiału, używany w ujęciach "
-                    + ", ".join(f"{s['id']} ({s['start']:.1f}–{s['end']:.1f}s, źródło {s['source_in']:.1f}–{s['source_out']:.1f}s)" for s in uses))
-    ids = [c["id"] for c in own]
 
-    def build():
-        return (f"ETAP 5 — PLAN UJĘĆ SCENY {scene['id']}.\nKoncepcja: {concept.get('title_pl')} — {concept.get('description_pl')}\n\n"
-                f"Scena: {json.dumps(scene, ensure_ascii=False)}\n\nWersy w scenie:\n{_scene_lines(ctx, scene, [s for s in shots if s['scene_id'] == scene['id']])}\n\n"
-                f"Elementy scenografii:\n{_bible_brief(bible_data, set(scene.get('character_ids') or []) | {scene.get('location_id')} | set(scene.get('prop_ids') or []))}\n\n"
-                f"Klipy do wygenerowania (czasy policzył program montażowy — nie zmieniaj ich):\n" + "\n".join(rows)
+    scene_shots = [s for s in shots if s["scene_id"] == scene["id"]]
+    lines_txt = _scene_lines(ctx, scene, scene_shots)
+    brief_txt = _bible_brief(
+        bible_data,
+        set(scene.get("character_ids") or []) | {scene.get("location_id")} | set(scene.get("prop_ids") or []),
+    )
+    known_chars = {c["id"] for c in bible_data.get("characters") or []}
+
+    def _run_batch(batch_clips: list[dict], batch_nonce, concise: bool = False) -> tuple[dict, list[str], int]:
+        b_ids = [c["id"] for c in batch_clips]
+        b_rows = []
+        for c in batch_clips:
+            uses = [s for s in shots if s.get("clip_id") == c["id"]]
+            b_rows.append(
+                f"{c['id']}: {c['duration_seconds']:g} s materiału, używany w ujęciach "
+                + ", ".join(
+                    f"{s['id']} ({s['start']:.1f}–{s['end']:.1f}s, źródło {s['source_in']:.1f}–{s['source_out']:.1f}s)"
+                    for s in uses
+                )
+            )
+        concise_rule = (
+            " Odpowiadaj bardzo zwięźle (maks. 1–2 krótkie zdania w każdym polu tekstowym) i zamknij poprawnie wszystkie cudzysłowy JSON."
+            if concise else ""
+        )
+
+        def build():
+            return (
+                f"ETAP 5 — PLAN UJĘĆ SCENY {scene['id']}.\nKoncepcja: {concept.get('title_pl')} — {concept.get('description_pl')}\n\n"
+                f"Scena: {json.dumps(scene, ensure_ascii=False)}\n\nWersy w scenie:\n{lines_txt}\n\n"
+                f"Elementy scenografii:\n{brief_txt}\n\n"
+                f"Klipy do wygenerowania (czasy policzył program montażowy — nie zmieniaj ich):\n" + "\n".join(b_rows)
                 + "\n\nDla każdego klipu opisz jeden ciągły moment akcji (moment_pl), plan (shot_type) i ruch kamery. Klipy "
                   "kolejno się przeplatają, więc niech różnią się planem lub kątem. Opisz charakter montażu sceny, wejście i akcent. "
-                  f"Zwróć dokładnie klipy: {', '.join(ids)}." + _framing(ctx))
+                  f"Zwróć dokładnie klipy: {', '.join(b_ids)}.{concise_rule}" + _framing(ctx)
+            )
 
-    def check(d):
-        got = [c.get("clip_id") for c in d.get("clips") or []]
-        errs = []
-        if sorted(got) != sorted(ids):
-            errs.append(f"clips: oczekiwane dokładnie {ids}, jest {got}")
-        known = {c["id"] for c in bible_data.get("characters") or []}
-        for c in d.get("clips") or []:
-            bad = [x for x in c.get("character_ids") or [] if x not in known]
-            if bad:
-                errs.append(f"{c.get('clip_id')}.character_ids: nieznane {bad}")
-        return errs
+        def check(d):
+            got = [c.get("clip_id") for c in d.get("clips") or []]
+            errs = []
+            if sorted(got) != sorted(b_ids):
+                errs.append(f"clips: oczekiwane dokładnie {b_ids}, jest {got}")
+            for c in d.get("clips") or []:
+                bad = [x for x in c.get("character_ids") or [] if x not in known_chars]
+                if bad:
+                    errs.append(f"{c.get('clip_id')}.character_ids: nieznane {bad}")
+            return errs
 
-    data, errors, n = _retry_whole(llm, "5_shot_plan", build, S.SHOT_PLAN, check, 300 + 220 * len(ids), nonce, temperature=0.6)
+        num_pred = max(700, 420 + 280 * len(b_ids)) + (350 if concise else 0)
+        try:
+            data, errors, n = _retry_whole(
+                llm, "5_shot_plan", build, S.SHOT_PLAN, check, num_pred, batch_nonce,
+                temperature=0.35 if concise else 0.6,
+            )
+            data["clips"] = [c for c in data.get("clips") or [] if c.get("clip_id") in b_ids]
+            return data, errors, n
+        except LLMError as exc:
+            # 1.0.13 §8A: On invalid/unterminated JSON, split multi-clip batches recursively and preserve valid halves;
+            # on a single clip, retry once with concise instructions & larger token budget instead of aborting the whole scene.
+            from src import logging_hub as LH
+            if len(batch_clips) > 1:
+                mid = max(1, len(batch_clips) // 2)
+                LH.log(
+                    "director.shot_plan",
+                    "WARNING",
+                    f"5_shot_plan ({scene['id']}): błąd JSON dla partii {b_ids} ({exc}); dzielę na dwie mniejsze porcje "
+                    f"({[c['id'] for c in batch_clips[:mid]]} + {[c['id'] for c in batch_clips[mid:]]}).",
+                )
+                d1, e1, n1 = _run_batch(batch_clips[:mid], f"{batch_nonce or 'split'}_a", concise=True)
+                d2, e2, n2 = _run_batch(batch_clips[mid:], f"{batch_nonce or 'split'}_b", concise=True)
+                merged = {
+                    "scene_id": scene["id"],
+                    "editing_character_pl": d1.get("editing_character_pl") or d2.get("editing_character_pl") or "",
+                    "transition_in_pl": d1.get("transition_in_pl") or d2.get("transition_in_pl") or "",
+                    "emphasis_pl": d1.get("emphasis_pl") or d2.get("emphasis_pl") or "",
+                    "clips": list(d1.get("clips") or []) + list(d2.get("clips") or []),
+                }
+                return merged, e1 + e2, n1 + n2 + 1
+            if not concise:
+                LH.log(
+                    "director.shot_plan",
+                    "WARNING",
+                    f"5_shot_plan ({scene['id']}): ponowienie pojedynczego klipu {b_ids} w trybie zwięzłym po błędzie JSON ({exc}).",
+                )
+                d1, e1, n1 = _run_batch(batch_clips, f"{batch_nonce or 'single'}_retry", concise=True)
+                return d1, e1, n1 + 1
+            raise
+
+    ids = [c["id"] for c in own]
+    data, errors, n = _run_batch(own, nonce, concise=False)
     data["scene_id"] = scene["id"]
     data["clips"] = [c for c in data.get("clips") or [] if c.get("clip_id") in ids]
     return {"data": data, "validation": {"errors": errors, "retries": n}}

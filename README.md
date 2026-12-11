@@ -1,4 +1,6 @@
-# VClipMk 1.0.12
+# VClipMk 1.0.13
+
+Wersja 1.0.13 integruje etap **P5.5 (MuseTalk 1.5 Lip-Sync)** z rzeczywistym procesem produkcji od ustawień GUI przez Reżysera, Bank klipów i Orchestrator aż po montaż P6/P7 ([raport 1.0.13](reports/RAPORT_1_0_13_LIPSYNC_PIPELINE_INTEGRATION.md)). Naprawia przekazywanie ustawień `lipsync_*` w `Orchestrator.BAND_KEYS` i cache zależności, rzeczywiste planowanie ujęć wokalnych przed doborem instrumentalnego banku klipów, ścisłą separację banku na typ A (`no_vocals`), B (`lipsync_base`) i C (`lipsync.mp4`), kolejkowanie `run_lipsync()` w produkcji i trybie automatycznym, blokadę cichego pomijania wymaganego Lip-Sync, akcję „Przelicz ujęcia Lip-Sync” dla istniejących projektów oraz błędy `5_shot_plan` JSON (automatyczne dzielenie partii) i `WinError 5` przy podmianie zablokowanego pliku eksportu.
 
 Wersja 1.0.12 (HOTFIX) naprawia błąd `NameError: name 'demucs_info' is not defined` w `src/lyrics/vocal_timeline.py`, zachowuje aktywność wokalną przy niepewnej płci głosu (`vocal_role = "singing"`), automatycznie uzupełnia nowe pola w starszych plikach `vocal_timeline.json` bez utraty ręcznych korekt oraz poprawia obsługę wyjątków w `src/director/context.py` ([raport 1.0.12](reports/RAPORT_1_0_12_HOTFIX_VOCAL_TIMELINE.md)).
 

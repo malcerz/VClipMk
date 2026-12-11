@@ -1457,6 +1457,16 @@ class EditingTab(QWidget):
         self._launch_worker(_work, f"Tryb automatyczny → {out_path.name}")
 
     def _launch_worker(self, fn, label: str):
+        # 1.0.13 §8B: Release Qt players before rendering so Windows never locks the export destination (WinError 5)
+        self.vplayer.stop()
+        self.vplayer.setSource(QUrl())
+        if self.bundle and self.bundle.project_dir:
+            root = str(self.bundle.project_dir.resolve()).lower()
+            for pl in self.window().findChildren(QMediaPlayer):
+                src = pl.source().toLocalFile()
+                if src and str(Path(src).resolve()).lower().startswith(root):
+                    pl.stop()
+                    pl.setSource(QUrl())
         self.export_bar.setValue(0)
         self.btn_export.setEnabled(False)
         self.btn_auto.setEnabled(False)

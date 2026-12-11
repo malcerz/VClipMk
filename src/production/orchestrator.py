@@ -123,8 +123,10 @@ class Orchestrator:
                                                      "wymagają aktualizacji (poprzednie wersje zachowane, bez ponownej analizy muzyki).")
         return {"aspect": a, "changed": bool(changed), "previous": old}
 
-    # ------------------------------------------------------------------ 1.0.3 + 1.0.6 band performance & ClipBank
+    # ------------------------------------------------------------------ 1.0.3 + 1.0.6 + 1.0.13 band performance, ClipBank & Lip-Sync
     BAND_KEYS = ("band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals",
+                 "lipsync_enabled", "lipsync_engine", "lipsync_vocal_gender",
+                 "lipsync_vocal_share", "lipsync_use_isolated_vocals",
                  "use_clip_bank", "clip_bank_band_id", "clip_bank_max_share",
                  "clip_bank_generate_missing", "clip_bank_propose_save")
 
@@ -156,13 +158,15 @@ class Orchestrator:
             if any(d.settings["budget"].get(k) != new[k] for k in self.BAND_KEYS):
                 d.update_settings({"budget": {k: new[k] for k in self.BAND_KEYS}})
         changed = PERF.deps(old, "montage") != PERF.deps(new, "montage")
-        if changed and self.state.gate("scenario").get("accepted"):
-            d = self.get_director()
-            if d.accepted:
-                d.accept_scenario(value=False)
-            self.state.unaccept("scenario")
-            self.emit("scenario", "band", label_pl="Zmieniono ujęcia zespołu — scenariusz wymaga ponownej akceptacji "
-                                                   "(materiał, który pasuje, zostanie użyty ponownie).")
+        if changed:
+            if (self.pdir / "director" / "work" / "state.json").exists():
+                d = self.get_director()
+                if d.accepted:
+                    d.accept_scenario(value=False)
+            if self.state.gate("scenario").get("accepted"):
+                self.state.unaccept("scenario")
+                self.emit("scenario", "band", label_pl="Zmieniono ujęcia zespołu / Lip-Sync — scenariusz wymaga aktualizacji planu występu "
+                                                       "(bez ponownej analizy muzyki; pasujący materiał zostanie użyty ponownie).")
         return {"changed": changed, "settings": new}
 
     def clip_kinds(self) -> dict:
@@ -850,6 +854,18 @@ class Orchestrator:
                                          + ".\n" + self.coverage_text(cov))
                 elif cov.get("over_cap") or cov.get("missing_reference_warnings"):
                     out["warnings"].append(self.coverage_text(cov))
+            ls_alloc = ((m.get("performance") or {}).get("allocation") or {}).get("lipsync") or {}
+            if ls_alloc.get("enabled") and float(ls_alloc.get("vocal_share_target") or 0.0) > 0:
+                for cf in m.get("conflicts") or []:
+                    if cf.get("kind") == "lipsync_no_vocalist_reference":
+                        out["errors"].append(cf.get("message_pl") or "Brak referencji wokalisty dla Lip-Sync.")
+                    elif cf.get("kind") == "lipsync_zero_planned":
+                        out["warnings"].append(cf.get("message_pl") or "Nie zaplanowano ujęć Lip-Sync.")
+                if ls_alloc.get("lipsync_clips_count", 0) == 0 and float(ls_alloc.get("band_vocal_seconds") or ls_alloc.get("active_vocal_band_seconds") or 0.0) > 0.2:
+                    msg = (ls_alloc.get("zero_reason_pl")
+                           or "Lip-Sync aktywny i wykryto wokal, ale zaplanowano 0 ujęć śpiewających.")
+                    if msg not in out["warnings"]:
+                        out["warnings"].append(msg)
         out["ok"] = not out["errors"]
         return out
 
@@ -1187,6 +1203,8 @@ class Orchestrator:
         try:
             self._worker("shots", args, "video_queue.control.json", "Generowanie ujęć wideo", prog)
             st.add_timing("P5", time.perf_counter() - t0)
+            if self.band_settings().get("lipsync_enabled") and self.band_settings().get("lipsync_engine") == "musetalk":
+                self.run_lipsync(clips=clips, force=force)
             self.emit("shots", "done", label_pl="Ujęcia gotowe do akceptacji")
         except Cancelled:
             st.add_timing("P5", time.perf_counter() - t0)
@@ -1199,6 +1217,316 @@ class Orchestrator:
             st.set_error("shots", info["summary_pl"], info["hint_pl"])
             self.emit("shots", "error", label_pl=info["summary_pl"], hint_pl=info["hint_pl"], category=info["category"])
             raise
+
+    def _vocalist_reference_path(self, vocalist_id: str | None) -> Path | None:
+        """Resolve the vocalist reference image from image_assets.json or ClipBank references."""
+        if not vocalist_id:
+            return None
+        ia = self.state.images() or {}
+        slots = ia.get("slots") or {}
+        imgs = ia.get("images") or {}
+        for k, s in slots.items():
+            if s.get("target") == vocalist_id and s.get("chosen"):
+                im = imgs.get(s["chosen"]) or {}
+                if im.get("path") and (self.pdir / im["path"]).is_file():
+                    return self.pdir / im["path"]
+        d = self.state.director_dir()
+        vb = (_read_json(d / "visual_bible.json") or {}).get("bible") if d else None
+        for ch in (vb or {}).get("characters") or []:
+            if ch.get("id") == vocalist_id:
+                for p in (ch.get("bank_refs") or {}).values():
+                    if p and Path(p).is_file():
+                        return Path(p)
+        return None
+
+    def run_lipsync(self, clips=None, offset_ms: float | None = None, force: bool = False, range_seconds=None) -> dict:
+        """1.0.13: Stage P5.5 — run MuseTalk 1.5 queue on planned Lip-Sync clips and register results in VideoAssetStore."""
+        from src import logging_hub as LH
+        from src.lipsync.runner import LipSyncCancelled, prepare_clip_job, run_lipsync_queue
+
+        st = self.state
+        d = st.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        if not ep:
+            return {"processed": 0, "skipped": 0, "results": []}
+        bs = self.band_settings()
+        if bs.get("lipsync_engine") == "ltx_a2v" and clips is None:
+            LH.log("orchestrator.lipsync", "INFO", "Silnik LTX Audio-to-Video aktywny — pomijam kolejkę MuseTalk.")
+            return {"processed": 0, "skipped": 0, "results": []}
+
+        wanted = set(clips) if clips else None
+        if range_seconds is not None:
+            rs, re_ = float(range_seconds[0]), float(range_seconds[1])
+            in_range = {
+                sh.get("clip_id")
+                for sh in (ep.get("shots") or [])
+                if float(sh.get("end") or 0.0) > rs and float(sh.get("start") or 0.0) < re_
+            }
+            wanted = (wanted & in_range) if wanted is not None else in_range
+
+        vs = self.video_store()
+        jobs = []
+        base_versions: dict[str, str | None] = {}
+        for c in ep.get("clips") or []:
+            cid = c.get("id") or c.get("clip_id")
+            if not cid:
+                continue
+            if wanted is not None and cid not in wanted:
+                continue
+            is_explicit = clips is not None and cid in (clips or [])
+            if not c.get("lipsync_required") and not is_explicit:
+                continue
+            cslot = vs.clip(cid)
+            if not cslot or not cslot.get("chosen"):
+                if c.get("lipsync_required"):
+                    LH.log("orchestrator.lipsync", "WARNING", f"Pominięto {cid}: brak wygenerowanego klipu bazowego.")
+                continue
+            if cslot.get("lipsync_waived") and not force and not is_explicit:
+                continue
+            cur_v = vs.data["videos"].get(cslot["chosen"]) or {}
+            ls_cur = cur_v.get("lipsync") or {}
+            ab = c.get("audio_binding") or {}
+            start_s = float(ab.get("start_s") if ab.get("start_s") is not None else (c.get("anchor_s") or 0.0))
+            eff_off = float(offset_ms) if offset_ms is not None else float(ls_cur.get("offset_ms") or 0.0)
+
+            if ls_cur.get("active") and not force and offset_ms is None:
+                if abs(float(ls_cur.get("audio_start_s") or 0.0) - start_s) <= 0.12:
+                    continue
+
+            # Resolve true base (unsynced) version so re-running never stacks MuseTalk on top of MuseTalk
+            if ls_cur.get("active") and ls_cur.get("base_version_id") in (vs.data.get("videos") or {}):
+                base_vid = ls_cur["base_version_id"]
+                base_rec = vs.data["videos"][base_vid]
+            else:
+                base_vid = cur_v.get("version_id")
+                base_rec = cur_v
+            base_mp4 = vs.abs(base_rec["path"])
+            if not base_mp4.is_file():
+                vs.set_lipsync_error(cid, f"Brak bazowego pliku MP4: {base_mp4}")
+                raise FileNotFoundError(f"Brak bazowego pliku MP4 dla {cid}: {base_mp4}")
+
+            dur_s = float(base_rec.get("duration_seconds") or ab.get("clip_duration_s") or c.get("duration_seconds") or 5.0)
+            use_iso = bool(c.get("lipsync_use_isolated_vocals", bs.get("lipsync_use_isolated_vocals", True)))
+            ref_img = self._vocalist_reference_path(c.get("vocalist_id"))
+            stamp = f"v{len(cslot.get('versions') or []) + 1:03d}_off{int(round(eff_off)):+d}ms"
+            out_dir = self.pdir / "assets" / "lipsync" / cid / stamp
+            job = prepare_clip_job(
+                self.pdir,
+                clip_id=cid,
+                base_mp4=base_mp4,
+                original_audio=self.audio,
+                audio_start_s=start_s,
+                audio_duration_s=dur_s,
+                out_dir=out_dir,
+                offset_ms=eff_off,
+                use_isolated_vocals=use_iso,
+                target_face_ref=ref_img,
+                source_frame_range=c.get("required_frame_range"),
+            )
+            jobs.append(job)
+            base_versions[cid] = base_vid
+            LH.log(
+                "orchestrator.lipsync",
+                "INFO",
+                f"Zadanie P5.5 [{cid}]: baza={base_mp4.name}, zakres_audio={start_s:.2f}–{start_s + dur_s:.2f}s "
+                f"(offset={eff_off:+.0f}ms, izolowany_wokal={job['use_isolated_vocals']})",
+            )
+
+        if not jobs:
+            return {"processed": 0, "skipped": 0, "results": []}
+
+        t_ls = time.perf_counter()
+        total_jobs = len(jobs)
+        done_cnt = {"n": 0}
+        st.set_running("shots", label_pl=f"Synchronizacja ust MuseTalk 1.5 (0/{total_jobs})")
+
+        def _ls_prog(ev):
+            cid_p = ev.get("clip_id") or ""
+            fr, frs = ev.get("frame") or 0, max(1, ev.get("frames") or 1)
+            pct = round(100.0 * (done_cnt["n"] + fr / frs) / total_jobs, 1)
+            self.emit(
+                "shots",
+                label_pl=f"Lip-Sync MuseTalk ({done_cnt['n'] + 1}/{total_jobs}) {cid_p}: {fr}/{frs} kl. ({ev.get('fps')} kl./s)",
+                percent=pct,
+                event=ev,
+            )
+
+        try:
+            qres = run_lipsync_queue(jobs, use_fp16=True, on_progress=_ls_prog, cancel_check=self.cancelled)
+        except LipSyncCancelled as exc:
+            raise Cancelled(str(exc)) from exc
+        except Exception as exc:
+            for j in jobs:
+                vs.set_lipsync_error(j["clip_id"], str(exc))
+            raise
+
+        registered = []
+        for meta in qres.get("results") or []:
+            done_cnt["n"] += 1
+            cid = meta["clip_id"]
+            rec = vs.register_lipsync_version(
+                cid,
+                meta["lipsync_mp4"],
+                base_versions.get(cid),
+                meta,
+                choose=True,
+                accept=False,
+            )
+            registered.append(rec)
+            LH.log(
+                "orchestrator.lipsync",
+                "INFO",
+                f"Zarejestrowano Lip-Sync [{cid} -> {rec['version_id']}]: {self.pdir / rec['path']} "
+                f"(inf={meta.get('inference_seconds')}s, zakres={meta.get('audio_start_s')}–{meta.get('audio_end_s')}s)",
+            )
+        st.add_timing("P5.5_lipsync", time.perf_counter() - t_ls)
+        self.emit("shots", "lipsync_done", label_pl=f"Zakończono Lip-Sync ({len(registered)}/{total_jobs} klipów)")
+        return {"processed": len(registered), "results": qres.get("results") or [], "queue": qres}
+
+    def check_pending_lipsync(self, range_seconds=None) -> list[str]:
+        """Return clip IDs whose Lip-Sync is required (and not waived) in the project or target excerpt,
+        but whose chosen video is NOT a valid Lip-Sync output."""
+        bs = self.band_settings()
+        if not bs.get("lipsync_enabled") or bs.get("lipsync_engine") != "musetalk":
+            return []
+        d = self.state.director_dir()
+        ep = _read_json(d / "editing_plan.json") if d else None
+        if not ep:
+            return []
+        active_cids = None
+        if range_seconds is not None:
+            rs, re_ = float(range_seconds[0]), float(range_seconds[1])
+            active_cids = {
+                sh.get("clip_id")
+                for sh in (ep.get("shots") or [])
+                if float(sh.get("end") or 0.0) > rs and float(sh.get("start") or 0.0) < re_
+            }
+        items = {i["clip_id"]: i for i in self.state.shot_items()}
+        missing = []
+        for c in ep.get("clips") or []:
+            cid = c.get("id") or c.get("clip_id")
+            if not cid or not c.get("lipsync_required"):
+                continue
+            if active_cids is not None and cid not in active_cids:
+                continue
+            it = items.get(cid) or {}
+            if it.get("lipsync_status") != "done":
+                missing.append(cid)
+        return missing
+
+    def replace_lipsync_with_cutaway(self, clip_id: str) -> dict:
+        """1.0.13: Explicit user-consented replacement of a Lip-Sync vocal shot with an instrumental cutaway."""
+        from src import logging_hub as LH
+        from src.clipbank import integrate as CB
+
+        d = self.get_director()
+        montage = d.out("montage") or {}
+        clip = next((c for c in montage.get("clips") or [] if c.get("id") == clip_id), None)
+        if clip:
+            clip["lipsync_required"] = False
+            clip["vocal_mode"] = "no_vocals"
+            clip["vocalist_mouth_visible"] = False
+            clip["audio_binding"] = None
+            if clip.get("framing") in ("vocalist_mic", "vocalist_profile"):
+                clip["framing"] = "full_band"
+            uses = [s for s in montage.get("shots") or [] if s.get("clip_id") == clip_id]
+            for s in uses:
+                s.pop("lipsync_required", None)
+                s["audio_locked"] = False
+            catalog = CB.inventory(d.ctx or d.load_context(), d.settings.get("budget"))
+            if catalog:
+                rows = CB.alternatives(clip, catalog, uses, d.ctx or {})
+                if rows:
+                    pick = rows[0]
+                    clip.update(material="clip_bank", bank_clip_id=pick["clip_id"], bank_band_id=pick["band_id"],
+                                bank_file_path=pick["file_path"], bank_original_path=pick["original_path"],
+                                bank_origin=pick["origin"], consumes_ai_budget=False)
+            d._write("montage", montage)
+            d.save()
+            folder, _ = d.export(note=f"Zastąpienie Lip-Sync {clip_id} przebitką instrumentalną")
+            self._install_bank_plan(folder)
+        self.video_store().waive_lipsync(clip_id, True)
+        LH.log("orchestrator.lipsync", "WARNING", f"Użytkownik zastąpił Lip-Sync {clip_id} przebitką instrumentalną.")
+        return {"clip_id": clip_id, "replaced": True}
+
+    def recalculate_lipsync(self, range_seconds=None, run_generation: bool = True) -> dict:
+        """1.0.13 §7: 'Przelicz ujęcia Lip-Sync' for an existing project without restarting from scratch.
+
+        Preserves P1/P2, story, accepted narrative images/videos, and valid instrumental ClipBank assignments.
+        Recomputes only performance allocation for vocal shots, generates missing base keyframes & LTX clips,
+        runs MuseTalk, and invalidates P6 edit cache so montage picks up the new lipsync.mp4 clips.
+        """
+        from src import logging_hub as LH
+
+        LH.log("orchestrator.lipsync", "INFO", f"Start 'Przelicz ujęcia Lip-Sync' (fragment={range_seconds})")
+        bs = self.band_settings()
+        if not bs.get("lipsync_enabled"):
+            self.set_band(lipsync_enabled=True)
+            bs = self.band_settings()
+        if bs.get("band_share", 0) <= 0:
+            self.set_band(band_share=0.5)
+
+        d = self.get_director()
+        if d.accepted:
+            d.accept_scenario(value=False)
+        self.state.unaccept("scenario")
+        d.update_settings({"budget": {**d.settings.get("budget", {}), **self.band_budget()}})
+        # Re-run ONLY from montage (preserves P1, P2, interpretation, concepts, bible, story!)
+        d.run(from_stage="montage")
+        self._repair_prompts(d)
+        self._repair_band_definitions(d)
+        folder, _ = d.export(note="1.0.13 Przelicz ujęcia Lip-Sync")
+        self._install_bank_plan(folder)
+        try:
+            d.stop_llm()
+        except Exception:
+            pass
+
+        ep = _read_json(folder / "editing_plan.json") or {}
+        ls_cids = [c["id"] for c in ep.get("clips") or [] if c.get("lipsync_required")]
+        if range_seconds is not None:
+            rs, re_ = float(range_seconds[0]), float(range_seconds[1])
+            in_r = {
+                sh.get("clip_id")
+                for sh in (ep.get("shots") or [])
+                if float(sh.get("end") or 0.0) > rs and float(sh.get("start") or 0.0) < re_
+            }
+            ls_cids = [cid for cid in ls_cids if cid in in_r]
+
+        cov = self.bank_coverage()
+        if not cov.get("ok", True):
+            blocked_ls = set(cov.get("blocked_clip_ids") or []) & set(ls_cids)
+            if blocked_ls:
+                raise RuntimeError(self.coverage_text(cov))
+
+        self.state.accept("scenario", "auto")
+        if run_generation and ls_cids:
+            # Generate ONLY missing keyframes (references + start frames of missing Lip-Sync base clips)
+            need_slots = []
+            for it in self.state.storyboard_items():
+                if it["clip_id"] in ls_cids and it["status"] in ("missing", "stale", "rejected"):
+                    need_slots.append(it["slot"])
+            for r in self.state.reference_items():
+                if r["status"] == "missing":
+                    need_slots.append(r["slot"])
+            if need_slots:
+                self.run_storyboard(slots=need_slots, mode="auto")
+            self.state.accept("storyboard", "auto")
+
+            # Generate ONLY missing base LTX clips for the Lip-Sync clips, then run MuseTalk
+            shot_map = {i["clip_id"]: i for i in self.state.shot_items()}
+            need_vids = [cid for cid in ls_cids if (shot_map.get(cid) or {}).get("status") == "missing"]
+            if need_vids:
+                # Run LTX for missing base videos (run_shots also triggers run_lipsync for those clips)
+                self.run_shots(clips=need_vids)
+            # Ensure all target Lip-Sync clips in ls_cids are synchronized by MuseTalk
+            ls_res = self.run_lipsync(clips=ls_cids)
+        else:
+            ls_res = {"processed": 0, "results": []}
+
+        # Force P6 editing plan refresh on next export/preview
+        self.state.update(lambda data: data.pop("x_edit", None))
+        return {"lipsync_clips": ls_cids, "lipsync_result": ls_res, "director_version": folder.name}
 
     def video_store(self):
         from src.videogen.assets import VideoAssetStore as VideoStore
@@ -1213,6 +1541,12 @@ class Orchestrator:
         bad = [i["clip_id"] for i in items if i["status"] in ("missing", "rejected")]
         if bad:
             raise ValueError("Brakujące lub odrzucone klipy: " + ", ".join(bad))
+        pending_ls = self.check_pending_lipsync()
+        if pending_ls:
+            raise ValueError(
+                "Wymagana synchronizacja Lip-Sync nie została wykonana dla: " + ", ".join(pending_ls)
+                + ". Użyj „Ponów Lip-Sync”, zmień bazowy klip albo świadomie zastąp ujęcie przebitką instrumentalną."
+            )
         if kind == "manual":
             vs = self.video_store()
             for i in items:
@@ -1234,6 +1568,13 @@ class Orchestrator:
         t0 = time.perf_counter()
         try:
             self._install_bank_plan()
+            pending_ls = self.check_pending_lipsync(range_seconds=range_seconds)
+            if pending_ls and not preview:
+                raise RuntimeError(
+                    "Eksport zablokowany — brak wykonanej synchronizacji Lip-Sync (MuseTalk) dla klipów: "
+                    + ", ".join(pending_ls)
+                    + ". Ponów synchronizację, zmień bazowy klip lub świadomie zastąp ujęcie przebitką instrumentalną."
+                )
             prev = (st.data.get("x_edit") or {}).get("plan_key")
             plan_key = json.dumps({k: edit_settings.get(k) for k in ("mode", "intensity", "transitions")}, sort_keys=True)
             cur = STORE.EditingStore(self.pdir).load()
@@ -1268,15 +1609,38 @@ class Orchestrator:
                                                          f"{self.pdir.name}_{min(settings['width'], settings['height'])}p"
                                                          f"{settings['fps'].split('/')[0]}{'_9x16' if vert else ''}"
                                                          f"{'_ROBOCZY' if draft else ''}{'_PODGLAD' if preview else ''}.{ext}")
+            # 1.0.13: Log every active Lip-Sync video file actually routed into the final export
+            from src import logging_hub as LH
+            va_now = self.state.videos() or {}
+            used_cids = {
+                sh.get("clip_id")
+                for sh in (plan.get("shots") or [])
+                if range_seconds is None or (float(sh.get("end") or 0) > float(range_seconds[0]) and float(sh.get("start") or 0) < float(range_seconds[1]))
+            }
+            for cid_u in sorted(x for x in used_cids if x):
+                c_u = (va_now.get("clips") or {}).get(cid_u) or {}
+                v_u = (va_now.get("videos") or {}).get(c_u.get("chosen")) or {}
+                ls_u = v_u.get("lipsync") or {}
+                if ls_u.get("active"):
+                    LH.log(
+                        "export.lipsync",
+                        "INFO",
+                        f"Eksport wykorzystuje zsynchronizowany klip [{cid_u} -> {v_u.get('version_id')}]: "
+                        f"plik={self.pdir / v_u['path']} (zakres_audio={ls_u.get('audio_start_s')}–{ls_u.get('audio_end_s')}s)",
+                    )
             res = ENG.produce(self.pdir, plan, settings, out, range_seconds=range_seconds,
                               on_progress=lambda ev: self.emit("edit", label_pl=_p7_label(ev), percent=ev.get("percent"),
                                                                eta_s=ev.get("eta_s"), event=ev),
                               cancel_check=self.cancelled)
-            if (res.get("render") or {}).get("cancelled"):
+            rend_info = res.get("render") or {}
+            if rend_info.get("cancelled"):
                 raise Cancelled("Anulowano")
             st.add_timing("P7", time.perf_counter() - t1)
-            rec = {"path": str(out), "at": time.strftime("%Y-%m-%d %H:%M:%S"), "draft": draft, "preview": preview,
+            actual_out = rend_info.get("output_path") or str(out)
+            rec = {"path": str(actual_out), "at": time.strftime("%Y-%m-%d %H:%M:%S"), "draft": draft, "preview": preview,
                    "acceptance": shots_gate.get("kind") if shots_gate.get("accepted") else None,
+                   "saved_as_new_file": bool(rend_info.get("saved_as_new_file")),
+                   "locked_original_path": rend_info.get("locked_original_path"),
                    "width": settings["width"], "height": settings["height"], "fps": settings["fps"],
                    "aspect": FMT.aspect_of(settings["width"], settings["height"]), "gen_resolution": self.gen_resolution(),
                    "codec": res["render"]["encoder"]["actual_encoder"], "size_bytes": res["render"]["output_size_bytes"],
