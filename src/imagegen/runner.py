@@ -383,7 +383,7 @@ class Runner:
             if s and s.get("locked"):
                 emit("skip", slot=k, reason_pl="zablokowany — nie nadpisuję")
                 continue
-            if s and s.get("accepted") and not force:
+            if s and s.get("accepted") and (not force or (self.store.chosen_image(k) or {}).get("a2v_bank")):
                 emit("skip", slot=k, reason_pl="zaakceptowany — nie nadpisuję")
                 continue
             out.append(k)

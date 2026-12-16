@@ -99,13 +99,18 @@ def _as_list(v) -> list[str]:
     return []
 
 
+def _positive(prompt: str) -> str:
+    return re.sub(r"\b(?:never|no|avoid|do not|don't|without|negative prompt|forbidden)\b[^.!?\n]*",
+                  "", prompt, flags=re.I)
+
+
 def _infer_venue(raw_venue: str = "", prompt: str = "", filename: str = "") -> str:
     # 1. Explicit manifest location/venue field always wins over prompt text
     rv = (raw_venue or "").lower().strip()
     if rv:
         if any(k in rv for k in ("studio", "rehearsal", "live_room", "live room", "sala")):
             return "studio"
-        if any(k in rv for k in ("concert", "stage", "live", "club", "arena", "festival")):
+        if any(k in rv for k in ("concert", "stage", "live", "club", "stadium", "arena", "festival")):
             return "concert"
     # 2. Filename cues before prompt (prompt continuity rules often mention both 'concert and studio')
     fn = (filename or "").lower()
@@ -260,6 +265,8 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
         band_name = _first_val(item, ("bandName", "band_name", "band", "artist"), defaults.get("band_name") or "")
         if isinstance(band_name, dict):
             band_name = band_name.get("name") or ""
+        positive = _positive(prompt)
+        subtype = str(item.get("venueSubtype") or "").strip().lower()
         venue_raw = str(_first_val(item, ("venue", "location", "setting", "performance_venue"), defaults.get("venue") or "") or "")
         shot_raw = str(_first_val(item, ("shotType", "shot_type", "framing", "shotLabel", "camera", "shot", "plan"), "") or "")
         instr_raw = _first_val(item, ("instruments", "instrument", "featured_instrument"), [])
@@ -287,11 +294,16 @@ def parse_manifest_json(json_path: Path) -> tuple[dict, list[dict]]:
             "band_id": str(_first_val(item, ("bandId", "band_id"), defaults.get("band_id") or "") or "").strip(),
             "genre": str(_first_val(item, ("genre", "music_genre"), defaults.get("genre") or "") or "").strip(),
             "style": style_raw,
-            "venue": _infer_venue(venue_raw, prompt, str(fname)),
-            "venue_explicit": bool(venue_raw),
-            "instruments": _infer_instruments(instr_raw, prompt, str(fname), raw_shot=shot_raw),
+            "venue": _infer_venue(subtype if subtype in ("club", "stadium", "studio") else venue_raw, positive, str(fname)),
+            "venue_subtype": subtype,
+            "aspect": str(item.get("aspectRatio") or "").replace("x", ":"),
+            "source_reference_name": item.get("sourceReferenceName") or "",
+            "vocal_mode": str(item.get("vocalMode") or "no_vocals").strip().lower(),
+            "shot_type": shot_raw,
+            "venue_explicit": bool(venue_raw or subtype),
+            "instruments": _infer_instruments(instr_raw, positive, str(fname), raw_shot=shot_raw),
             "visible_musicians": _infer_visible_musicians(shot_raw, prompt),
-            "framing": _infer_framing(shot_raw, prompt, str(fname)),
+            "framing": _infer_framing(shot_raw, positive, str(fname)),
             "prompt": prompt.strip(),
             "model": model.strip(),
             "origin": detect_origin(model, origin_hint),
@@ -403,7 +415,10 @@ def _collect_sources(items: list[str | Path], temp_dirs: list[Path], stability_w
 
 
 def _resolve_band_id(bank: ClipBank, band_id: str | None, band_name: str, genre: str, style: str) -> str:
-    if band_id and bank.get_band(band_id):
+    if band_id:
+        target = bank.get_band(band_id)
+        if not target or (band_name and target["name"].strip().casefold() != band_name.strip().casefold()):
+            raise ValueError("Manifest nie odpowiada wybranemu zespołowi.")
         return band_id
     if band_name:
         for b in bank.list_bands():
@@ -411,11 +426,7 @@ def _resolve_band_id(bank: ClipBank, band_id: str | None, band_name: str, genre:
                 return b["band_id"]
         created = bank.create_band(name=band_name.strip(), genre=genre, style=style)
         return created["band_id"]
-    bands = bank.list_bands()
-    if bands:
-        return bands[0]["band_id"]
-    created = bank.create_band(name="Zaimportowany zespół", genre=genre, style=style)
-    return created["band_id"]
+    raise ValueError("Wybierz zespół dla materiałów bez nazwy zespołu.")
 
 
 def import_items(
@@ -425,6 +436,7 @@ def import_items(
     band_id: str | None = None,
     overrides: dict | None = None,
     stability_wait_s: float = 0.0,
+    thumbnail: bool = True,
 ) -> dict:
     """Import single/multiple MP4s, folders, JSON manifests, ZIPs or Google Takeout archives.
 
@@ -476,6 +488,9 @@ def import_items(
                 if e["stem"]:
                     by_stem.setdefault(e["stem"], e)
 
+        if len(jsons) > 1:
+            global_defaults.pop("band_name", None)
+
         def _match_manifest_entry(vp: Path) -> dict:
             m = by_sidecar.get(vp.name.lower()) or by_basename.get(vp.name.lower()) or by_stem.get(vp.stem.lower())
             if m is not None:
@@ -516,15 +531,15 @@ def import_items(
                 meta = _match_manifest_entry(vp)
 
                 # Merge manifest metadata with manual overrides (manual overrides win)
-                b_name = ov.get("band_name") or meta.get("band_name") or global_defaults.get("band_name") or ""
+                b_name = meta.get("band_name") or ov.get("band_name") or global_defaults.get("band_name") or ""
                 genre = ov.get("genre") or meta.get("genre") or global_defaults.get("genre") or ""
                 style = ov.get("style") or meta.get("style") or global_defaults.get("style") or ""
                 prompt = ov.get("prompt") or meta.get("prompt") or ""
-                venue = ov.get("venue") or meta.get("venue") or _infer_venue(global_defaults.get("venue") or "", prompt, vp.name)
+                venue = ov.get("venue") or meta.get("venue") or _infer_venue(global_defaults.get("venue") or "", _positive(prompt), vp.name)
                 if venue not in ("concert", "studio"):
                     venue = "concert"
-                framing = ov.get("framing") or meta.get("framing") or _infer_framing("", prompt, vp.name)
-                instruments = ov.get("instruments") or meta.get("instruments") or _infer_instruments([], prompt, vp.name)
+                framing = ov.get("framing") or meta.get("framing") or _infer_framing("", _positive(prompt), vp.name)
+                instruments = ov.get("instruments") or meta.get("instruments") or _infer_instruments([], _positive(prompt), vp.name)
                 visible_musicians = ov.get("visible_musicians") or meta.get("visible_musicians") or []
                 model = ov.get("model") or meta.get("model") or global_defaults.get("model") or ""
                 origin = ov.get("origin") or meta.get("origin") or detect_origin(model, global_defaults.get("origin_hint") or vp.name)
@@ -536,10 +551,10 @@ def import_items(
                 target_bid = _resolve_band_id(bank, band_id or ov.get("band_id") or meta.get("band_id"), b_name, genre, style)
 
                 added = bank.add_clip(
-                    band_id=target_bid,
+                    band_id=target_bid, thumbnail=thumbnail,
                     video_path=vp,
                     venue=venue,
-                    vocal_mode="no_vocals",
+                    vocal_mode=meta.get("vocal_mode", "no_vocals"),
                     accepted=False,
                     allow_pending=True,
                     genre=genre,
@@ -556,6 +571,8 @@ def import_items(
                     seed=seed,
                     extra_meta={
                         "source_file": vp.name,
+                        **{k: meta.get(k) for k in ("venue_subtype", "aspect", "source_reference_name",
+                                                     "shot_type", "vocal_mode")},
                         "manifest_path": meta.get("manifest_path") or "",
                         "vocal_verified_by_user": False,
                         "raw_manifest_entry": meta.get("raw_manifest_entry"),

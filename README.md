@@ -1,4 +1,6 @@
-# VClipMk 1.0.15
+# VClipMk 1.0.16
+
+Bank GothicMetal obsługuje podział na studio, klub i stadion oraz gotowe klatki wokalistki dla LTX-2.5 A2V. Panel produkcji pokazuje liczbę dostępnych materiałów w wybranym formacie. [Import i testy planowania](reports/RAPORT_1_0_16_GOTHICMETAL.md).
 
 Wersja 1.0.15 ustawia **LTX-2.5 Audio-to-Video** jako domyślny silnik synchronizacji śpiewu: ujęcia śpiewającego wokalisty powstają od razu z obrazu startowego i izolowanego wokalu (Demucs z P2), w jednej kolejce ComfyUI ze zwykłym LTX, w 480p lub 720p zależnie od wolnej pamięci GPU. Dźwiękiem teledysku pozostaje oryginalny utwór. MuseTalk jest opcją eksperymentalną uruchamianą tylko ręcznie. Bank klipów przechowuje zaakceptowane obrazy startowe A2V zespołu (także z Google Flow), a „Przelicz ujęcia Lip-Sync” zastępuje wyniki MuseTalk w istniejących projektach bez utraty poprzednich wersji ([raport 1.0.15](reports/RAPORT_1_0_15_LTX_A2V_INTEGRATION.md); wybór silnika: [porównanie](reports/RAPORT_LIPSYNC_MODELS_COMPARISON.md)).
 

@@ -1080,11 +1080,14 @@ def plan_framing(win, ctx, members, st, state, force_no_vocals=False):
     allow_vocal = (not force_no_vocals) and bool(mus.get("allow_singing_lips")) and rec_mode in ("singing", "spoken", "whispered")
 
     solo = next((x for x in (ctx.get("_band_solos") or []) if x["start"] <= t0 < x["end"] and x.get("instrument")), None)
-    if solo:
+    if solo and not st.get("use_clip_bank"):
         feat = next((m for m in members if m.get("instrument_en") and solo["instrument"][:4] in (m.get("instrument_en") or "")), None)
         if feat:
             return "instrument_closeup", [feat["id"]], "no_vocals"
     plan = coverage_plan(members, win["kind"])
+    if st.get("use_clip_bank"):
+        from src.clipbank.store import DETAILS
+        plan = [entry for entry in plan if entry[0] not in DETAILS] or [("full_band", [m["id"] for m in members])]
     roomy = state.get("n_own", 99) >= 2 * max(1, state.get("n_venues", 1))
     if win["kind"] not in state["venues"] and plan[0][0] == "full_band" and (not state["venues"] or roomy):
         state["venues"].add(win["kind"])

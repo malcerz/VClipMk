@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from math import floor
 
 from src import paths
-from src.clipbank.store import ClipBank, aspect_from_dims, default_bank
+from src.clipbank.store import DETAILS, ClipBank, aspect_from_dims, default_bank
 from src.lipsync import a2v as A2V
 
 
@@ -118,6 +118,11 @@ def reject_reason(row, clip, catalog, uses):
     """1.0.14: ``None`` when the bank row may serve the planned clip, otherwise the concrete reason (Polish)."""
     if row["band_id"] != (catalog["band"] or {}).get("band_id"):
         return "inny zespół"
+    subtype = (row.get("meta") or {}).get("venue_subtype")
+    if clip.get("venue_subtype") and subtype != clip["venue_subtype"].lower():
+        return "inny rodzaj miejsca"
+    if row.get("framing") in DETAILS and not clip.get("lipsync_required"):
+        return "detal instrumentalny"
     if row["aspect"] != catalog["aspect"]:
         return f"proporcje {row['aspect']} ≠ {catalog['aspect']}"
     if not row["accepted"] or row["status"] != "accepted":
@@ -134,7 +139,7 @@ def reject_reason(row, clip, catalog, uses):
         if row["vocal_mode"] != "lipsync_base":
             return f"ujęcie Lip-Sync wymaga bazy wokalisty (lipsync_base), klip ma {row['vocal_mode']}"
         want_g = clip.get("vocalist_gender")
-        cat = str(row.get("category") or row.get("shot_type") or "").lower()
+        cat = str(row.get("category") or row.get("shot_type") or (row.get("meta") or {}).get("shot_type") or "").lower()
         if want_g == "female" and "male" in cat and "female" not in cat:
             return "płeć wokalisty niezgodna"
         if want_g == "male" and "female" in cat:
@@ -168,7 +173,7 @@ def rejection_summary(clip, catalog, uses) -> dict:
     return dict(out)
 
 
-def alternatives(clip, catalog, uses, ctx, preferred=None, counts=None):
+def alternatives(clip, catalog, uses, ctx, preferred=None, counts=None, previous=None):
     """Hard constraints followed by soft visual and musical preferences."""
     members = [m for m in (catalog["band"] or {}).get("lineup") or [] if m["id"] in (clip.get("member_ids") or [])]
     roles = {m.get("band_role") for m in members}
@@ -184,7 +189,7 @@ def alternatives(clip, catalog, uses, ctx, preferred=None, counts=None):
         if isinstance(bpm, (int, float)) and bpm > 0 and row["bpm"]:
             score += max(0, 1 - min(abs(row["bpm"] * k / bpm - 1) for k in (0.5, 1, 2)) * 5)
         cid = row["clip_id"]
-        return (cid != preferred, counts.get(cid, 0), -score, cid)
+        return (cid != preferred, counts.get(cid, 0), cid == previous, -score, cid)
 
     return sorted((row for row in catalog["clips"] if _compatible(row, clip, catalog, uses)), key=rank)
 
@@ -220,7 +225,7 @@ def a2v_images(perf_clips, catalog, bank=None) -> dict:
     for c in perf_clips:
         if A2V.is_a2v(c):
             row = AI.pick(bank, band["band_id"], venue=_venue(c), aspect=catalog["aspect"],
-                          gender=c.get("vocalist_gender"), used=used)
+                          gender=c.get("vocalist_gender"), vocalist_id=c.get("vocalist_id"), used=used)
             if row:
                 out[c["id"]] = row["path"]
     return out
@@ -286,6 +291,7 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
     weights = {c["id"]: sum(s["end_frame"] - s["start_frame"] for s in uses[c["id"]]) for c in perf_clips}
     total = sum(weights.values())
     counts = Counter()
+    previous = None
     candidates = {}
     cap = floor(total * st["clip_bank_max_share"] + 1e-6)
     locked = {cid: bid for cid, bid in (locked or {}).items() if bid}
@@ -323,12 +329,14 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
                     "bank_required_seconds", "consumes_ai_budget", "bank_blocked_pl", "bank_over_cap",
                     "bank_needs_refs", "bank_ref_warnings", "a2v_bank_image"):
             c.pop(key, None)
-        if cid in starts and not band.get("lineup"):
-            c["a2v_bank_image"] = starts[cid]  # the bible has no musicians of this band: bind the picture itself
+        if cid in starts:
+            c["a2v_bank_image"] = starts[cid]
+            c["bank_band_id"] = band["band_id"]
         if cid in selected or cid in over_cap:
-            rows = alternatives(c, catalog, uses[cid], ctx, preferred=replacements.get(cid), counts=counts)
+            rows = alternatives(c, catalog, uses[cid], ctx, preferred=replacements.get(cid), counts=counts, previous=previous)
             pick = rows[0]
             counts[pick["clip_id"]] += 1
+            previous = pick["clip_id"]
             mat_kind = "clip_bank_lipsync_base" if c.get("lipsync_required") else "clip_bank"
             c.update(material=mat_kind, bank_clip_id=pick["clip_id"], bank_band_id=pick["band_id"],
                      bank_file_path=pick["file_path"], bank_original_path=pick["original_path"],
@@ -339,7 +347,7 @@ def apply_bank_to_performance(perf_clips, shots, ctx, budget, bank=None, project
                 c["production_status"] = "lipsync_pending"
             if cid in over_cap:
                 c["bank_over_cap"] = True
-        elif catalog and not bank_off and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
+        elif catalog and cid not in starts and not bank_off and (not st["clip_bank_generate_missing"] or (band or catalog["explicit"]) and not support[cid][0]):
             ok, needs, _ = support.get(cid) or (False, [], [])
             if not st["clip_bank_generate_missing"]:
                 reason = "Wyłączono generowanie brakujących ujęć zespołu, a bank nie ma pasującego klipu."

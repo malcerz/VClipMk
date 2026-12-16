@@ -927,6 +927,11 @@ class ProductionView(QWidget):
         self.btn_bank_new.clicked.connect(self._bank_create_band)
         band_row.addWidget(self.btn_bank_new)
         cbl.addLayout(band_row)
+        self.bank_available = QLabel()
+        self.bank_available.setWordWrap(True)
+        cbl.addWidget(self.bank_available)
+        for combo in (self.cb_bank_band, self.band_venue, self.format_combo):
+            combo.currentIndexChanged.connect(self._bank_available)
 
         share_row = QHBoxLayout()
         share_row.addWidget(QLabel("Maks. udział banku w czasie występu:"))
@@ -990,6 +995,34 @@ class ProductionView(QWidget):
         if idx >= 0:
             self.cb_bank_band.setCurrentIndex(idx)
         self.cb_bank_band.blockSignals(False)
+        self._bank_available()
+
+    def _bank_available(self):
+        from src.clipbank import default_bank, a2v_images
+        from src.clipbank.store import DETAILS
+        bid = self.cb_bank_band.currentData()
+        if not bid or bid == "auto":
+            self.bank_available.setText("Wybierz zespół, aby sprawdzić dostępność materiałów.")
+            return
+        bank = default_bank()
+        aspect = self.format_combo.currentData() or "16:9"
+        venue = self.band_venue.currentData()
+        clips = bank.list_clips(band_id=bid)
+        images = a2v_images.entries(bank, bid)
+        lines = []
+        for v, label in a2v_images.VENUES.items():
+            if venue not in (v, "mixed"):
+                continue
+            rows = [r for r in clips if r["aspect"] == aspect and r["venue"] == v and r["accepted"]
+                    and r["status"] == "accepted" and r["vocal_mode"] == "no_vocals"
+                    and r["framing"] not in DETAILS and Path(r["file_path"]).is_file()]
+            n = sum(r["accepted"] and r["aspect"] == aspect and r["venue"] == v for r in images)
+            line = f"{label} {aspect} · klipy {len(rows)} · obrazy A2V {n}"
+            if v == "concert":
+                kinds = [r["meta"].get("venue_subtype") for r in rows]
+                line += f" · klub {kinds.count('club')} · stadion {kinds.count('stadium')}"
+            lines.append(line)
+        self.bank_available.setText("\n".join(lines))
 
     def _bank_create_band(self):
         name, ok = QInputDialog.getText(self, "Nowy zespół w Banku klipów", "Nazwa wirtualnego zespołu:")
@@ -1223,6 +1256,7 @@ class ProductionView(QWidget):
             for wdg in widgets:
                 wdg.blockSignals(False)
         self._band_enable()
+        self._bank_available()
 
     def _kind_filter(self, on_change):
         box = QComboBox()
@@ -1997,6 +2031,8 @@ class ProductionView(QWidget):
 
     def _apply_aspect_ui(self):
         """Previews follow the project proportions."""
+        if hasattr(self, "bank_available"):
+            self._bank_available()
         if not hasattr(self, "ed_thumb"):  # still building the pages
             return
         v = (self.format_combo.currentData() or "16:9") == "9:16"

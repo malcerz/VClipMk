@@ -41,7 +41,7 @@ def entries(bank, band_id: str) -> list[dict]:
     out = []
     for r in rows:
         p = bank.root / "bands" / band_id / "a2v_start" / r["file"]
-        if p.is_file():
+        if p.is_file() and p.resolve().parent == (bank.root / "bands" / band_id / "a2v_start").resolve():
             out.append({**r, "band_id": band_id, "path": str(p)})
     return out
 
@@ -55,7 +55,7 @@ def _save(bank, band_id: str, rows: list[dict]) -> None:
 
 
 def add(bank, band_id: str, source, *, venue: str, framing: str, gender: str, origin: str = "import",
-        accepted: bool = True) -> dict:
+        vocalist_id: str | None = None, accepted: bool = True) -> dict:
     """Copy one picture into the band. Orientation (16:9 / 9:16) is read from the picture; the same picture is
     stored once (SHA-256)."""
     from src.imagegen import imgutil
@@ -69,6 +69,12 @@ def add(bank, band_id: str, source, *, venue: str, framing: str, gender: str, or
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"Nie można odczytać obrazu {src_.name}: {e}") from e
     folder = _dir(bank, band_id)
+    singers = [m["id"] for m in bank.get_band(band_id).get("lineup") or []
+               if m.get("band_role") == "vocalist" and m.get("gender") in (None, gender)]
+    if not vocalist_id and len(singers) == 1:
+        vocalist_id = singers[0]
+    if (vocalist_id and vocalist_id not in singers) or (not vocalist_id and len(singers) > 1):
+        raise ValueError("Wskaż wokalistę tego zespołu.")
     sha = paths.sha256_file(src_)
     rows = entries(bank, band_id)
     same = next((r for r in rows if r["sha256"] == sha), None)
@@ -77,7 +83,7 @@ def add(bank, band_id: str, source, *, venue: str, framing: str, gender: str, or
     folder.mkdir(parents=True, exist_ok=True)
     name = f"a2v_{gender}_{venue}_{framing}_{sha[:10]}{src_.suffix.lower()}"
     shutil.copy2(src_, folder / name)
-    rec = {"file": name, "sha256": sha, "venue": venue, "framing": framing, "gender": gender,
+    rec = {"vocalist_id": vocalist_id, "file": name, "sha256": sha, "venue": venue, "framing": framing, "gender": gender,
            "aspect": aspect_from_dims(w, h), "width": w, "height": h, "origin": origin, "accepted": bool(accepted),
            "added_at": _now()}
     _save(bank, band_id, rows + [rec])
@@ -98,15 +104,26 @@ def remove(bank, band_id: str, sha256: str) -> None:
 
 
 def pick(bank, band_id: str, *, venue: str, aspect: str, gender: str | None = None, framing: str | None = None,
-         used: dict | None = None) -> dict | None:
+         vocalist_id: str | None = None, preferred=None, used: dict | None = None) -> dict | None:
     """Best accepted picture of THIS band for a shot: venue, orientation and gender must match; the requested
     framing and the least used picture are preferred. ``used`` ({sha: count}) spreads pictures over the shots."""
     used = used if used is not None else {}
+    candidates = [m["id"] for m in (bank.get_band(band_id) or {}).get("lineup") or []
+                  if m.get("band_role") == "vocalist" and (not gender or m.get("gender") in (None, gender))]
+    if candidates and vocalist_id and vocalist_id not in candidates:
+        return None
+    if len(candidates) > 1 and not vocalist_id:
+        return None
+    if not vocalist_id and candidates:
+        vocalist_id = candidates[0]
     rows = [r for r in entries(bank, band_id)
-            if r["accepted"] and r["venue"] == venue and r["aspect"] == aspect
+            if r["accepted"]
+            and (not vocalist_id or r.get("vocalist_id") == vocalist_id
+                 or (not r.get("vocalist_id") and (not candidates or candidates == [vocalist_id])))
+            and r["venue"] == venue and r["aspect"] == aspect
             and (gender not in GENDERS or r["gender"] == gender)]
     if not rows:
         return None
-    best = min(rows, key=lambda r: (used.get(r["sha256"], 0), r["framing"] != framing, r["file"]))
+    best = min(rows, key=lambda r: (r["path"] != preferred, used.get(r["sha256"], 0), r["framing"] != framing, r["file"]))
     used[best["sha256"]] = used.get(best["sha256"], 0) + 1
     return best

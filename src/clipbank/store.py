@@ -29,6 +29,7 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 VALID_ASPECTS = ("16:9", "9:16")
 ASPECT_DIR = {"16:9": "16x9", "9:16": "9x16"}
 VALID_VENUES = ("concert", "studio")
+DETAILS = {"instrument_closeup", "hands", "drums", "single_musician", "gear_detail"}
 VALID_STATUSES = ("pending", "accepted", "rejected")
 ORIGINS = ("Veo", "Omni", "LTX", "Wan", "import")
 
@@ -521,10 +522,11 @@ class ClipBank:
         source_project: str | None = None,
         clip_id: str | None = None,
         extra_meta: dict | None = None,
+        thumbnail: bool = True,
     ) -> dict:
         """Add a non-vocal band clip to the global ClipBank.
 
-        * Rejects vocal-synced clips (``vocal_mode != "no_vocals"`` or ``audio_binding`` set).
+        * Rejects vocal-synced clips (unknown vocal mode or ``audio_binding`` set).
         * Requires ``accepted=True`` unless ``allow_pending=True`` (used by external/Flow importer,
           which marks clips ``status="pending", accepted=False`` until explicitly approved by the user).
         * If the source clip has an audio stream (e.g. Veo / Google Flow), keeps the original file
@@ -535,7 +537,7 @@ class ClipBank:
             raise ValueError(f"Nieznany zespół w ClipBank: {band_id}")
         if venue not in VALID_VENUES:
             raise ValueError(f"Nieprawidłowe miejsce występu: {venue!r} (wymagane 'concert' lub 'studio').")
-        if vocal_mode != "no_vocals" or audio_binding:
+        if vocal_mode not in VALID_VOCAL_MODES or audio_binding:
             raise ValueError(
                 f"Klip wokalny / zsynchronizowany (vocal_mode={vocal_mode!r}) nie kwalifikuje się do globalnego banku klipów."
             )
@@ -552,6 +554,9 @@ class ClipBank:
         if w <= 0 or h <= 0:
             raise ValueError("Nie można określić rozdzielczości klipu (width/height) do rozdzielenia 16:9 i 9:16.")
         aspect = aspect_from_dims(w, h)
+        declared = (extra_meta or {}).get("aspect")
+        if declared and declared != aspect:
+            raise ValueError(f"Manifest {declared} ≠ film {aspect}")
         fps_v = float(fps or probed["fps"] or 24.0)
         dur_v = float(duration_seconds or probed["duration_seconds"] or 0.0)
         codec_v = str(probed.get("codec") or "")
@@ -592,7 +597,7 @@ class ClipBank:
 
         thumb_rel = ""
         thumb_dst = self.root / "thumbnails" / f"{cid}.jpg"
-        if _make_thumbnail(dst, thumb_dst):
+        if thumbnail and _make_thumbnail(dst, thumb_dst):
             thumb_rel = thumb_dst.relative_to(self.root).as_posix()
 
         band = self.get_band(band_id)
@@ -615,7 +620,7 @@ class ClipBank:
             "instruments": list(instruments or []),
             "visible_musicians": list(visible_musicians or []),
             "musician_refs": list(musician_refs or []),
-            "vocal_mode": "no_vocals",
+            "vocal_mode": vocal_mode,
             "bpm": float(bpm) if bpm is not None else None,
             "tempo_character": tempo_character or "",
             "motion_intensity": motion_intensity or "medium",
@@ -1042,7 +1047,7 @@ class ClipBank:
 
         scored = []
         for c in cands:
-            if c["clip_id"] in excl:
+            if c["clip_id"] in excl or c["framing"] in DETAILS:
                 continue
             if min_duration and c["duration_seconds"] > 0 and c["duration_seconds"] + 0.1 < min_duration:
                 continue

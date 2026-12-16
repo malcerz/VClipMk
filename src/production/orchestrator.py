@@ -1290,19 +1290,29 @@ class Orchestrator:
         store, used, done = self.image_store(), {}, []
         for c in clips:
             key = f"clip:{c['id']}:start"
-            if (store.slot(key) or {}).get("chosen"):
-                continue  # an existing keyframe is never replaced
-            path = c.get("a2v_bank_image")
-            if not path and band_id:
+            selected = c.get("bank_band_id") or band_id
+            if band_id and selected != band_id:
+                raise ValueError("Plan A2V i projekt wskazują różne zespoły.")
+            current = store.chosen_image(key) or {}
+            if current.get("bank_band_id") and current["bank_band_id"] != selected:
+                raise ValueError("Klatka startowa należy do innego zespołu.")
+            path = None
+            if selected:
                 bank = bank or default_bank()
                 venue = c.get("performance_venue") or ("concert" if c.get("shot_kind") == "performance_concert" else "studio")
-                row = AI.pick(bank, band_id, venue=venue, aspect=aspect, gender=c.get("vocalist_gender"), used=used) \
-                    if bank.get_band(band_id) else None
+                row = AI.pick(bank, selected, venue=venue, aspect=aspect, gender=c.get("vocalist_gender"),
+                              vocalist_id=c.get("vocalist_id"), preferred=c.get("a2v_bank_image"), used=used) \
+                    if bank.get_band(selected) else None
                 path = row and row["path"]
-            if not path or not Path(path).is_file():
+            if current.get("a2v_bank") and (not path or current.get("source_file_name") != Path(path).name):
+                raise ValueError(f"Klatka banku dla {c['id']} nie odpowiada aktualnemu planowi A2V.")
+            if current or not path or not Path(path).is_file():
                 continue
-            rec = store.import_image(key, path, note="obraz startowy A2V z Banku klipów")
-            store.update_image(rec["id"], a2v_bank=True)
+            store.add_image(key, src_path=path, choose=True, meta={
+                "model": "import", "workflow": "import", "a2v_bank": True, "bank_band_id": selected,
+                "source_file_name": Path(path).name, "generation_seconds": 0.0,
+                "prompt": "obraz startowy A2V z Banku klipów",
+            })
             store.set_accepted(key, True)
             done.append(c["id"])
         if done:
@@ -1328,7 +1338,7 @@ class Orchestrator:
             if not slot.get("accepted") or im.get("a2v_bank") or gender not in AI.GENDERS or not im.get("path"):
                 continue
             try:
-                AI.add(bank, band_id, store.abs(im["path"]), gender=gender, origin="project",
+                AI.add(bank, band_id, store.abs(im["path"]), gender=gender, origin="project", vocalist_id=c.get("vocalist_id"),
                        venue="concert" if c.get("performance_venue") == "concert" else "studio",
                        framing="medium_closeup")
                 saved.append(c["id"])

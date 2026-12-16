@@ -191,7 +191,11 @@ class AssetStore:
             self.ensure_slot(key)
             iid = self.next_image_id(key)
             dest = paths.ensure_inside(self.target_dir(key) / f"{iid}.png", "obraz")
-            if png_bytes is not None:
+            if (meta or {}).get("a2v_bank") and src_path:
+                import shutil
+                dest = dest.with_suffix(Path(src_path).suffix.lower())
+                shutil.copyfile(src_path, dest)
+            elif png_bytes is not None:
                 tmp = dest.with_suffix(".tmp")
                 tmp.write_bytes(png_bytes)
                 os.replace(tmp, dest)
