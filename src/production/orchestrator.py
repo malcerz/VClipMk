@@ -411,10 +411,15 @@ class Orchestrator:
         st.clear_error("scenario")
         st.set_running("scenario", label_pl="Generowanie scenariusza")
         try:
-            self._p1()
-            self._check()
             text, ace = self.lyrics_text()
-            self._p2(text, ace)
+            if concept is not None and self._concept_switch_ready():
+                # 1.0.17: a concept change rebuilds only the P3 stages that depend on it (Visual Bible → story →
+                # montage → shot plan → prompts → consistency); P1, P2 and the three concepts are never repeated
+                self.emit("scenario", label_pl="Zmiana koncepcji: analiza muzyki, tekst i koncepcje bez zmian", percent=35)
+            else:
+                self._p1()
+                self._check()
+                self._p2(text, ace)
             self._check()
             self._p3(text, ace, regenerate=regenerate, concept=concept, extra_hints=extra_hints)
             st.update(lambda d: d.update(current_stage="scenario"))
@@ -536,6 +541,23 @@ class Orchestrator:
         except Exception:  # noqa: BLE001
             return True
 
+    def _concept_switch_ready(self) -> bool:
+        """P1 analysis and the Director's concepts exist: a concept change can skip P1 / P2 entirely."""
+        cp = self.pdir / "director" / "work" / "concepts.json"
+        return (self.pdir / "analysis.json").is_file() and cp.is_file()
+
+    def concept_selection(self) -> dict:
+        """1.0.17: the concept the user / Director chose, read from the Director's state.json (the authoritative store,
+        written atomically) — not from the last export, which may be older (a run in progress or a failed run)."""
+        st = _read_json(self.pdir / "director" / "work" / "state.json") or {}
+        s = st.get("settings") or {}
+        i = s.get("chosen_concept")
+        i = None if i is None or isinstance(i, bool) else int(i)
+        items = ((_read_json(self.pdir / "director" / "work" / "concepts.json") or {}).get("concepts")) or []
+        c = items[i] if i is not None and 0 <= i < len(items) else {}
+        return {"index": i, "mode": s.get("concept_mode") or "auto", "id": c.get("id"), "title_pl": c.get("title_pl"),
+                "literalism_mode": c.get("literalism_mode"), "target_literal_pct": c.get("target_literal_pct")}
+
     def get_director(self, text=None):
         from src.director.engine import Director
         if self.director is not None and Path(self.director.pdir).resolve() != self.pdir.resolve():
@@ -547,6 +569,8 @@ class Orchestrator:
             if text is None:
                 text, _ = self.lyrics_text()
             self.director = Director(self.audio, cancelled=self.cancelled, lyrics_text=text, project_dir=self.pdir)
+        elif not self.worker_running("scenario"):
+            self.director.reload_if_changed()  # 1.0.17: never overwrite a newer state.json with a stale copy
         return self.director
 
     def lipsync_plan_summary(self) -> dict | None:
@@ -616,8 +640,11 @@ class Orchestrator:
             settings.update({"aesthetic": "custom", "custom_aesthetic": style})
         d.update_settings(settings)
         if concept is not None:
-            d.choose_concept(int(concept))
-            d.settings["concept_mode"] = "manual"
+            ch = d.choose_concept(int(concept), mode="manual")  # one atomic save: chosen_concept + concept_mode
+            from src import logging_hub as LH
+            LH.log("orchestrator", "INFO", f"Ręczny wybór koncepcji: {ch['id']} (indeks {ch['index']}) „{ch['title_pl']}” — "
+                                           f"{ch['label_pl']}, dosłowność={ch['target_literal_pct']}%; przebudowa tylko "
+                                           "zależnych etapów P3 (bez P1, P2 i generowania koncepcji)")
         t0 = time.perf_counter()
         from src.director.engine import STAGES as DST
         d.on_progress = lambda stg, frac, msg: self.emit("scenario", label_pl=f"Scenariusz: {msg}",
@@ -632,7 +659,7 @@ class Orchestrator:
         except InterruptedError as e:
             raise Cancelled(str(e)) from e
         self._check()
-        self._repair_prompts(d)
+        self._repair_prompts(d, min_stage="bible" if concept is not None else None)
         self._repair_band_definitions(d)
         folder, _ = d.export(note="P7.1 tryb prosty")
         self._install_bank_plan(folder)
@@ -642,7 +669,7 @@ class Orchestrator:
             pass
         self.state.add_timing("P3", time.perf_counter() - t0)
 
-    def _repair_prompts(self, d) -> list:
+    def _repair_prompts(self, d, min_stage=None) -> list:
         """1.0.3: the prompts stage may finish with a clip that still fails the deterministic check (e.g. a camera
         movement that contradicts the motion prompt after all LLM retries). Every Director stage is then 'done', so
         running the Director again would change nothing: such clips get one fresh regeneration (new variant)."""
@@ -664,7 +691,16 @@ class Orchestrator:
             except Exception:  # noqa: BLE001 — the scenario check reports what is still wrong
                 pass
         if bad and d.first_pending():
-            d.run()  # stages after prompts (consistency) are brought up to date
+            from src.director.engine import STAGES as DST
+            fp = d.first_pending()
+            if min_stage and DST.index(fp) < DST.index(min_stage):
+                # 1.0.17: a concept change never repeats interpretation / concepts: the first own stage that is
+                # really out of date (normally only the consistency check after the repaired prompts)
+                fp = next((st for st in DST[DST.index(min_stage):]
+                           if (d.state["stages"].get(st) or {}).get("status") != "done"
+                           or d.state["stages"][st].get("deps_fp") != d._deps(st)), None)
+            if fp:
+                d.run(from_stage=fp)  # stages after prompts (consistency) are brought up to date
         if bad:
             self.state.update(lambda d: d.setdefault("x_prompt_repairs", []).append(
                 {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "clips": bad, "fixed": fixed}))
@@ -1977,6 +2013,8 @@ class Orchestrator:
         lit = ep.get("literalism") or sb.get("literalism") or {}
         return {"version": d.name, "interpretation": body("interpretation.json", "interpretation") or {},
                 "concepts": concepts.get("concepts") or [], "chosen_concept": concepts.get("chosen_concept"),
+                "concept_mode": concepts.get("concept_mode") or ((concepts.get("config") or {}).get("concept_mode")),
+                "selection": self.concept_selection(),
                 "has_lyrics": has_lyrics, "literalism": lit,
                 "logline_pl": sp.get("logline_pl"), "synopsis_pl": sp.get("synopsis_pl"), "scenes": sp.get("scenes") or [],
                 "characters": bible.get("characters") or [], "locations": bible.get("locations") or [],

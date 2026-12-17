@@ -1,4 +1,6 @@
-# VClipMk 1.0.16
+# VClipMk 1.0.17
+
+Wersja 1.0.17 naprawia wybór koncepcji scenariusza: ręcznie zaznaczona koncepcja (także pierwsza, „1. Dosłowny — 100%”) ma pierwszeństwo przed wyborem automatycznym, nie jest kasowana przez odświeżanie widoku, zapisuje się atomowo (`chosen_concept` + `concept_mode=manual`) i przetrwa ponowne otwarcie projektu. Zmiana koncepcji przebudowuje tylko zależne etapy P3 (Visual Bible → historia → plan ujęć → prompty) bez powtarzania P1, P2 i generowania koncepcji ([raport 1.0.17](reports/RAPORT_1_0_17_CONCEPT_SELECTION_FIX.md)).
 
 Bank GothicMetal obsługuje podział na studio, klub i stadion oraz gotowe klatki wokalistki dla LTX-2.5 A2V. Panel produkcji pokazuje liczbę dostępnych materiałów w wybranym formacie. [Import i testy planowania](reports/RAPORT_1_0_16_GOTHICMETAL.md).
 

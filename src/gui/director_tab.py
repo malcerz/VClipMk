@@ -319,6 +319,8 @@ class DirectorTab(QWidget):
             except Exception as e:  # noqa: BLE001
                 self.status.setText(f"Reżyser niedostępny: {e}")
                 return None
+        elif not self.busy:
+            self.director.reload_if_changed()  # 1.0.17: the simple view may have changed the concept choice
         return self.director
 
     def audio_changed(self):

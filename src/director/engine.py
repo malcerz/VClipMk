@@ -17,6 +17,8 @@ it; editing a scene marks its own clips. Locked and approved items are kept
 verbatim by every regeneration.
 """
 import copy
+import os
+import threading
 import math
 import hashlib
 import json
@@ -48,6 +50,38 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+_WRITE_LOCK = threading.Lock()
+
+
+def _atomic_text(p, text):
+    """1.0.17: atomic write (temp file per thread + replace) that survives a reader holding the file for a moment —
+    Windows refuses ``os.replace`` with WinError 5 / 32 then (the GUI thread reads state.json while the scenario
+    task saves it); retried for up to ~5 s like ``production.state.atomic_write``."""
+    p = Path(p)
+    with _WRITE_LOCK:
+        tmp = p.with_name(f"{p.name}.{os.getpid()}_{threading.get_ident()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        for attempt in range(50):
+            try:
+                os.replace(tmp, p)
+                return
+            except PermissionError:
+                if attempt == 49:
+                    tmp.unlink(missing_ok=True)
+                    raise
+                time.sleep(0.1)
+
+
+def _concept_index(v):
+    """1.0.17: 0 is a valid concept index (C1); only None / invalid values mean 'no choice'."""
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
 class Director:
     def __init__(self, audio_path, settings=None, backend=None, cancelled=None, on_progress=None, on_call=None,
                  lyrics_text=None, alignment_path=None, analysis_path=None, subdir="director", project_dir=None):
@@ -74,7 +108,9 @@ class Director:
     # ----------------------------------------------------------- state
     def _load_state(self):
         p = self.work / "state.json"
+        self._state_mtime = None
         if p.exists():
+            self._state_mtime = p.stat().st_mtime_ns
             st = json.loads(p.read_text(encoding="utf-8"))
         else:
             st = {"format": "vclipmk.director.state", "format_version": 1, "created_at": now(),
@@ -89,19 +125,28 @@ class Director:
 
     def save(self):
         p = self.work / "state.json"
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.state, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(p)
+        _atomic_text(p, json.dumps(self.state, ensure_ascii=False, indent=1))
+        self._state_mtime = p.stat().st_mtime_ns
+
+    def reload_if_changed(self) -> bool:
+        """1.0.17: another Director object (the advanced Director tab) saved state.json: take its version instead of
+        overwriting it later with a stale in-memory copy (e.g. an old concept choice)."""
+        p = self.work / "state.json"
+        try:
+            m = p.stat().st_mtime_ns
+        except OSError:
+            return False
+        if m == getattr(self, "_state_mtime", None):
+            return False
+        self.state = self._load_state()
+        return True
 
     def out(self, stage):
         p = self.work / f"{stage}.json"
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
     def _write(self, stage, data):
-        p = self.work / f"{stage}.json"
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(p)
+        _atomic_text(self.work / f"{stage}.json", json.dumps(data, ensure_ascii=False, indent=1))
 
     def update_settings(self, settings, save=True):
         s = self.state["settings"]
@@ -279,6 +324,12 @@ class Director:
                                                          "message_pl": "Wybierz koncepcję w zakładce Koncepcja."}
                         self.save()
                         return self.status()
+                if st == "bible":
+                    from src import logging_hub as LH
+                    ch = self.concept_choice()
+                    LH.log("director", "INFO", f"Koncepcja dla etapów P3 (Visual Bible → historia → plan ujęć → prompty): "
+                                               f"{ch['id']} (indeks {ch['index']}) „{ch['title_pl']}” — {ch['label_pl']}, "
+                                               f"dosłowność={ch['target_literal_pct']}%, tryb={ch['mode']}")
                 self.on_progress(st, 0.0, f"{STAGES_PL[st]}…")
                 if self.cancelled():
                     raise InterruptedError("Generowanie anulowane.")
@@ -332,9 +383,13 @@ class Director:
                 if isinstance(i, int) and i < len(prev["concepts"]):
                     keep[i] = prev["concepts"][i]
         r = ST.concepts(self.llm, self.ctx, self._user(), self.out("interpretation"), keep=keep, nonce=nonce)
-        if self.settings.get("concept_mode") == "auto" or self.settings.get("chosen_concept") is not None:
-            if self.settings.get("chosen_concept") is None or self.settings["chosen_concept"] not in keep:
-                self.settings["chosen_concept"] = self._auto_concept(r["concepts"]) if self.settings.get("concept_mode") == "auto" else None
+        ch = _concept_index(self.settings.get("chosen_concept"))
+        if self.settings.get("concept_mode") == "manual":
+            # 1.0.17: a manual choice is a literalism SLOT (C1 = dosłowny, C2 = 50 %, C3 = artystyczny) — new concepts
+            # keep the user's slot; it is never replaced by the automatic choice
+            self.settings["chosen_concept"] = ch if ch is not None and ch < len(r["concepts"]) else None
+        elif ch is None or ch not in keep:
+            self.settings["chosen_concept"] = self._auto_concept(r["concepts"])
         self._finish("concepts", r, self._calls_since(n0), t0)
 
     def _auto_concept(self, items=None):
@@ -344,8 +399,24 @@ class Director:
 
     def concept(self):
         c = self.out("concepts")
-        i = self.settings.get("chosen_concept")
-        return None if c is None or i is None else c["concepts"][i]
+        i = _concept_index(self.settings.get("chosen_concept"))
+        if c is None or i is None or not 0 <= i < len(c.get("concepts") or []):
+            return None
+        return c["concepts"][i]
+
+    def concept_choice(self) -> dict:
+        """1.0.17: the active concept as one record (index 0 is a valid choice, never 'no choice')."""
+        from src.director import literalism as LIT
+        i = _concept_index(self.settings.get("chosen_concept"))
+        c = self.concept()
+        rec = {"index": i, "id": None, "title_pl": None, "mode": self.settings.get("concept_mode") or "auto",
+               "literalism_mode": None, "target_literal_pct": None, "label_pl": None}
+        if c is not None:
+            has_text = bool(((self.ctx or {}).get("lyrics") or {}).get("has_text", True))
+            spec = LIT.concept_spec(c, {"lyrics": {"has_text": has_text}}, index=i)
+            rec.update(id=c.get("id") or f"C{i + 1}", title_pl=c.get("title_pl"), literalism_mode=spec.get("mode"),
+                       target_literal_pct=spec.get("target_pct"), label_pl=spec.get("numbered_label_pl") or spec.get("label_pl"))
+        return rec
 
     def _locked_items(self, group, data):
         keep = set(self._locked(group)) | set(self._approved(group))
@@ -1145,10 +1216,26 @@ class Director:
         self._mark_output_changed("concepts", r, keep_downstream=self.settings.get("chosen_concept") != idx)
         self.save()
 
-    def choose_concept(self, idx):
+    def choose_concept(self, idx, mode="manual"):
+        """1.0.17: the user's choice wins over the automatic one: ``chosen_concept`` and ``concept_mode`` are written in
+        ONE atomic save of state.json (tmp + replace). Index 0 (C1 „Dosłowny — 100%”) is a valid choice."""
         self._guard_accepted()
-        self.settings["chosen_concept"] = idx
+        i = _concept_index(idx)
+        items = (self.out("concepts") or {}).get("concepts") or []
+        if i is None or (items and not 0 <= i < len(items)):
+            raise ValueError(f"Nieprawidłowy indeks koncepcji: {idx!r} (dostępne: 0–{max(len(items) - 1, 0)}).")
+        prev = (self.settings.get("chosen_concept"), self.settings.get("concept_mode"))
+        self.settings["chosen_concept"] = i
+        self.settings["concept_mode"] = mode
+        ch = self.concept_choice()
+        self.state["history"].append({"stage": "concepts", "at": now(), "event": "concept_chosen", "index": i,
+                                      "concept_id": ch["id"], "mode": mode, "literalism_mode": ch["literalism_mode"],
+                                      "target_literal_pct": ch["target_literal_pct"], "previous": list(prev)})
         self.save()
+        from src import logging_hub as LH
+        LH.log("director", "INFO", f"Wybrana koncepcja: {ch['id']} (indeks {i}) „{ch['title_pl']}” — {ch['label_pl']}, "
+                                   f"tryb={mode} (poprzednio: indeks {prev[0]}, tryb={prev[1]})")
+        return ch
 
     def _mark_output_changed(self, stage, data, keep_downstream):
         """Update the stage's output fingerprint. With ``keep_downstream`` the

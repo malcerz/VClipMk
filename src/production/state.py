@@ -271,7 +271,8 @@ class ProductionState:
         v = accepted.get("version")
         if v and (vers / v).exists():
             return vers / v
-        all_v = sorted(p for p in vers.iterdir() if p.is_dir())
+        import re
+        all_v = sorted(p for p in vers.iterdir() if p.is_dir() and re.fullmatch(r"v\d{3,}", p.name))
         return all_v[-1] if all_v else None
 
     def scenario_accepted_version(self):

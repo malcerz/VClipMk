@@ -2175,6 +2175,7 @@ class ProductionView(QWidget):
     def _finish_task(self, status, error=None):
         st = self.orch.state
         st.task_update(self.task_id, status=status, error=error, seconds=round(time.time() - (self.task_t0 or time.time()), 1))
+        self._concept_inflight = None  # 1.0.17
         self._set_running(False)
         self.task = None
         self.refresh_all()
@@ -2228,6 +2229,11 @@ class ProductionView(QWidget):
 
     def _set_running(self, on):
         self.cancel_btn.setEnabled(on)
+        try:
+            if getattr(self, "_concept_use_btn", None) is not None:
+                self._concept_use_btn.setEnabled(not on)
+        except RuntimeError:  # the button was rebuilt by a refresh
+            self._concept_use_btn = None
         self.pause_btn.setEnabled(on and self.task_stage in ("storyboard", "shots"))
         self.pause_btn.setText("Pauza")
         for b in (self.btn_scenario, self.btn_regen, self.btn_edit_scn, self.btn_band, self.btn_accept_scn, self.btn_reselect_bank,
@@ -2688,6 +2694,19 @@ class ProductionView(QWidget):
             self.concept_box.hide()
             return
         self.concept_box.show()
+        # 1.0.17: which radio is checked — in this order: the concept being generated right now, the user's pending
+        # (not yet applied) click, the Director's saved choice (state.json), the last export. A refresh (e.g. every
+        # event of a running storyboard task) never resets the user's click to the previous / automatic concept.
+        sel = sv.get("selection") or {}
+        saved = sel.get("index") if sel.get("index") is not None else sv.get("chosen_concept")
+        key = (str(getattr(self, "pdir", "")), tuple(c.get("id") for c in sv["concepts"]))
+        if getattr(self, "_concept_key", None) != key:
+            self._concept_key, self._concept_pending = key, None
+        inflight = getattr(self, "_concept_inflight", None) if self.busy() else None
+        pending = getattr(self, "_concept_pending", None)
+        if pending is not None and pending == saved and pending == sv.get("chosen_concept") and not self.busy():
+            pending = self._concept_pending = None  # applied and exported
+        checked = next((x for x in (inflight, pending, saved) if x is not None), None)
         self._concept_radios = []
         from PySide6.QtWidgets import QButtonGroup
         self._concept_group = QButtonGroup(self.concept_box)  # radios sit in separate cards: exclusive only in a group
@@ -2706,13 +2725,17 @@ class ProductionView(QWidget):
                 card_title = spec["numbered_label_pl"]
             else:
                 card_title = f"Koncepcja {i + 1}"
-            r = QRadioButton(card_title + (" (wybrana)" if i == sv.get("chosen_concept") else ""))
-            r.setChecked(i == sv.get("chosen_concept"))
+            tag = (" (generowanie…)" if i == inflight else " (wybrana)" if i == saved and saved == sv.get("chosen_concept")
+                   else " (wybrana — scenariusz nieprzebudowany)" if i == saved else "")
+            r = QRadioButton(card_title + tag)
+            r.setObjectName(f"concept_radio_{i}")
+            r.setChecked(i == checked)
             r.setStyleSheet("QRadioButton {font-weight:600;} QRadioButton::indicator {width:14px;height:14px;"
                             "border:2px solid #9fb3c8;border-radius:9px;background:#20232b;}"
                             "QRadioButton::indicator:checked {background:#4ea1ff;border-color:#4ea1ff;}")
             self._concept_group.addButton(r, i)
             r.toggled.connect(self._paint_concepts)
+            r.clicked.connect(lambda _=False, i=i: self._concept_clicked(i))
             self._concept_cards.append(box)
             self._concept_radios.append(r)
             bl.addWidget(r)
@@ -2726,7 +2749,12 @@ class ProductionView(QWidget):
         self._paint_concepts()
         use = QPushButton("Użyj\nzaznaczonej")
         use.setToolTip("Ponownie zbuduje scenariusz od wybranej koncepcji (bez ponownej analizy muzyki i interpretacji).")
+        use.setObjectName("concept_use_button")
+        use.setToolTip("Ponownie zbuduje scenariusz od wybranej koncepcji (bez ponownej analizy muzyki, tekstu i generowania "
+                       "koncepcji): Visual Bible, historia, plan ujęć i prompty.")
+        use.setEnabled(not self.busy())
         use.clicked.connect(self._use_concept)
+        self._concept_use_btn = use
         self.concept_layout.addWidget(use, 0, Qt.AlignVCenter)
         it = sv["interpretation"]
         stt, est = sv["statistics"], sv["estimate"]
@@ -2961,11 +2989,29 @@ class ProductionView(QWidget):
         self.btn_accept_scn.setEnabled(bool(chk["ok"]) and not accepted)
         self.btn_accept_scn.setToolTip("" if chk["ok"] else "Scenariusz musi zawierać poprawne sceny, ujęcia i klipy.")
 
+    def _concept_clicked(self, i):
+        self._concept_pending = int(i)
+
     def _use_concept(self):
-        for i, r in enumerate(getattr(self, "_concept_radios", [])):
-            if r.isChecked():
-                self.run_scenario(concept=i)
-                return
+        """1.0.17: the checked radio (index 0 = C1 „Dosłowny — 100%” is a valid choice) is applied as a MANUAL choice."""
+        grp = getattr(self, "_concept_group", None)
+        i = grp.checkedId() if grp is not None else -1
+        if i < 0:
+            i = getattr(self, "_concept_pending", None)
+        if i is None or i < 0:
+            QMessageBox.information(self, "Koncepcja", "Zaznacz koncepcję, której chcesz użyć.")
+            return
+        if self.busy():
+            self.activity.setText("Trwa inne zadanie — zaznaczenie zostaje zachowane; kliknij „Użyj zaznaczonej” po jego zakończeniu.")
+            return
+        from src import logging_hub as LH
+        items = (self.orch.scenario_summary() or {}).get("concepts") or [] if self.orch else []
+        c = items[i] if 0 <= i < len(items) else {}
+        LH.log("production", "INFO", f"GUI: „Użyj zaznaczonej” → koncepcja {c.get('id') or f'C{i + 1}'} (indeks {i}) "
+                                     f"„{c.get('title_pl')}”, dosłowność={c.get('target_literal_pct')}%")
+        self._concept_pending = i
+        self._concept_inflight = i
+        self.run_scenario(concept=i)
 
     # ---------------------------------------------------------------- stage 2 view
     def _refresh_storyboard(self):

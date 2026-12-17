@@ -37,6 +37,7 @@ def header(d, kind, version, status_detail):
                    "inputs_fingerprint": ctx["inputs_fingerprint"]},
         "model": getattr(d.llm.backend, "info", None) or {"backend": d.llm.backend.name},
         "config": {k: v for k, v in d.settings.items()},
+        "concept": d.concept_choice(),  # 1.0.17: the concept every exported file was built from
         "status": status_detail,
         "stages": {s: {"status": st[s]["status"], "finished_at": st[s].get("finished_at")} for s in STAGES},
         "warnings": ctx["warnings"], "needs_update_inputs": ctx["needs_update"],
@@ -46,7 +47,13 @@ def header(d, kind, version, status_detail):
 def export_version(d, note=None):
     root = paths.ensure_inside(d.dir / "versions", "wersje reżysera")
     version = _next_version(root)
-    folder = root / version
+    final = root / version
+    # 1.0.17: written into a hidden folder and renamed at the end — the GUI never reads a half-written version
+    # (a partial concepts.json made the stage view fall back to the previous / automatic concept)
+    folder = root / f".{version}.part"
+    if folder.exists():
+        import shutil
+        shutil.rmtree(folder)
     folder.mkdir(parents=True)
     val = d.validate_all()
     stale = [k for k, v in d.status().items() if v["status"] != "done"]
@@ -74,7 +81,8 @@ def export_version(d, note=None):
     dump("interpretation.json", {**H("interpretation"), "interpretation": (interp or {}).get("data"),
                                  "validation": (interp or {}).get("validation")})
     dump("concepts.json", {**H("concepts"), "concepts": (concepts or {}).get("concepts"),
-                           "chosen_concept": d.settings.get("chosen_concept"), "validation": (concepts or {}).get("validation")})
+                           "chosen_concept": d.settings.get("chosen_concept"), "concept_mode": d.settings.get("concept_mode"),
+                           "chosen_concept_id": d.concept_choice()["id"], "validation": (concepts or {}).get("validation")})
     dump("visual_bible.json", {**H("visual_bible"), "bible": (bible or {}).get("data"), "validation": (bible or {}).get("validation")})
     sp_scenes = []
     if m:
@@ -138,7 +146,11 @@ def export_version(d, note=None):
                                **({"performance": m["performance"]} if (m or {}).get("performance") else {})})
     (folder / "screenplay.md").write_text(_markdown(d, version, story, sp_scenes, bible, concepts, lines, m, pr), encoding="utf-8")
     (folder / "prompts.csv").write_text(_csv(m, pr), encoding="utf-8-sig")
-    rec = {"version": version, "at": now(), "status": status["overall"], "errors": len(val["errors"]), "note": note}
+    folder.replace(final)
+    folder = final
+    ch = d.concept_choice()
+    rec = {"version": version, "at": now(), "status": status["overall"], "errors": len(val["errors"]), "note": note,
+           "concept_index": ch["index"], "concept_id": ch["id"], "concept_mode": ch["mode"]}
     d.state["exports"].append(rec)
     d.save()
     return folder, rec
