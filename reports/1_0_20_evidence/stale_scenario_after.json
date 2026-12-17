@@ -1,0 +1,76 @@
+{
+ "chosen_image": {
+  "CLIP_003": {
+   "id": "CLIP_003_start_v002",
+   "sha256": "39b2dca987b3158eb5a97f188beab5c25051bc663d906b33b119d1dfa4e729ac",
+   "video_ready": null
+  },
+  "CLIP_016": {
+   "id": "CLIP_016_start_v002",
+   "sha256": "966baf0457454fb661ac5e7486a09f0fb33bbc7cd51a2cb6d7a2ab48aaddfc25",
+   "video_ready": null
+  }
+ },
+ "chosen_video": {
+  "CLIP_003": {
+   "version": "CLIP_003_v001",
+   "status": "needs_update",
+   "accepted": false,
+   "video_start_frame_sha256": "90b383f47a72c9187b913aff32716d9c15f3f8b8bf04e61181e1696e26cb6849"
+  },
+  "CLIP_016": {
+   "version": "CLIP_016_v001",
+   "status": "needs_update",
+   "accepted": false,
+   "video_start_frame_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5"
+  }
+ },
+ "shot_items": {
+  "CLIP_003": {
+   "status": "stale",
+   "stale": true,
+   "lipsync_status": null
+  },
+  "CLIP_016": {
+   "status": "stale",
+   "stale": true,
+   "lipsync_status": "pending"
+  }
+ },
+ "stage_status": {
+  "scenario": "accepted",
+  "storyboard": "needs_update",
+  "shots": "needs_update",
+  "edit": "review"
+ },
+ "pending_a2v": [
+  "CLIP_016"
+ ],
+ "p5_select_default": [
+  "CLIP_003",
+  "CLIP_016"
+ ],
+ "after_p5_queue_scan": {
+  "CLIP_003": {
+   "status": "needs_update",
+   "accepted": false,
+   "stale_reason_pl": "zmieniona klatka początkowa"
+  },
+  "CLIP_016": {
+   "status": "needs_update",
+   "accepted": false,
+   "stale_reason_pl": "zmieniona klatka początkowa"
+  }
+ },
+ "export_would_use": {
+  "CLIP_003": "CLIP_003_v001.mp4",
+  "CLIP_016": "CLIP_016_v001.mp4"
+ },
+ "check_pending_lipsync": [
+  "CLIP_016"
+ ],
+ "export_guard_1_0_20": {
+  "check_current_sources": "BLOCKED: Eksport zablokowany — Filmy nieaktualne względem zaakceptowanego obrazu startowego: CLIP_003 (film CLIP_003_v001 ≠ obraz CLIP_003_start_v002); CLIP_016 (film CLIP_016_v001 ≠ obraz CLIP_016_start_v002). Wygeneruj je ponownie („Generuj brakujące” / „Ponów Lip-Sync”) albo przywróć poprzedni obraz.",
+  "renderer_export_guard": "BLOCKED: Eksport zablokowany — filmy nieaktualne względem zaakceptowanego obrazu startowego: CLIP_003 (film CLIP_003_v001 ≠ obraz CLIP_003_start_v002); CLIP_016 (film CLIP_016_v001 ≠ obraz CLIP_016_start_v002) — wygeneruj je ponownie albo przywróć poprzedni obraz."
+ }
+}

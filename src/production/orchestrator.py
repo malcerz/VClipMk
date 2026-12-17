@@ -1336,52 +1336,165 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ 1.0.15 A2V start images (ClipBank)
     def _a2v_plan(self):
-        """(A2V clips of the exported plan, bank band the Visual Bible was built from, project aspect)."""
+        """(A2V clips of the exported plan in TIMELINE order, bank band the Visual Bible was built from, aspect)."""
         d = self.state.director_dir()
         ep = _read_json(d / "editing_plan.json") if d else None
         bible = (_read_json(d / "visual_bible.json") or {}).get("bible") if d else None
+        first = {}
+        for sh in (ep or {}).get("shots") or []:
+            if sh.get("clip_id") and sh["clip_id"] not in first:
+                first[sh["clip_id"]] = float(sh.get("start") or 0.0)
         clips = [c for c in (ep or {}).get("clips") or [] if A2V.is_a2v(c)]
+        clips.sort(key=lambda c: (first.get(c["id"], 1e9), c["id"]))
         return clips, ((bible or {}).get("band") or {}).get("bank_band_id"), self.aspect()
 
-    def apply_a2v_start_images(self, bank=None) -> list[str]:
-        """Give every singing shot without a keyframe the accepted start image of ITS band from the ClipBank."""
-        clips, band_id, aspect = self._a2v_plan()
-        if not clips:
-            return []
+    @staticmethod
+    def _a2v_venue(c) -> str:
+        return c.get("performance_venue") or ("concert" if c.get("shot_kind") == "performance_concert" else "studio")
+
+    def _a2v_current(self, store, clips, bank, band_id) -> dict:
+        """{clip_id: (sha256 used for the spread, from bank?, chosen manually?)} of the current start pictures."""
+        from src.clipbank import a2v_images as AI
+        by_file = {r["file"]: r["sha256"] for r in AI.entries(bank, band_id)} if band_id else {}
+        out = {}
+        for c in clips:
+            im = store.chosen_image(f"clip:{c['id']}:start") or {}
+            if not im:
+                continue
+            if im.get("a2v_bank"):
+                sha = im.get("a2v_bank_sha256") or by_file.get(im.get("source_file_name")) or im.get("sha256")
+                out[c["id"]] = (sha, True, bool(im.get("a2v_manual")))
+            else:
+                out[c["id"]] = (im.get("sha256"), False, True)
+        return out
+
+    def _a2v_import(self, store, cid, row, band_id, manual=False):
+        from src.clipbank import a2v_images as AI
+        key = f"clip:{cid}:start"
+        src = AI.cropped_copy(row, self.pdir / "work" / "a2v_crops") if row.get("crop") else Path(row["path"])
+        im = store.add_image(key, src_path=str(src), choose=True, meta={
+            "model": "import", "workflow": "import", "a2v_bank": True, "bank_band_id": band_id,
+            "source_file_name": Path(row["path"]).name, "a2v_bank_sha256": row["sha256"], "a2v_crop": row.get("crop"),
+            "a2v_look": row.get("look"), "a2v_manual": bool(manual), "generation_seconds": 0.0,
+            "prompt": "obraz startowy A2V z Banku klipów" + (" (wybrany ręcznie)" if manual else ""),
+        })
+        store.set_accepted(key, True)
+        return im
+
+    def _a2v_inputs(self, bank=None):
         from src.clipbank import a2v_images as AI
         from src.clipbank.store import default_bank
-        store, used, done = self.image_store(), {}, []
+        clips, band_id, aspect = self._a2v_plan()
         for c in clips:
-            key = f"clip:{c['id']}:start"
             selected = c.get("bank_band_id") or band_id
             if band_id and selected != band_id:
                 raise ValueError("Plan A2V i projekt wskazują różne zespoły.")
-            current = store.chosen_image(key) or {}
-            if current.get("bank_band_id") and current["bank_band_id"] != selected:
+        bank = (bank or default_bank()) if band_id else None
+        if bank is not None and not bank.get_band(band_id):
+            bank = None
+        if bank is not None:
+            AI.ensure_analysis(bank, band_id, aspect)
+        return clips, band_id, aspect, bank
+
+    def apply_a2v_start_images(self, bank=None) -> list[str]:
+        """Give every singing shot without a start picture an accepted picture of ITS band from the ClipBank.
+        1.0.20: all compatible pictures (venue, singer, orientation or a face-safe crop) are spread evenly in timeline
+        order, consecutive shots never share a picture; existing / manual pictures are kept (never an error)."""
+        clips, band_id, aspect, bank = self._a2v_inputs(bank)
+        if not clips or bank is None:
+            return []
+        from src.clipbank import a2v_images as AI
+        store, done = self.image_store(), []
+        for c in clips:
+            im = store.chosen_image(f"clip:{c['id']}:start") or {}
+            if im.get("bank_band_id") and im["bank_band_id"] != band_id:
                 raise ValueError("Klatka startowa należy do innego zespołu.")
-            path = None
-            if selected:
-                bank = bank or default_bank()
-                venue = c.get("performance_venue") or ("concert" if c.get("shot_kind") == "performance_concert" else "studio")
-                row = AI.pick(bank, selected, venue=venue, aspect=aspect, gender=c.get("vocalist_gender"),
-                              vocalist_id=c.get("vocalist_id"), preferred=c.get("a2v_bank_image"), used=used) \
-                    if bank.get_band(selected) else None
-                path = row and row["path"]
-            if current.get("a2v_bank") and (not path or current.get("source_file_name") != Path(path).name):
-                raise ValueError(f"Klatka banku dla {c['id']} nie odpowiada aktualnemu planowi A2V.")
-            if current or not path or not Path(path).is_file():
+        cur = self._a2v_current(store, clips, bank, band_id)
+        plan = AI.distribute(bank, band_id, [{**c, "performance_venue": self._a2v_venue(c)} for c in clips], aspect,
+                             fixed={cid: v[0] for cid, v in cur.items()})
+        for c in clips:
+            row = plan.get(c["id"])
+            if c["id"] in cur or not row or not Path(row["path"]).is_file():
                 continue
-            store.add_image(key, src_path=path, choose=True, meta={
-                "model": "import", "workflow": "import", "a2v_bank": True, "bank_band_id": selected,
-                "source_file_name": Path(path).name, "generation_seconds": 0.0,
-                "prompt": "obraz startowy A2V z Banku klipów",
-            })
-            store.set_accepted(key, True)
+            self._a2v_import(store, c["id"], row, band_id)
             done.append(c["id"])
         if done:
             from src import logging_hub as LH
-            LH.log("orchestrator.a2v", "INFO", f"Obrazy startowe A2V z Banku klipów: {', '.join(done)}")
+            LH.log("orchestrator.a2v", "INFO", "Obrazy startowe A2V z Banku klipów: " + ", ".join(
+                f"{cid}={plan[cid]['sha256'][:10]}" + (" (kadr)" if plan[cid].get("crop") else "") for cid in done))
         return done
+
+    def redistribute_a2v_start_images(self, bank=None, include_manual=False) -> list[dict]:
+        """Spread the band pictures evenly over ALL singing shots again (the user's own pictures and pictures chosen
+        by hand stay unless ``include_manual``). A changed picture is a new accepted version (history kept); the
+        A2V take that used the old one is marked for regeneration."""
+        clips, band_id, aspect, bank = self._a2v_inputs(bank)
+        if not clips or bank is None:
+            return []
+        from src.clipbank import a2v_images as AI
+        store = self.image_store()
+        cur = self._a2v_current(store, clips, bank, band_id)
+        keep = {cid: v[0] for cid, v in cur.items() if (v[2] and not include_manual) or not v[1]}
+        locked = {c["id"] for c in clips if (store.slot(f"clip:{c['id']}:start") or {}).get("locked")}
+        keep.update({cid: cur[cid][0] for cid in locked if cid in cur})
+        plan = AI.distribute(bank, band_id, [{**c, "performance_venue": self._a2v_venue(c)} for c in clips], aspect,
+                             fixed=keep)
+        changes = []
+        for c in clips:
+            row = plan.get(c["id"])
+            if not row or c["id"] in keep or (cur.get(c["id"]) or (None,))[0] == row["sha256"]:
+                continue
+            self._a2v_import(store, c["id"], row, band_id)
+            changes.append({"clip_id": c["id"], "from": (cur.get(c["id"]) or (None,))[0], "to": row["sha256"],
+                            "crop": row.get("crop"), "look": row.get("look")})
+        from src import logging_hub as LH
+        LH.log("orchestrator.a2v", "INFO", f"Równomierny rozkład obrazów startowych A2V: {len(changes)} zmian — "
+               + ", ".join(f"{x['clip_id']}→{x['to'][:10]}" for x in changes))
+        return changes
+
+    def a2v_bank_candidates(self, clip_id: str, bank=None) -> dict:
+        """Compatible bank pictures for one singing shot (for the manual choice), with their use in this project and
+        a warning when a neighbouring singing shot already shows the same picture or look."""
+        clips, band_id, aspect, bank = self._a2v_inputs(bank)
+        c = next((x for x in clips if x["id"] == clip_id), None)
+        if c is None or bank is None:
+            return {"clip_id": clip_id, "rows": [], "current": None}
+        from src.clipbank import a2v_images as AI
+        store = self.image_store()
+        cur = self._a2v_current(store, clips, bank, band_id)
+        rows = AI.compatible(bank, band_id, venue=self._a2v_venue(c), aspect=aspect, gender=c.get("vocalist_gender"),
+                             vocalist_id=c.get("vocalist_id"))
+        look_of = {r["sha256"]: r["look"] for r in rows}
+        i = [x["id"] for x in clips].index(clip_id)
+        neigh = [clips[j]["id"] for j in (i - 1, i + 1) if 0 <= j < len(clips)]
+        out = []
+        for r in rows:
+            users = [cid for cid, v in cur.items() if v[0] == r["sha256"]]
+            near = [n for n in neigh if n in cur and (cur[n][0] == r["sha256"] or look_of.get(cur[n][0]) == r["look"])]
+            out.append({"sha256": r["sha256"], "file": r["file"], "path": r["path"], "aspect": r["aspect"],
+                        "venue": r["venue"], "crop": r.get("crop"), "look": r["look"], "used_by": users,
+                        "neighbour_conflict": near, "current": (cur.get(clip_id) or (None,))[0] == r["sha256"]})
+        return {"clip_id": clip_id, "current": (cur.get(clip_id) or (None,))[0], "rows": out, "aspect": aspect}
+
+    def choose_a2v_bank_image(self, clip_id: str, sha256: str, bank=None) -> dict:
+        """Manual choice of an alternative bank start picture for one singing shot (accepted, kept on redistribution)."""
+        clips, band_id, aspect, bank = self._a2v_inputs(bank)
+        c = next((x for x in clips if x["id"] == clip_id), None)
+        if c is None or bank is None:
+            raise ValueError(f"{clip_id} nie jest ujęciem A2V zespołu z Banku klipów.")
+        from src.clipbank import a2v_images as AI
+        row = next((r for r in AI.compatible(bank, band_id, venue=self._a2v_venue(c), aspect=aspect,
+                                             gender=c.get("vocalist_gender"), vocalist_id=c.get("vocalist_id"))
+                    if r["sha256"] == sha256), None)
+        if row is None:
+            raise ValueError("Ten obraz nie pasuje do ujęcia (inny zespół, wokalista, miejsce lub orientacja).")
+        if (self.image_store().slot(f"clip:{clip_id}:start") or {}).get("locked"):
+            raise ValueError(f"Klatka {clip_id} jest zablokowana.")
+        im = self._a2v_import(self.image_store(), clip_id, row, band_id, manual=True)
+        from src import logging_hub as LH
+        LH.log("orchestrator.a2v", "INFO", f"{clip_id}: ręcznie wybrany obraz startowy A2V z banku {sha256[:10]}"
+               + (" (kadr wokół twarzy)" if row.get("crop") else ""))
+        return im
 
     def save_a2v_start_images(self, bank=None) -> list[str]:
         """After the user accepted the storyboard: keep the singer keyframes in the definition of the band."""
@@ -1516,6 +1629,8 @@ class Orchestrator:
                     if float(s.get("end") or 0.0) > rs and float(s.get("start") or 0.0) < re_}
             wanted = in_r if wanted is None else wanted & in_r
         vs = self.video_store()
+        from src.videogen import currency as CUR
+        ia, va = self.state.images(), vs.data
         out = []
         for c in ep.get("clips") or []:
             cid = c.get("id") or c.get("clip_id")
@@ -1527,7 +1642,9 @@ class Orchestrator:
             ab = c.get("audio_binding") or {}
             start = float(ab.get("start_s") if ab.get("start_s") is not None else c.get("anchor_s") or 0.0)
             v = vs.chosen_video(cid)
-            if not force and A2V.is_a2v_take(v) and A2V.bound_to(v, start):
+            # 1.0.20: a take bound to the right song position but made from another start image is NOT done
+            fresh = CUR.clip_currency(ia, va, cid)["current"] is not False
+            if not force and A2V.is_a2v_take(v) and A2V.bound_to(v, start) and fresh:
                 continue
             out.append(cid)
         return out
@@ -1707,6 +1824,27 @@ class Orchestrator:
         st.add_timing("P5.5_lipsync", time.perf_counter() - t_ls)
         self.emit("shots", "lipsync_done", label_pl=f"Zakończono Lip-Sync ({len(registered)}/{total_jobs} klipów)")
         return {"processed": len(registered), "results": qres.get("results") or [], "queue": qres}
+
+    def check_current_sources(self, preview: bool = False, range_seconds=None, plan=None) -> list[dict]:
+        """1.0.20: every film of the montage must be made from the CURRENT accepted start image (SHA-256).
+        Final export: refused while any used film is stale. Preview: allowed, with a warning in the log."""
+        from src import logging_hub as LH
+        from src.videogen import currency as CUR
+        d = self.state.director_dir()
+        ep = plan or (_read_json(d / "editing_plan.json") if d else None)
+        used = {s.get("clip_id") for s in (ep or {}).get("shots") or []
+                if range_seconds is None or (float(s.get("end") or 0) > float(range_seconds[0])
+                                             and float(s.get("start") or 0) < float(range_seconds[1]))}
+        stale = CUR.stale_clips(self.state.images(), self.state.videos(), used)
+        if not stale:
+            return []
+        msg = ("Filmy nieaktualne względem zaakceptowanego obrazu startowego: " + CUR.describe(stale) +
+               ". Wygeneruj je ponownie („Generuj brakujące” / „Ponów Lip-Sync”) albo przywróć poprzedni obraz.")
+        if preview:
+            LH.log("export", "WARNING", "Podgląd z nieaktualnymi ujęciami — " + msg)
+            return stale
+        LH.log("export", "ERROR", "Eksport zablokowany — " + msg)
+        raise RuntimeError("Eksport zablokowany — " + msg)
 
     def check_pending_lipsync(self, range_seconds=None) -> list[str]:
         """Return clip IDs whose Lip-Sync is required (and not waived) in the project or target excerpt,
@@ -1907,6 +2045,7 @@ class Orchestrator:
         t0 = time.perf_counter()
         try:
             self._install_bank_plan()
+            self.check_current_sources(preview=preview, range_seconds=range_seconds)  # P3 plan: fail before re-planning
             pending_ls = self.check_pending_lipsync(range_seconds=range_seconds)
             if pending_ls and not preview:
                 raise RuntimeError(
@@ -1917,7 +2056,7 @@ class Orchestrator:
             prev = (st.data.get("x_edit") or {}).get("plan_key")
             # 1.0.14: planner revision is part of the key — P6 plans cached by 1.0.13 may have dropped vocal shots
             plan_key = json.dumps({**{k: edit_settings.get(k) for k in ("mode", "intensity", "transitions")},
-                                   "planner_rev": "1.0.14-vocal-anchors"}, sort_keys=True)
+                                   "planner_rev": "1.0.20-a2v-anchors"}, sort_keys=True)
             cur = STORE.EditingStore(self.pdir).load()
             fp_shots = st.fingerprint("shots")
             settings = edit_settings["production"]
@@ -1945,6 +2084,7 @@ class Orchestrator:
                 plan["subtitles"]["show_lyrics"] = bool(edit_settings.get("show_lyrics"))
                 STORE.EditingStore(self.pdir).save(plan)
             st.update(lambda d: d.update(x_edit={"plan_key": plan_key, "shots_fp": fp_shots, "settings": edit_settings}))
+            self.check_current_sources(preview=preview, range_seconds=range_seconds, plan=plan)  # the real montage
             st.add_timing("P6", time.perf_counter() - t0)
             t1 = time.perf_counter()
             ext = settings.get("container", "mp4")
@@ -1982,7 +2122,7 @@ class Orchestrator:
             res = ENG.produce(self.pdir, plan, settings, out, range_seconds=range_seconds,
                               on_progress=lambda ev: self.emit("edit", label_pl=_p7_label(ev), percent=ev.get("percent"),
                                                                eta_s=ev.get("eta_s"), event=ev),
-                              cancel_check=self.cancelled)
+                              cancel_check=self.cancelled, allow_stale_sources=preview)
             rend_info = res.get("render") or {}
             if rend_info.get("cancelled"):
                 raise Cancelled("Anulowano")
@@ -1997,6 +2137,7 @@ class Orchestrator:
                    "codec": res["render"]["encoder"]["actual_encoder"], "size_bytes": res["render"]["output_size_bytes"],
                    "duration_s": res["render"]["expected_duration_s"], "sync_pass": res["render"]["sync_verification"].get("pass"),
                    "seconds": res["total_seconds"], "lipsync_render_check": res.get("lipsync_render_check"),
+                   "a2v_sync": _a2v_summary(res["render"].get("a2v_sync")),
                    "postprocess": {k: (res.get("postprocess") or {}).get(k)
                                                                     for k in ("segments", "cache_hits", "processed", "skipped")}}
             if not preview:
@@ -2296,6 +2437,18 @@ def _p4_label(ev):
 
 def _p5_label(ev):
     return ev.get("message_pl") or (f"Klip {ev.get('clip_id')}: {ev.get('stage')}" if ev.get("clip_id") else f"Ujęcia: {ev.get('event')}")
+
+
+def _a2v_summary(a):
+    """1.0.20: compact A2V synchronisation evidence of one export (stored in production.json)."""
+    if not a:
+        return None
+    m = a.get("measured") or {}
+    return {"plan_pass": (a.get("plan") or {}).get("pass"), "plan_max_error_frames": (a.get("plan") or {}).get("max_abs_error_frames"),
+            "ffmpeg_pass": (a.get("ffmpeg") or {}).get("pass"),
+            "ffmpeg_max_error_frames": max((abs(r["error_frames"]) for r in (a.get("ffmpeg") or {}).get("rows") or []), default=None),
+            "measured_pass": m.get("pass"), "measured_max_drift_frames": m.get("max_abs_drift_frames"),
+            "measured_shots": len(m.get("shots") or []), "stale_sources": a.get("stale_sources")}
 
 
 def _p7_label(ev):

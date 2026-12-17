@@ -23,6 +23,7 @@ from fractions import Fraction
 
 from src.director import pacing as P3_PACING
 from src.director import planner as P3_PLANNER
+from src.editing import sync_verify as SV
 from src.editing import timeline as TL
 
 EDIT_MODES = {
@@ -486,10 +487,20 @@ def build_editing_plan(
             target = min(max(req_target if req_target else lo + (hi - lo) * bias, lo), hi)
 
             # Partition [s0, s1) around locked shots inside this scene
-            sc_locked = sorted(
-                [ls for ls in fixed_shots if int(ls["start_frame"]) >= s0 and int(ls["end_frame"]) <= s1],
-                key=lambda x: int(x["start_frame"]),
-            )
+            sc_locked = []
+            for ls in fixed_shots:
+                if int(ls["start_frame"]) >= s0 and int(ls["end_frame"]) <= s1:
+                    sc_locked.append(ls)
+                elif ls.get("vocal_anchor") and int(ls["start_frame"]) < s1 and s0 < int(ls["end_frame"]):
+                    # 1.0.20: a Lip-Sync anchor crossing a scene boundary is kept on both sides of it (the part in
+                    # this scene); it used to be dropped and its song range re-cut with cutaways.
+                    part = copy.deepcopy(ls)
+                    part["start_frame"] = max(int(ls["start_frame"]), s0)
+                    part["end_frame"] = min(int(ls["end_frame"]), s1)
+                    part["scene_id"] = sid
+                    if part["end_frame"] > part["start_frame"]:
+                        sc_locked.append(part)
+            sc_locked.sort(key=lambda x: int(x["start_frame"]))
             gaps = []
             cur = s0
             for ls in sc_locked:
@@ -624,6 +635,18 @@ def build_editing_plan(
             new_shots.extend(scene_raw_shots)
 
         shots = new_shots
+
+    # 1.0.20: LTX A2V / Lip-Sync takes are fixed anchors on the song axis. Whatever the mode or intensity, the
+    # shots that show them keep source_in = (shot start - take audio start) at speed 1.0; a head or tail the take
+    # does not cover goes to the neighbouring cutaway (the cut moves, the picture never slides against the vocal).
+    a2v_anchors = SV.anchors_from_assets(getattr(bundle, "video_assets", None))
+    if a2v_anchors:
+        shots, fit_notes = SV.fit_anchors(shots, a2v_anchors, bundle.clip_probes, fps)
+        shots = SV.lock_anchors(shots, a2v_anchors, bundle.clip_probes, fps)
+        notes.extend(fit_notes)
+        n_a = sum(1 for s in shots if s.get("clip_id") in a2v_anchors)
+        if n_a:
+            notes.append(f"Lip-Sync: {n_a} ujęć A2V zakotwiczonych w czasie utworu (prędkość 1,0, bez przesunięcia).")
 
     # Final numbering, exact times, timecodes, lyrics mapping, and text_overlay attachment
     for idx, s in enumerate(shots, 1):

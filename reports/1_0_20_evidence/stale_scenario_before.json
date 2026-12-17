@@ -1,0 +1,68 @@
+{
+ "chosen_image": {
+  "CLIP_003": {
+   "id": "CLIP_003_start_v002",
+   "sha256": "0a1c02073eb5aa05c14112097d9b3f43f5a0ebbcaddc58c37614d9b5a6aa968f",
+   "video_ready": null
+  },
+  "CLIP_016": {
+   "id": "CLIP_016_start_v002",
+   "sha256": "3433102a0ebcaa455c5ecb45e135d45d42e2b2c2bb63009ab63aa1bb90c72021",
+   "video_ready": null
+  }
+ },
+ "chosen_video": {
+  "CLIP_003": {
+   "version": "CLIP_003_v001",
+   "status": "approved",
+   "accepted": true,
+   "video_start_frame_sha256": "90b383f47a72c9187b913aff32716d9c15f3f8b8bf04e61181e1696e26cb6849"
+  },
+  "CLIP_016": {
+   "version": "CLIP_016_v001",
+   "status": "approved",
+   "accepted": true,
+   "video_start_frame_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5"
+  }
+ },
+ "shot_items": {
+  "CLIP_003": {
+   "status": "accepted",
+   "stale": true,
+   "lipsync_status": null
+  },
+  "CLIP_016": {
+   "status": "accepted",
+   "stale": false,
+   "lipsync_status": "done"
+  }
+ },
+ "stage_status": {
+  "scenario": "review",
+  "storyboard": "needs_update",
+  "shots": "needs_update",
+  "edit": "review"
+ },
+ "pending_a2v": [],
+ "p5_select_default": [
+  "CLIP_003",
+  "CLIP_016"
+ ],
+ "after_p5_queue_scan": {
+  "CLIP_003": {
+   "status": "needs_update",
+   "accepted": false,
+   "stale_reason_pl": "zmieniona klatka początkowa"
+  },
+  "CLIP_016": {
+   "status": "needs_update",
+   "accepted": false,
+   "stale_reason_pl": "zmieniona klatka początkowa"
+  }
+ },
+ "export_would_use": {
+  "CLIP_003": "CLIP_003_v001.mp4",
+  "CLIP_016": "CLIP_016_v001.mp4"
+ },
+ "check_pending_lipsync": []
+}

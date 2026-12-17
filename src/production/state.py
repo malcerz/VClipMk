@@ -470,10 +470,13 @@ class ProductionState:
                             "audio_start_s": ab.get("start_s"), "audio_end_s": ab.get("end_s")})
                 continue
             wrong = cur_fmt in FMT.ASPECTS and FMT.aspect_of(v.get("width"), v.get("height")) not in (None, cur_fmt)
-            stale = bool(c.get("stale_reason_pl") or v.get("stale")) or wrong or (
-                not ls_done and v.get("start_frame_sha256") and kf.get(cid)
-                and v["start_frame_sha256"] not in kf[cid] and not v.get("procedural")
-            )
+            # 1.0.20: the film must come from the CURRENT start image (SHA-256) — for an A2V take too; a take made
+            # from a replaced picture is not a valid Lip-Sync result and is never shown as accepted
+            kf_changed = bool(v.get("start_frame_sha256") and kf.get(cid) and v["start_frame_sha256"] not in kf[cid]
+                              and not v.get("procedural") and "clip_bank" not in (v.get("generator"), v.get("mode")))
+            if kf_changed:
+                ls_done = False
+            stale = bool(c.get("stale_reason_pl") or v.get("stale")) or wrong or kf_changed
             ls_err = (c or {}).get("lipsync_error")
             # 1.0.14: a finished MuseTalk take whose QC did not verify mouth animation waits for the user's decision
             ls_review = (c or {}).get("lipsync_review_pending")
@@ -482,7 +485,7 @@ class ProductionState:
                 ls_status = "done" if ls_done else ("review" if ls_review_rec else "error" if ls_err else "pending")
             else:
                 ls_status = "done" if ls_done else None
-            st = ("stale" if wrong and not c.get("locked") else
+            st = ("stale" if (wrong and not c.get("locked")) or kf_changed else
                   "review" if (ls_req and not ls_done and ls_review_rec) else
                   "stale" if (ls_req and not ls_done) else
                   "accepted" if c.get("accepted") else
@@ -496,6 +499,9 @@ class ProductionState:
                         "chosen": c.get("chosen"), "prompt": v.get("prompt"), "model": v.get("model"),
                         "procedural": bool(v.get("procedural")), "seconds": v.get("duration_seconds") or (v.get("benchmark") or {}).get("total_seconds"),
                         "locked": bool(c.get("locked")), "stale": bool(stale), "format_mismatch": wrong,
+                        "start_image_changed": kf_changed,
+                        "stale_reason_pl": c.get("stale_reason_pl") or ("zmieniono obraz startowy — film wymaga "
+                                                                         "regeneracji" if kf_changed else None),
                         "width": v.get("width"), "height": v.get("height"),
                         "bank_material": bool(material) and not ls_req,
                         "bank_clip_id": v.get("bank_clip_id") or (material or {}).get("bank_clip_id"),

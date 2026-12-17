@@ -1,0 +1,477 @@
+{
+ "band": "gothicmetal",
+ "aspect": "9:16",
+ "timeline_order": [
+  "CLIP_016",
+  "CLIP_018",
+  "CLIP_019",
+  "CLIP_021",
+  "CLIP_023",
+  "CLIP_025"
+ ],
+ "before": [
+  {
+   "clip_id": "CLIP_016",
+   "image_id": "CLIP_016_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_016_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_018",
+   "image_id": "CLIP_018_start_v001",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": null,
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": false,
+   "film": "CLIP_018_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_019",
+   "image_id": "CLIP_019_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_019_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_021",
+   "image_id": "CLIP_021_start_v001",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": null,
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": false,
+   "film": "CLIP_021_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_023",
+   "image_id": "CLIP_023_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_023_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_025",
+   "image_id": "CLIP_025_start_v001",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": null,
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": false,
+   "film": "CLIP_025_v001",
+   "film_status": "approved",
+   "film_current": true
+  }
+ ],
+ "candidates_CLIP_018": {
+  "clip_id": "CLIP_018",
+  "current": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "rows": [
+   {
+    "sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+    "file": "a2v_female_concert_medium_closeup_dafc022e92.jpg",
+    "aspect": "9:16",
+    "venue": "concert",
+    "crop": null,
+    "look": "dafc022e92",
+    "used_by": [
+     "CLIP_016",
+     "CLIP_019",
+     "CLIP_023"
+    ],
+    "neighbour_conflict": [
+     "CLIP_016",
+     "CLIP_019"
+    ],
+    "current": false
+   },
+   {
+    "sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+    "file": "a2v_female_concert_medium_closeup_e93918af42.jpg",
+    "aspect": "9:16",
+    "venue": "concert",
+    "crop": null,
+    "look": "dafc022e92",
+    "used_by": [
+     "CLIP_018",
+     "CLIP_021",
+     "CLIP_025"
+    ],
+    "neighbour_conflict": [
+     "CLIP_016",
+     "CLIP_019"
+    ],
+    "current": true
+   },
+   {
+    "sha256": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+    "file": "a2v_female_concert_medium_closeup_60693f9460.jpg",
+    "aspect": "16:9",
+    "venue": "concert",
+    "crop": [
+     445,
+     0,
+     426,
+     756
+    ],
+    "look": "60693f9460",
+    "used_by": [],
+    "neighbour_conflict": [],
+    "current": false
+   },
+   {
+    "sha256": "95fc3c21045591991af7ffbb5fb98771ca46829b5a8560c85ccecec100155e81",
+    "file": "a2v_female_concert_medium_closeup_95fc3c2104.jpg",
+    "aspect": "16:9",
+    "venue": "concert",
+    "crop": [
+     445,
+     0,
+     426,
+     756
+    ],
+    "look": "60693f9460",
+    "used_by": [],
+    "neighbour_conflict": [],
+    "current": false
+   }
+  ],
+  "aspect": "9:16"
+ },
+ "changes": [
+  {
+   "clip_id": "CLIP_018",
+   "from": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "to": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460"
+  },
+  {
+   "clip_id": "CLIP_019",
+   "from": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "to": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": "dafc022e92"
+  },
+  {
+   "clip_id": "CLIP_021",
+   "from": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "to": "95fc3c21045591991af7ffbb5fb98771ca46829b5a8560c85ccecec100155e81",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460"
+  },
+  {
+   "clip_id": "CLIP_025",
+   "from": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "to": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460"
+  }
+ ],
+ "after": [
+  {
+   "clip_id": "CLIP_016",
+   "image_id": "CLIP_016_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_016_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_018",
+   "image_id": "CLIP_018_start_v002",
+   "image_sha256": "523fdc1413f2da407c0eaa8fd06efe279e890a90bb16dead639b07c66949f2bc",
+   "bank_sha256": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_018_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_019",
+   "image_id": "CLIP_019_start_v002",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": "dafc022e92",
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": false,
+   "film": "CLIP_019_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_021",
+   "image_id": "CLIP_021_start_v002",
+   "image_sha256": "32f6bd12b29cd4989b350c628197ba4cf899bd28b25a37c00071c1c631bc297f",
+   "bank_sha256": "95fc3c21045591991af7ffbb5fb98771ca46829b5a8560c85ccecec100155e81",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_021_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_023",
+   "image_id": "CLIP_023_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_023_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_025",
+   "image_id": "CLIP_025_start_v002",
+   "image_sha256": "523fdc1413f2da407c0eaa8fd06efe279e890a90bb16dead639b07c66949f2bc",
+   "bank_sha256": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_025_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  }
+ ],
+ "second_run_changes": [],
+ "pending_a2v": [
+  "CLIP_018",
+  "CLIP_019",
+  "CLIP_021",
+  "CLIP_025"
+ ],
+ "camera_moves": {
+  "CLIP_016": "static",
+  "CLIP_018": "push_in",
+  "CLIP_019": "handheld",
+  "CLIP_021": "pull_back",
+  "CLIP_023": "lateral",
+  "CLIP_025": "arc"
+ },
+ "manual_choice": {
+  "clip_id": "CLIP_023",
+  "chosen_bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "crop": null
+ },
+ "after_manual": [
+  {
+   "clip_id": "CLIP_016",
+   "image_id": "CLIP_016_start_v001",
+   "image_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "bank_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+   "crop": null,
+   "look": null,
+   "size": [
+    756,
+    1344
+   ],
+   "manual": false,
+   "film": "CLIP_016_v001",
+   "film_status": "approved",
+   "film_current": true
+  },
+  {
+   "clip_id": "CLIP_018",
+   "image_id": "CLIP_018_start_v002",
+   "image_sha256": "523fdc1413f2da407c0eaa8fd06efe279e890a90bb16dead639b07c66949f2bc",
+   "bank_sha256": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_018_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_019",
+   "image_id": "CLIP_019_start_v002",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": "dafc022e92",
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": false,
+   "film": "CLIP_019_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_021",
+   "image_id": "CLIP_021_start_v002",
+   "image_sha256": "32f6bd12b29cd4989b350c628197ba4cf899bd28b25a37c00071c1c631bc297f",
+   "bank_sha256": "95fc3c21045591991af7ffbb5fb98771ca46829b5a8560c85ccecec100155e81",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_021_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_023",
+   "image_id": "CLIP_023_start_v002",
+   "image_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+   "crop": null,
+   "look": "dafc022e92",
+   "size": [
+    1512,
+    2688
+   ],
+   "manual": true,
+   "film": "CLIP_023_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  },
+  {
+   "clip_id": "CLIP_025",
+   "image_id": "CLIP_025_start_v002",
+   "image_sha256": "523fdc1413f2da407c0eaa8fd06efe279e890a90bb16dead639b07c66949f2bc",
+   "bank_sha256": "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3",
+   "crop": [
+    445,
+    0,
+    426,
+    756
+   ],
+   "look": "60693f9460",
+   "size": [
+    426,
+    756
+   ],
+   "manual": false,
+   "film": "CLIP_025_v001",
+   "film_status": "needs_update",
+   "film_current": false
+  }
+ ],
+ "third_run_keeps_manual": []
+}

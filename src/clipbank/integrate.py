@@ -221,14 +221,9 @@ def a2v_images(perf_clips, catalog, bank=None) -> dict:
     bank = bank or (ClipBank(catalog["root"]) if catalog.get("root") else None)
     if bank is None or not bank.get_band(band["band_id"]):
         return {}
-    used, out = {}, {}
-    for c in perf_clips:
-        if A2V.is_a2v(c):
-            row = AI.pick(bank, band["band_id"], venue=_venue(c), aspect=catalog["aspect"],
-                          gender=c.get("vocalist_gender"), vocalist_id=c.get("vocalist_id"), used=used)
-            if row:
-                out[c["id"]] = row["path"]
-    return out
+    # 1.0.20: every compatible picture is used, evenly, never the same one on two consecutive singing shots
+    clips = [{**c, "performance_venue": _venue(c)} for c in perf_clips if A2V.is_a2v(c)]
+    return {cid: row["path"] for cid, row in AI.distribute(bank, band["band_id"], clips, catalog["aspect"]).items()}
 
 
 def generation_support(clip, band, root=None, project_members=None, a2v_image=None):

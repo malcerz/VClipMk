@@ -1,0 +1,215 @@
+{
+ "export": "02 Kiedy umrę_ kochanie_2026-06-05_01_fdb0067d_20261217_1036_480p24_9x16.mp4",
+ "plan_check": {
+  "pass": true,
+  "checked_shots": 7,
+  "max_abs_error_frames": 0.001,
+  "issues": []
+ },
+ "ffmpeg_graph": {
+  "pass": true,
+  "rows": [
+   {
+    "shot_id": "SHOT_006",
+    "clip_id": "CLIP_016",
+    "input_index": 5,
+    "ffmpeg_input": "CLIP_016_v001.mp4",
+    "ffmpeg_trim": "[5:v]trim=start_frame=0:end_frame=91",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 812,
+    "song_time_of_take_frame": 33.8333,
+    "error_frames": 0.001
+   },
+   {
+    "shot_id": "SHOT_010",
+    "clip_id": "CLIP_018",
+    "input_index": 9,
+    "ffmpeg_input": "CLIP_018_v001.mp4",
+    "ffmpeg_trim": "[9:v]trim=start_frame=0:end_frame=62",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 1408,
+    "song_time_of_take_frame": 58.6667,
+    "error_frames": -0.001
+   },
+   {
+    "shot_id": "SHOT_013",
+    "clip_id": "CLIP_019",
+    "input_index": 12,
+    "ffmpeg_input": "CLIP_019_v001.mp4",
+    "ffmpeg_trim": "[12:v]trim=start_frame=0:end_frame=90",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 1695,
+    "song_time_of_take_frame": 70.625,
+    "error_frames": 0.0
+   },
+   {
+    "shot_id": "SHOT_016",
+    "clip_id": "CLIP_021",
+    "input_index": 15,
+    "ffmpeg_input": "CLIP_021_v001.mp4",
+    "ffmpeg_trim": "[15:v]trim=start_frame=0:end_frame=69",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 1992,
+    "song_time_of_take_frame": 83.0,
+    "error_frames": 0.0
+   },
+   {
+    "shot_id": "SHOT_026",
+    "clip_id": "CLIP_023",
+    "input_index": 25,
+    "ffmpeg_input": "CLIP_023_v001.mp4",
+    "ffmpeg_trim": "[25:v]trim=start_frame=0:end_frame=47",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 2787,
+    "song_time_of_take_frame": 116.125,
+    "error_frames": 0.0
+   },
+   {
+    "shot_id": "SHOT_027",
+    "clip_id": "CLIP_023",
+    "input_index": 26,
+    "ffmpeg_input": "CLIP_023_v001.mp4",
+    "ffmpeg_trim": "[26:v]trim=start_frame=45:end_frame=93",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 45.0,
+    "timeline_frame": 2832,
+    "song_time_of_take_frame": 118.0,
+    "error_frames": 0.0
+   },
+   {
+    "shot_id": "SHOT_031",
+    "clip_id": "CLIP_025",
+    "input_index": 30,
+    "ffmpeg_input": "CLIP_025_v001.mp4",
+    "ffmpeg_trim": "[30:v]trim=start_frame=0:end_frame=119",
+    "ffmpeg_speed_filter": null,
+    "head_handle_frames": 0,
+    "take_source_frame_at_shot_start": 0.0,
+    "timeline_frame": 3079,
+    "song_time_of_take_frame": 128.2917,
+    "error_frames": -0.001
+   }
+  ],
+  "issues": [],
+  "total_frames": 4392,
+  "filter_lines": 49
+ },
+ "measured": {
+  "pass": true,
+  "shots": [
+   {
+    "shot_id": "SHOT_006",
+    "clip_id": "CLIP_016",
+    "frames_compared": 87,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 7.2,
+    "mse_at_zero": 7.2,
+    "confidence": 25.5,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_010",
+    "clip_id": "CLIP_018",
+    "frames_compared": 58,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 6.71,
+    "mse_at_zero": 6.71,
+    "confidence": 27.78,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_013",
+    "clip_id": "CLIP_019",
+    "frames_compared": 86,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 6.98,
+    "mse_at_zero": 6.98,
+    "confidence": 36.3,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_016",
+    "clip_id": "CLIP_021",
+    "frames_compared": 65,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 7.28,
+    "mse_at_zero": 7.28,
+    "confidence": 19.29,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_026",
+    "clip_id": "CLIP_023",
+    "frames_compared": 43,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 6.91,
+    "mse_at_zero": 6.91,
+    "confidence": 20.68,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_027",
+    "clip_id": "CLIP_023",
+    "frames_compared": 44,
+    "expected_source_frame": 46,
+    "measured_drift_frames": 0,
+    "mse_best": 7.31,
+    "mse_at_zero": 7.31,
+    "confidence": 40.67,
+    "status": "ok"
+   },
+   {
+    "shot_id": "SHOT_031",
+    "clip_id": "CLIP_025",
+    "frames_compared": 115,
+    "expected_source_frame": 1,
+    "measured_drift_frames": 0,
+    "mse_best": 6.73,
+    "mse_at_zero": 6.73,
+    "confidence": 34.58,
+    "status": "ok"
+   }
+  ],
+  "max_abs_drift_frames": 0,
+  "desync": []
+ },
+ "audio_offset": [
+  {
+   "lag_ms": 0.0,
+   "window_s": [
+    35.0,
+    43.0
+   ]
+  },
+  {
+   "lag_ms": 0.0,
+   "window_s": [
+    84.0,
+    92.0
+   ]
+  },
+  {
+   "lag_ms": 0.0,
+   "window_s": [
+    129.0,
+    137.0
+   ]
+  }
+ ]
+}

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from src.editing import sync_verify as SV
 from src.editing import timeline as TL
 
 INTENTIONAL_BLACKOUT_RE = re.compile(
@@ -484,6 +485,21 @@ def select_segments_for_shots(
         is_vocal_locked = ls_active or bool(s.get("audio_locked")) or bool(cn_meta.get("lipsync_required")) or (
             cn_meta.get("vocal_mode") in ("singing", "spoken", "whispered") and bool(cn_meta.get("audio_binding") or cn_meta.get("audio_sync"))
         )
+        a2v_anchor = SV.anchors_from_assets({"clips": {cid: cmeta}, "videos": videos_map}).get(cid)
+        if a2v_anchor:
+            # 1.0.20: an LTX A2V / Lip-Sync take is a fixed anchor on the song axis — even a locked or manually
+            # trimmed shot cannot slide it against the vocal; never clamp silently (validate_plan blocks the export).
+            s = SV.lock_anchors([s], {cid: a2v_anchor}, bundle.clip_probes, t_fps)[0]
+            sin, sout = int(s["source_in_frame"]), int(s["source_out_frame"])
+            if sin < 0 or sout > an["num_frames"]:
+                s["lipsync_needs_resync"] = True
+                s["a2v_out_of_take"] = [sin, sout, an["num_frames"]]
+            else:
+                s.pop("lipsync_needs_resync", None)
+                s.pop("a2v_out_of_take", None)
+            used_ranges_by_clip.setdefault(cid, []).append((max(0, sin), min(an["num_frames"], sout)))
+            updated.append(s)
+            continue
         if preserve_locked and is_vocal_locked and not (s.get("locked") or s.get("manual_trim")):
             s["speed"] = 1.0
             req_src_f = TL.map_source_frames_for_output(dur_f, t_fps, src_fps, speed=1.0)

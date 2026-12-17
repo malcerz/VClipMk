@@ -1,0 +1,18 @@
+{
+ "ok": {
+  "result": "PASS",
+  "ffmpeg_rows": 7
+ },
+ "source_in_plus_3": {
+  "result": "BLOCKED",
+  "message": "Eksport zablokowany — ujęcia Lip-Sync (LTX A2V) rozjechałyby się z wokalem: SHOT_021 (CLIP_019): przesunięcie -3.00 kl. względem audio. Przelicz montaż (kotwice A2V zostaną przywrócone) albo cofnij ręczną zmianę ujęcia."
+ },
+ "speed_1_1": {
+  "result": "BLOCKED",
+  "message": "Eksport zablokowany — ujęcia Lip-Sync (LTX A2V) rozjechałyby się z wokalem: SHOT_021 (CLIP_019): prędkość 1.100×. Przelicz montaż (kotwice A2V zostaną przywrócone) albo cofnij ręczną zmianę ujęcia."
+ },
+ "past_take_end": {
+  "result": "BLOCKED",
+  "message": "Eksport zablokowany — ujęcia Lip-Sync (LTX A2V) rozjechałyby się z wokalem: SHOT_021 (CLIP_019): przesunięcie -100.00 kl. względem audio; zakres źródła 100–188 poza ujęciem A2V (0–121 kl.). Przelicz montaż (kotwice A2V zostaną przywrócone) albo cofnij ręczną zmianę ujęcia."
+ }
+}

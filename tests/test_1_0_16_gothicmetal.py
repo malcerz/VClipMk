@@ -1,6 +1,7 @@
 import src
 import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch, Mock
 
@@ -79,17 +80,31 @@ class GothicMetal(unittest.TestCase):
                 if count > 1:
                     self.assertTrue(all(x != y for x, y in zip(ids, ids[1:])))
                 starts = [c["a2v_bank_image"] for c in vocal]
-                self.assertEqual(starts[:2], starts[2:])
-                self.assertNotEqual(*starts[:2])
+                # 1.0.20: every compatible picture (own orientation or a face-safe crop) is used evenly, no repeats
+                compat = ai.compatible(bank, bid, venue=venue, aspect=aspect, gender="female", vocalist_id=singer)
+                self.assertEqual(len(set(starts)), min(len(vocal), len(compat)))
+                self.assertTrue(all(x != y for x, y in zip(starts, starts[1:])))
                 with tempfile.TemporaryDirectory(dir=paths.TEMP) as d, patch.object(AssetStore, "_thumbnail", return_value=None):
                     store = AssetStore(d)
-                    orch = SimpleNamespace(image_store=lambda: store, _a2v_plan=lambda: (vocal, bid, aspect))
+                    class Orch(Orchestrator):
+                        def __init__(self):
+                            self.pdir = Path(d)
+
+                        def image_store(self):
+                            return store
+
+                        def _a2v_plan(self):
+                            return vocal, bid, aspect
+                    orch = Orch()
                     self.assertEqual(len(Orchestrator.apply_a2v_start_images(orch, bank)), 4)
                     self.assertEqual(Orchestrator.apply_a2v_start_images(orch, bank), [])
                     for c in vocal:
                         frame = _keyframe_info(store, c["id"])
                         self.assertTrue(frame["accepted"])
-                        self.assertEqual(frame["sha256"], paths.sha256_file(c["a2v_bank_image"]))
+                        im = store.chosen_image("clip:" + c["id"] + ":start")
+                        self.assertEqual(im["a2v_bank_sha256"], paths.sha256_file(c["a2v_bank_image"]))
+                        if not im.get("a2v_crop"):
+                            self.assertEqual(frame["sha256"], im["a2v_bank_sha256"])
                     runner = SimpleNamespace(store=store, q={"jobs": {}})
                     self.assertFalse(store.verify())
                     for c in vocal:

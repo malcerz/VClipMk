@@ -36,6 +36,22 @@ PROMPT_BASE = (
     "in front of the face. Same face, hair, clothes and band styling as in the start image. The vocalist only sings "
     "and plays no instrument. Static or very slow camera. No text, no subtitles, no watermark."
 )
+# 1.0.20: natural camera motion varies between the singing shots of a video (never the same move twice in a row);
+# every move keeps the face and the mouth in frame and in focus.
+# LTX takes the motion words literally: a plain "push-in" ended as an extreme close-up of the mouth (face width x2.3
+# in 5 s, measured on CLIP_018), so every move is "barely perceptible" and the framing is pinned to the start image.
+_KEEP = (" The framing stays a medium close-up for the whole shot: the whole head with hair, chin and shoulders stays in "
+         "frame, the mouth always visible.")
+CAMERA_MOVES = [
+    ("static", "Locked-off camera on a tripod, only the singer moves." + _KEEP),
+    ("push_in", "Barely perceptible, very slow dolly-in (a few percent closer by the end of the shot)." + _KEEP),
+    ("handheld", "Gentle handheld camera with a subtle natural sway, no zoom." + _KEEP),
+    ("pull_back", "Barely perceptible, very slow dolly-out (a few percent wider by the end of the shot)." + _KEEP),
+    ("lateral", "Slow, slight lateral drift of the camera to one side, no zoom." + _KEEP),
+    ("arc", "Slow, slight arc of the camera around the singer (a few degrees), no zoom; the face stays towards the "
+            "camera." + _KEEP),
+]
+CAMERA_LEGACY = "Static or very slow camera."
 NEGATIVE_EXTRA = "exaggerated grimace, squinting, eyes shut, microphone covering the mouth, hand over mouth, instrument"
 
 
@@ -68,12 +84,31 @@ def _mood(music: dict | None) -> str:
     return f"a {' '.join(words)} passage" if words else "the song with an expression matching its mood"
 
 
-def prompt(clip: dict, music: dict | None = None) -> str:
+def camera_moves(clip_ids: list[str], overrides: dict | None = None) -> dict:
+    """{clip_id: move key} for the singing shots in timeline order: the moves rotate so that two consecutive shots
+    never share a move; ``overrides`` ({clip_id: key}) are kept and the rotation continues around them."""
+    keys = [k for k, _ in CAMERA_MOVES]
+    fixed = {cid: k for cid, k in (overrides or {}).items() if k in keys}
+    out, prev = {}, None
+    for i, cid in enumerate(clip_ids):
+        want = fixed.get(cid)
+        if want is None:
+            nxt = fixed.get(clip_ids[i + 1]) if i + 1 < len(clip_ids) else None
+            want = next(keys[(i + j) % len(keys)] for j in range(len(keys))
+                        if keys[(i + j) % len(keys)] not in (prev, nxt))
+        out[cid] = prev = want
+    return out
+
+
+def prompt(clip: dict, music: dict | None = None, camera: str | None = None) -> str:
+    """``camera`` = a key of :data:`CAMERA_MOVES` (1.0.20); without it the 1.0.15 prompt is returned unchanged."""
     g = clip.get("vocalist_gender")
     who = "A female vocalist" if g == "female" else ("A male vocalist" if g == "male" else "The lead vocalist")
     place = "a concert stage" if clip.get("performance_venue") == "concert" or \
         clip.get("shot_kind") == "performance_concert" else "a recording studio"
-    return PROMPT_BASE.format(who=f"Close-up or medium close-up: {who.lower()}", mood=_mood(music), place=place)
+    text = PROMPT_BASE.format(who=f"Close-up or medium close-up: {who.lower()}", mood=_mood(music), place=place)
+    move = dict(CAMERA_MOVES).get(camera)
+    return text.replace(CAMERA_LEGACY, move) if move else text
 
 
 def choose_tier(requested: str, vram_total: int | None, vram_free: int | None) -> tuple[str, str | None]:

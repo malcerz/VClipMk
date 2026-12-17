@@ -1,0 +1,26 @@
+{
+ "dialog": {
+  "items": [
+   "dafc022e92 · 9:16 | użyty: 016 · ⚠ jak sąsiednie ujęcie",
+   "e93918af42 · 9:16 | użyty: 019, 023 · ⚠ jak sąsiednie ujęcie",
+   "60693f9460 · 16:9 | kadr 426×756 · użyty: 018, 025",
+   "95fc3c2104 · 16:9 | obecny · kadr 426×756 · użyty: 021"
+  ],
+  "title": "Obraz startowy A2V z banku — CLIP_021"
+ },
+ "orchestrator_calls": [
+  [
+   "CLIP_021",
+   "60693f9460b208deea10be18d31d75be5a07d9316a67ce7b12dbc7a803655da3"
+  ],
+  "refresh"
+ ],
+ "a2v_clip_ids": [
+  "CLIP_016",
+  "CLIP_018",
+  "CLIP_019",
+  "CLIP_021",
+  "CLIP_023",
+  "CLIP_025"
+ ]
+}

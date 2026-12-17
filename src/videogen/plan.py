@@ -121,6 +121,14 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
     seen = set()
     jobs = []
     ep_clips = {c.get("id"): c for c in exp["editing_plan"].get("clips") or []}
+    # 1.0.20: natural camera moves rotate over the singing shots in timeline order (no move twice in a row)
+    first_use = {}
+    for sh in exp["editing_plan"].get("shots") or []:
+        if sh.get("clip_id") and sh["clip_id"] not in first_use:
+            first_use[sh["clip_id"]] = float(sh.get("start") or sh.get("start_frame") or 0)
+    a2v_ids = sorted((cid for cid, c in ep_clips.items() if A2V.is_a2v(c)), key=lambda x: (first_use.get(x, 1e9), x))
+    cam_over = {cid: (video_store.clip(cid) or {}).get("a2v_camera") for cid in a2v_ids} if video_store else {}
+    a2v_camera = A2V.camera_moves(a2v_ids, cam_over)
 
     for c in exp["queue"].get("clips") or []:
         n = c["neutral"]
@@ -210,8 +218,10 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
             mode, use_end = "a2v", False
             pc = ep_clips.get(cid) or {}
             binding = n.get("audio_binding") or pc.get("audio_binding") or {}
+            legacy_sha = None
             if not custom_prompt:
-                prompt = A2V.prompt({**pc, **n}, pc.get("music"))
+                prompt = A2V.prompt({**pc, **n}, pc.get("music"), camera=a2v_camera.get(cid))
+                legacy_sha = prompt_sha(A2V.prompt({**pc, **n}, pc.get("music")))
             neg = ", ".join(x for x in (neg or VW.LTX_NEG_DEFAULT, A2V.NEGATIVE_EXTRA) if x)
             a2v_job = {
                 "start_s": float(binding.get("start_s") if binding.get("start_s") is not None else pc.get("anchor_s") or 0.0),
@@ -220,6 +230,9 @@ def build_plan(exp, img_store, video_store=None, profile="standard", overrides=N
                 "use_isolated_vocals": bool(pc.get("lipsync_use_isolated_vocals",
                                                    n.get("lipsync_use_isolated_vocals", True))),
                 "tier": per_clip_ov["resolution_tier"],
+                "camera": a2v_camera.get(cid) if not custom_prompt else None,
+                # an existing take made with the 1.0.15 prompt (no camera move) is not invalidated by the new move
+                "legacy_prompt_sha256": legacy_sha,
             }
 
         jobs.append({

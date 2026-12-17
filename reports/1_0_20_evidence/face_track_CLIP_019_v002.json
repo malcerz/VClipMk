@@ -1,0 +1,15 @@
+{
+ "video": "CLIP_019_v002.mp4",
+ "frames": 121,
+ "face_detected": 121,
+ "mouth_in_frame": 121,
+ "face_width_px": [
+  204,
+  196
+ ],
+ "face_width_change": 0.961,
+ "luma_first_last": [
+  46.6,
+  56.7
+ ]
+}

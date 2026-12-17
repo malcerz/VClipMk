@@ -31,6 +31,7 @@ from src.editing import renderer as REND
 from src.editing import selector as SEL
 from src.editing import store as STORE
 from src.editing import subtitles as SUB
+from src.editing import sync_verify as SV
 from src.editing import timeline as TL
 from src.editing import transitions as TR
 from src.editing import validation as VAL
@@ -1144,6 +1145,18 @@ class EditingTab(QWidget):
         s["source_out"] = TL.frame_to_float(sout, src_fps, 4)
         s["manual_trim"] = True
         s["speed"] = round(float(self.sp_speed.value()), 3)
+        anchors = self._a2v_anchors()
+        if s.get("clip_id") in anchors:
+            # 1.0.20: an LTX A2V shot is anchored to the song — trim / speed edits cannot shift it against the vocal
+            fps_t = (self.plan.get("video") or {}).get("fps_rational") or 24
+            locked = SV.lock_anchors([s], anchors, self.bundle.clip_probes, fps_t)[0]
+            changed = (sin, round(float(self.sp_speed.value()), 3)) != (locked["source_in_frame"], 1.0)
+            if changed and hasattr(self.main, "statusBar"):
+                self.main.statusBar().showMessage(
+                    f"{s['clip_id']}: ujęcie Lip-Sync (A2V) jest zakotwiczone w czasie utworu — zakres źródła i "
+                    "prędkość 1,0 wynikają z pozycji ujęcia na osi.", 8000)
+            s.clear()
+            s.update(locked)
         ttype = self.cb_transition.currentData() or "cut"
         tframes = 0 if ttype == "cut" else max(2, self.sp_tr_frames.value())
         s["transition_in"] = {"type": ttype, "duration_frames": tframes}
@@ -1230,6 +1243,19 @@ class EditingTab(QWidget):
         min_f = max(4, round(0.4 * float(fps)))
         lo = int(a["start_frame"]) + min_f
         hi = int(b["end_frame"]) - min_f
+        anchors = self._a2v_anchors()
+        probes = self.bundle.clip_probes if self.bundle else {}
+        # 1.0.20: a cut may move into an LTX A2V shot only as far as its take reaches on the song axis
+        for sh, side in ((a, 1), (b, 0)):
+            an = anchors.get(sh.get("clip_id"))
+            cov = SV.take_coverage(an, probes, sh.get("clip_id"), fps) if an else None
+            if cov:
+                if side == 1:
+                    hi = min(hi, cov[1])
+                else:
+                    lo = max(lo, cov[0])
+        if hi < lo:
+            return
         nf = max(lo, min(hi, int(new_frame)))
         if nf == int(a["end_frame"]):
             return
@@ -1255,7 +1281,12 @@ class EditingTab(QWidget):
             s["source_out_frame"] = min(max_src, sin + req)
             s["source_in"] = TL.frame_to_float(sin, src_fps, 4)
             s["source_out"] = TL.frame_to_float(s["source_out_frame"], src_fps, 4)
+        if anchors:
+            self.plan["shots"] = SV.lock_anchors(shots, anchors, probes, fps)
         self._sync_ui_from_plan()
+
+    def _a2v_anchors(self) -> dict:
+        return SV.anchors_from_assets(getattr(self.bundle, "video_assets", None)) if self.bundle else {}
 
     def jump_to_p5_clip(self):
         """Switch directly to P5 „Wideo” tab and highlight the current shot's CLIP_ID."""

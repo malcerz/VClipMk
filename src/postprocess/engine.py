@@ -400,13 +400,16 @@ def verify_render_inputs(bundle, plan: dict, segments: list[dict] | None, range_
 
 
 def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_check=None, range_seconds=None,
-            allow_missing_placeholder=False) -> dict:
-    """Full P7 export: (cached) AI postprocessing then the P6 renderer at the target geometry / FPS."""
+            allow_missing_placeholder=False, allow_stale_sources=False) -> dict:
+    """Full P7 export: (cached) AI postprocessing then the P6 renderer at the target geometry / FPS.
+    1.0.20: the P6 plan is checked (current sources, A2V anchors) before any GPU work; the derived render graph is
+    checked again by the renderer with the real segment positions."""
     t0 = time.perf_counter()
     pdir = Path(project_dir)
     bundle = load_project_bundle(pdir)
     W, H = FMT.orient_to_project(settings["width"], settings["height"], pdir)  # 1.0.1: project format (16:9 / 9:16)
     settings = {**settings, "width": W, "height": H}
+    p6_guard = RND.export_guard(plan, bundle, W, H, "crop", allow_stale_sources=allow_stale_sources)
     LH.log("export", "INFO",
            f"Start eksportu {Path(output_path).name}: {W}×{H}@{settings.get('fps')}, "
            f"kodek={settings.get('codec')}, upscaler={settings.get('upscaler')}, interp={settings.get('interpolator')}"
@@ -436,7 +439,11 @@ def produce(project_dir, plan, settings, output_path, on_progress=None, cancel_c
                          crf_override=settings.get("cq"), width=W, height=H,
                          fps=(rplan.get("video") or {}).get("fps_rational"), fit_mode="crop",
                          range_seconds=range_seconds, allow_missing_placeholder=allow_missing_placeholder,
-                         on_progress=_rp, cancel_check=cancel_check, bitrate_kbps=settings.get("bitrate_kbps"))
+                         on_progress=_rp, cancel_check=cancel_check, bitrate_kbps=settings.get("bitrate_kbps"),
+                         allow_stale_sources=allow_stale_sources,
+                         a2v_segments=pp["segments"] if needs_worker(settings, plan) else None)
+    if p6_guard.get("plan") and isinstance(r.get("a2v_sync"), dict) and not r["a2v_sync"].get("plan"):
+        r["a2v_sync"]["plan"] = p6_guard["plan"]  # P7 renders a derived plan: the P6 anchor check is recorded here
     res["render"] = r
     res["lipsync_render_check"] = verify_render_inputs(bundle, plan, (pp.get("segments") if needs_worker(settings, plan) else None),
                                                        range_seconds=range_seconds)

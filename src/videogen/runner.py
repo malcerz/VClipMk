@@ -190,6 +190,10 @@ class VideoRunner:
             # 1.0.15: an existing take that is not A2V is never invalidated by the new A2V prompt (older projects are
             # changed only by the user: „Przelicz ujęcia Lip-Sync”)
             keep_old = bool(j.get("a2v")) and not A2V.is_a2v_take(self.store.chosen_video(cid))
+            # 1.0.20: the camera move added to the A2V prompt does not invalidate a take made with the older prompt
+            chosen_prompt_sha = (self.store.chosen_video(cid) or {}).get("prompt_sha256") or "-"
+            if j.get("a2v") and (j["a2v"].get("legacy_prompt_sha256") or "") == chosen_prompt_sha:
+                keep_old = True
             # Ensure clip record exists and check if source keyframe / prompt changed
             self.store.ensure_clip(
                 cid, used_by_shots=j["used_by_shots"],

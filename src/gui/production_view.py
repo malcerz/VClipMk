@@ -1334,6 +1334,20 @@ class ProductionView(QWidget):
             grid.addWidget(b, i // 2, i % 2)
             self.sb_image_actions.append(b)
         sv.addLayout(grid)
+        # 1.0.20: A2V start picture from the band's ClipBank pictures (manual alternative) + even spread
+        a2v_row = QHBoxLayout()
+        self.btn_sb_a2v_pick = QPushButton("Obraz z banku…")
+        self.btn_sb_a2v_pick.setToolTip("Wybierz inny zaakceptowany obraz startowy A2V tego zespołu i wokalisty "
+                                        "(to samo miejsce; obraz w innej orientacji jest kadrowany wokół twarzy).")
+        self.btn_sb_a2v_pick.clicked.connect(self._sb_a2v_pick)
+        self.btn_sb_a2v_spread = QPushButton("Rozłóż obrazy A2V równomiernie")
+        self.btn_sb_a2v_spread.setToolTip("Używa wszystkich pasujących obrazów startowych z banku, bez powtórzeń w "
+                                          "sąsiednich ujęciach. Obrazy wybrane ręcznie i własne zostają.")
+        self.btn_sb_a2v_spread.clicked.connect(self._sb_a2v_spread)
+        for b in (self.btn_sb_a2v_pick, self.btn_sb_a2v_spread):
+            b.hide()
+            a2v_row.addWidget(b)
+        sv.addLayout(a2v_row)
 
         # 1.0.11: Stage P5.5 Lip-Sync sub-panel inside "3. Ujęcia" (never a 5th main stage)
         ls_box = QGroupBox("Synchronizacja ust (Lip-Sync)")
@@ -3201,6 +3215,11 @@ class ProductionView(QWidget):
         self.btn_sb_bank_play.setVisible(bool(d and d.get("bank_video")))
         self.btn_sb_bank_swap.setVisible(bool(d and d.get("bank_clip_id")))
         self.btn_sb_bank_swap.setEnabled(not self.busy())
+        a2v_slot = bool(d and d.get("clip_id") and str(d.get("slot") or "").endswith(":start")
+                        and d["clip_id"] in self._a2v_clip_ids())
+        for b in (self.btn_sb_a2v_pick, self.btn_sb_a2v_spread):
+            b.setVisible(a2v_slot and not is_bank)
+            b.setEnabled(not self.busy())
         self.sb_versions.setEnabled(not is_bank)
         self.sb_prompt.setEnabled(not is_bank)
         for b in self.sb_image_actions:
@@ -3299,6 +3318,87 @@ class ProductionView(QWidget):
         chosen, ok = QInputDialog.getItem(self, "Zamień klip z banku", "Wybierz klip", labels, 0, False)
         if ok:
             self.reselect_bank((d["clip_id"], choices[labels.index(chosen)]["clip_id"]))
+
+    def _a2v_clip_ids(self) -> set:
+        try:
+            return {c["id"] for c in self.orch._a2v_plan()[0]} if self.orch else set()
+        except Exception:  # noqa: BLE001
+            return set()
+
+    def _sb_a2v_pick(self):
+        """1.0.20: manual choice of an alternative ClipBank start picture for one singing shot."""
+        d = self._sb_cur() or {}
+        if not d.get("clip_id") or self.busy():
+            return
+        try:
+            res = self.orch.a2v_bank_candidates(d["clip_id"])
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Obraz startowy A2V", str(e))
+            return
+        rows = res.get("rows") or []
+        if not rows:
+            QMessageBox.information(self, "Obraz startowy A2V", "Bank klipów nie ma pasujących obrazów tego wokalisty.")
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Obraz startowy A2V z banku — {d['clip_id']}")
+        lay = QVBoxLayout(dlg)
+        lst = QListWidget(dlg)
+        lst.setViewMode(QListWidget.IconMode)
+        lst.setIconSize(QSize(150, 150))
+        lst.setResizeMode(QListWidget.Adjust)
+        lst.setSpacing(8)
+        for r in rows:
+            note = []
+            if r["current"]:
+                note.append("obecny")
+            if r.get("crop"):
+                note.append(f"kadr {r['crop'][2]}×{r['crop'][3]}")
+            if r["used_by"]:
+                note.append("użyty: " + ", ".join(x.replace("CLIP_", "") for x in r["used_by"]))
+            if r["neighbour_conflict"]:
+                note.append("⚠ jak sąsiednie ujęcie")
+            pm = QPixmap(r["path"])
+            if r.get("crop") and not pm.isNull():
+                pm = pm.copy(*[int(v) for v in r["crop"]])
+            it = QListWidgetItem(QIcon(pm.scaled(150, 150, Qt.KeepAspectRatio, Qt.SmoothTransformation)),
+                                 f"{r['sha256'][:10]} · {r['aspect']}\n" + " · ".join(note))
+            it.setData(Qt.UserRole, r["sha256"])
+            lst.addItem(it)
+            if r["current"]:
+                lst.setCurrentItem(it)
+        lay.addWidget(lst, 1)
+        lay.addWidget(wrap_label("Zmiana obrazu tworzy nową zaakceptowaną wersję klatki (historia zostaje). "
+                                 "Ujęcie A2V zrobione ze starego obrazu zostanie oznaczone do ponownego wygenerowania "
+                                 "i nie trafi do eksportu."))
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel, parent=dlg)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        dlg.resize(760, 520)
+        if dlg.exec() != QDialog.Accepted or not lst.currentItem():
+            return
+        sha = lst.currentItem().data(Qt.UserRole)
+        if sha == res.get("current"):
+            return
+        try:
+            self.orch.choose_a2v_bank_image(d["clip_id"], sha)
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Obraz startowy A2V", str(e))
+        self._sb_after_decision()
+
+    def _sb_a2v_spread(self):
+        if self.busy():
+            return
+        try:
+            ch = self.orch.redistribute_a2v_start_images()
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Obrazy startowe A2V", str(e))
+            return
+        QMessageBox.information(self, "Obrazy startowe A2V", (
+            f"Zmieniono {len(ch)} obraz(ów) startowych: " + ", ".join(x["clip_id"] for x in ch) +
+            ".\nTe ujęcia A2V zostaną wygenerowane ponownie z nowym obrazem.") if ch else
+            "Obrazy startowe są już rozłożone równomiernie.")
+        self._sb_after_decision()
 
     def _sb_zoom(self):
         d = self._sb_cur()

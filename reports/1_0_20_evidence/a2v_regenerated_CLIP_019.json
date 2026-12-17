@@ -1,0 +1,49 @@
+{
+ "clip_id": "CLIP_019",
+ "chosen_image": {
+  "id": "CLIP_019_start_v002",
+  "sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "a2v_bank_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "crop": null,
+  "size": [
+   1512,
+   2688
+  ],
+  "video_ready_sha256": null
+ },
+ "film": {
+  "version": "CLIP_019_v002",
+  "status": "generated",
+  "start_frame_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "size": [
+   448,
+   832
+  ],
+  "num_frames": 121,
+  "audio_start_s": 70.625,
+  "camera": null,
+  "qc_warnings": []
+ },
+ "previous_film": {
+  "version": "CLIP_019_v001",
+  "start_frame_sha256": "dafc022e9269cf6ebbae1759b8c44f9c6c34347bcc57817b2923ee7278d65ff5",
+  "audio_start_s": 70.625
+ },
+ "currency": {
+  "clip_id": "CLIP_019",
+  "version_id": "CLIP_019_v002",
+  "image_id": "CLIP_019_start_v002",
+  "image_sha256": [
+   "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279"
+  ],
+  "video_source_sha256": "e93918af428f47cd9b278e1754a0706a807ffc07e8b064435a0fae18abf0f279",
+  "locked": false,
+  "a2v": true,
+  "current": true,
+  "reason_pl": null
+ },
+ "first_frame_mse_vs_current_image": 243.3,
+ "first_frame_mse_vs_previous_images": {
+  "CLIP_019_start_v001": 266.6
+ }
+}

@@ -76,9 +76,10 @@ class TestA2VStartImages(unittest.TestCase):
         project.mkdir()
         clip = {"id": "CLIP_001", "performance_venue": "studio", "vocalist_gender": "female"}
 
-        class Fake:
+        class Fake(Orchestrator):  # 1.0.20: the A2V helpers of the orchestrator are inherited, no project needed
             def __init__(self, band_id):
                 self.band_id = band_id
+                self.pdir = project
 
             def _a2v_plan(self):
                 return [clip], self.band_id, "9:16"

@@ -119,6 +119,7 @@ class AssetStore:
                         fh.close()
                         raise TimeoutError("image_assets.json jest zablokowany przez inny proces")
                     time.sleep(0.05)
+            self._film_marks = []
             try:
                 self._mtime = None
                 self.reload()
@@ -132,6 +133,7 @@ class AssetStore:
                 fh.seek(0)
                 msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
                 fh.close()
+            self._flush_film_marks()  # 1.0.20: outside the image lock (the video index has its own lock)
 
     def rel(self, p):
         return Path(p).resolve().relative_to(self.pdir.resolve()).as_posix()
@@ -260,7 +262,40 @@ class AssetStore:
                 self._to_alternatives(v)
         self._from_alternatives(iid)
         self.data["history"].append({"at": now(), "event": "choose", "slot": key, "image": iid, "previous": old, "reason": reason})
+        self._mark_dependent_film(key, iid)
         return self.mark_dependents_stale(old, key) if old else []
+
+    def _mark_dependent_film(self, key, iid):
+        """1.0.20: the film of a clip depends on its start image. The moment another image is chosen (choose,
+        import, new version), the clip's chosen film is compared by SHA-256 with it and marked ``needs_update``
+        when it was made from a different picture — P5 regenerates it and the export refuses the old one."""
+        kind, target, view = split_slot(key)
+        if kind != "clip" or view != "start" or not (self.root / "video_assets.json").exists():
+            return
+        rec = self.data["images"].get(iid) or {}
+        shas = {rec.get("sha256"), (rec.get("video_ready") or {}).get("sha256")} - {None}
+        marks = getattr(self, "_film_marks", None)
+        if marks is None or getattr(self, "_depth", 0) == 0:
+            self._film_marks = [(target, shas, iid)]
+            self._flush_film_marks()
+        else:
+            marks.append((target, shas, iid))
+
+    def _flush_film_marks(self):
+        marks, self._film_marks = list(getattr(self, "_film_marks", None) or []), []
+        if not marks:
+            return
+        try:
+            from src.videogen.assets import VideoAssetStore
+            vs = VideoAssetStore(self.pdir)
+            for target, shas, iid in marks:
+                if vs.mark_start_image_changed(target, shas, image_id=iid):
+                    from src import logging_hub as LH
+                    LH.log("imagegen.assets", "INFO", f"{target}: zmieniono obraz startowy ({iid}) — film oznaczony "
+                                                      "do regeneracji, eksport nie użyje poprzedniej wersji.")
+        except Exception as e:  # noqa: BLE001 — never lose the user's image choice because of the film index
+            from src import logging_hub as LH
+            LH.log("imagegen.assets", "WARNING", f"Nie oznaczono filmów po zmianie obrazu startowego: {e}")
 
     def _to_alternatives(self, iid):
         """Variants not chosen move to alternatives/ (kept, never deleted)."""

@@ -431,8 +431,15 @@ def render_video(
     on_progress=None,
     cancel_check=None,
     bitrate_kbps: int | None = None,
+    allow_stale_sources: bool = False,
+    a2v_segments: list | None = None,
 ) -> dict:
-    """Render the final MP4/MKV music video with live progress, telemetry, and verification."""
+    """Render the final MP4/MKV music video with live progress, telemetry, and verification.
+
+    1.0.20: before FFmpeg starts, every used film must come from the current start image (``allow_stale_sources``
+    only for a preview) and every LTX A2V anchor must sit on its song position in the plan AND in the real filter
+    graph (``a2v_segments``: P7 postprocessed segments of a derived plan). After the render the A2V shots of the
+    output file are frame-matched against their takes; a measured drift > 1 frame fails the export."""
     out_p = paths.ensure_inside(Path(output_path), "eksport finalnego wideo")
     out_p.parent.mkdir(parents=True, exist_ok=True)
     container = out_p.suffix.lower().lstrip(".")
@@ -471,6 +478,9 @@ def render_video(
         rf0, rf1 = int(plan_range[0]), int(plan_range[1])
         clip_start_s = float(TL.frame_to_time(rf0, t_fps))
         clip_end_s = float(TL.frame_to_time(rf1, t_fps))
+
+    guard = export_guard(plan, bundle, dst_w, dst_h, eff_fit, allow_stale_sources=allow_stale_sources,
+                         segments=a2v_segments)
 
     # Build subtitles ASS file on J:\VClipMk\temp\
     stamp = f"{os.getpid()}_{int(time.time() * 1000)}"
@@ -674,6 +684,7 @@ def render_video(
     )
     out_bytes = out_p.stat().st_size
     avg_fps_final = round(expected_frames / max(0.01, render_seconds), 2)
+    a2v_measured = measure_after_render(out_p, plan, bundle, guard, dst_w, dst_h, range_seconds)
 
     return {
         "status": "completed",
@@ -704,4 +715,84 @@ def render_video(
         "output_size_mb": round(out_bytes / (1024 * 1024), 2),
         "telemetry": tel_summary,
         "keep_awake": awake_ok,
+        "a2v_sync": {"plan": guard.get("plan"), "ffmpeg": guard.get("ffmpeg"), "measured": a2v_measured,
+                     "stale_sources": guard.get("stale")},
     }
+
+
+def _take_paths(bundle) -> dict:
+    va = bundle.video_assets or {}
+    out = {}
+    for cid, c in (va.get("clips") or {}).items():
+        v = (va.get("videos") or {}).get(c.get("chosen")) or {}
+        if v.get("path"):
+            out[cid] = Path(bundle.project_dir) / v["path"]
+    return out
+
+
+def export_guard(plan: dict, bundle, width: int, height: int, fit_mode: str = "crop", allow_stale_sources: bool = False,
+                 segments: list | None = None) -> dict:
+    """1.0.20 final checks before FFmpeg: current sources (SHA-256) and absolute A2V anchors (plan + filter graph)."""
+    from src import logging_hub as LH
+    from src.editing import sync_verify as SV
+    from src.videogen import currency as CUR
+    pdir = Path(getattr(bundle, "project_dir", None) or ".")
+    used = {s.get("orig_clip_id") or s.get("clip_id") for s in plan.get("shots") or []}
+    ia_p = pdir / "assets" / "image_assets.json"
+    ia = json.loads(ia_p.read_text(encoding="utf-8")) if ia_p.exists() else None
+    stale = CUR.stale_clips(ia, bundle.video_assets, used)
+    if stale:
+        msg = ("filmy nieaktualne względem zaakceptowanego obrazu startowego: " + CUR.describe(stale)
+               + " — wygeneruj je ponownie albo przywróć poprzedni obraz.")
+        if not allow_stale_sources:
+            LH.log("export", "ERROR", "Eksport zablokowany — " + msg)
+            raise RuntimeError("Eksport zablokowany — " + msg)
+        LH.log("export", "WARNING", "Podgląd: " + msg)
+    out = {"stale": [r["clip_id"] for r in stale], "anchors": {}}
+    anchors = SV.anchors_from_assets(bundle.video_assets)
+    if not anchors or not any((s.get("orig_clip_id") or s.get("clip_id")) in anchors for s in plan.get("shots") or []):
+        return out
+    out["anchors"] = anchors
+    derived = any(s.get("orig_clip_id") for s in plan.get("shots") or [])
+    if not derived:
+        pv = SV.validate_plan(plan, anchors, bundle.clip_probes)
+        out["plan"] = {k: pv[k] for k in ("pass", "checked_shots", "max_abs_error_frames", "issues")}
+        if not pv["pass"]:
+            msg = "; ".join(i["message_pl"] for i in pv["issues"][:4])
+            LH.log("export.lipsync", "ERROR", "Synchronizacja A2V naruszona w planie montażu: " + msg)
+            raise RuntimeError("Eksport zablokowany — ujęcia Lip-Sync (LTX A2V) rozjechałyby się z wokalem: " + msg +
+                               ". Przelicz montaż (kotwice A2V zostaną przywrócone) albo cofnij ręczną zmianę ujęcia.")
+    if derived and segments is None:
+        return out  # P7: the caller (postprocess.produce) passes its segments
+    rg = SV.validate_render_graph(plan, bundle, anchors, width, height, fit_mode, segments=segments)
+    out["ffmpeg"] = {"pass": rg["pass"], "rows": rg["rows"], "issues": rg["issues"]}
+    if not rg["pass"]:
+        msg = "; ".join(i["message_pl"] for i in rg["issues"][:4])
+        LH.log("export.lipsync", "ERROR", "Parametry FFmpeg przesuwają ujęcia A2V: " + msg)
+        raise RuntimeError("Eksport zablokowany — " + msg)
+    LH.log("export.lipsync", "INFO", f"Kotwice A2V zweryfikowane przed renderem: {len(rg['rows'])} ujęć, "
+                                     f"maks. błąd {max((abs(r['error_frames']) for r in rg['rows']), default=0):.3f} kl. "
+                                     f"(FFmpeg: {', '.join(r['shot_id'] + ' ' + r['ffmpeg_trim'].split(']')[-1] for r in rg['rows'][:8])})")
+    return out
+
+
+def measure_after_render(out_p, plan, bundle, guard, width, height, range_seconds) -> dict | None:
+    """Frame-match every A2V shot of the written file against its take (skipped for excerpts)."""
+    anchors = (guard or {}).get("anchors")
+    if not anchors:
+        return None
+    if range_seconds is not None:
+        return {"skipped": "fragment eksportu — pomiar tylko dla pełnego teledysku"}
+    from src import logging_hub as LH
+    from src.editing import sync_verify as SV
+    m = SV.measure_render_sync(out_p, plan, _take_paths(bundle), anchors, width, height)
+    LH.log("export.lipsync", "INFO" if m["pass"] else "ERROR",
+           "Pomiar synchronizacji A2V w pliku: " + ", ".join(
+               f"{r['shot_id']}/{r['clip_id']} {r.get('measured_drift_frames', '?'):+} kl." if isinstance(
+                   r.get("measured_drift_frames"), int) else f"{r['shot_id']}/{r['clip_id']} {r.get('status')}"
+               for r in m["shots"]))
+    if not m["pass"]:
+        raise RuntimeError("Pomiar po renderze wykrył rozjazd ujęć Lip-Sync z wokalem: " + ", ".join(
+            f"{r['shot_id']} ({r['clip_id']}) {r['measured_drift_frames']:+d} kl." for r in m["desync"])
+            + f". Plik {Path(out_p).name} nie jest poprawny.")
+    return m

@@ -269,6 +269,9 @@ class VideoAssetStore:
             if choose is True or (choose is None and not c.get("locked") and not c.get("accepted")):
                 self._choose(clip_id, vid, reason="nowa wersja" if choose is None else "wybór")
                 c["status"] = rec["status"]
+                if m.get("start_frame_sha256") or procedural:  # 1.0.20: made from the current sources
+                    c.pop("stale_reason_pl", None)
+                    c.pop("source_changed", None)
             else:
                 self._to_alternatives(vid)
             self._recompute_ready(c)
@@ -629,6 +632,44 @@ class VideoAssetStore:
                     c["status"] = fields["status"]
                 self._recompute_ready(c)
             self.save()
+
+    def mark_start_image_changed(self, clip_id, image_shas, image_id=None, reason_pl=None):
+        """1.0.20: called the moment the chosen start image of ``clip_id`` changes (P4 choose / import / new version).
+        The chosen film is compared by SHA-256 with the new image (``image_shas``: file + ``*_video.png``); a film
+        made from another picture becomes ``needs_update`` at once (not only when P5 runs) and loses its acceptance.
+        A locked clip keeps its lock but is flagged; the export refuses it until it is regenerated or the image
+        restored. Restoring the original image makes the film current again. Returns True when it is stale."""
+        shas = {s for s in (image_shas or ()) if s}
+        with self.transaction():
+            c = self.clip(clip_id)
+            v = self.chosen_video(clip_id) if c else None
+            src = (v or {}).get("start_frame_sha256")
+            if not c or not v or not src or not shas or "clip_bank" in (v.get("generator"), v.get("mode")):
+                return False
+            if src in shas:
+                if (c.get("source_changed") or {}).get("kind") == "start_image":  # image restored
+                    for k in ("source_changed", "stale_reason_pl"):
+                        c.pop(k, None)
+                    v.pop("stale", None)
+                    if c.get("status") == "needs_update":
+                        c["accepted"] = bool(v.get("accepted"))  # the same film is valid again
+                        c["status"] = "approved" if c["accepted"] else (v.get("status") or "generated")
+                    self._recompute_ready(c)
+                    self.save()
+                return False
+            reason = reason_pl or f"zmieniono obraz startowy ({image_id or 'nowa wersja'}) — film wymaga regeneracji"
+            c["source_changed"] = {"at": now(), "reason_pl": reason, "version_id": v["version_id"], "kind": "start_image",
+                                   "image_id": image_id, "image_sha256": sorted(shas), "video_source_sha256": src}
+            if not c.get("locked"):
+                c["status"] = "needs_update"
+                c["accepted"] = False
+                c["stale_reason_pl"] = reason
+                v["stale"] = True
+            self.data["history"].append({"at": now(), "event": "start_image_changed", "clip_id": clip_id,
+                                         "version_id": v["version_id"], "image_id": image_id})
+            self._recompute_ready(c)
+            self.save()
+            return True
 
     def mark_if_source_changed(self, clip_id, start_frame_sha=None, end_frame_sha=None,
                                prompt_sha=None, source_keyframe_accepted=None, aspect=None):
