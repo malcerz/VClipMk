@@ -190,6 +190,7 @@ class RefPanel(QWidget):
 
     def show_item(self):
         kind, it = self.cur_item()
+        prev = self.cur_slot()  # 1.0.19: an automatic refresh keeps the selected view
         self.views.clear()
         if not it:
             return
@@ -215,7 +216,8 @@ class RefPanel(QWidget):
             li.setData(Qt.ItemDataRole.UserRole, key)
             li.setForeground(QColor(STATUS_COLOR.get(status, "#ddd")))
             self.views.addItem(li)
-        self.views.setCurrentRow(0)
+        keys = [self.views.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.views.count())]
+        self.views.setCurrentRow(keys.index(prev) if prev in keys else 0)
 
     def cur_slot(self):
         it = self.views.currentItem()
@@ -227,6 +229,7 @@ class RefPanel(QWidget):
         st = self.tab.store
         if not key or not st:
             return
+        st.reload()  # 1.0.19: the index may have been written by the simple view's worker since the last refresh
         s = st.slot(key) or {}
         job = (self.tab.queue_jobs() or {}).get(key) or {}
         self.prompt.setPlainText(s.get("prompt_override") or job.get("prompt") or "")
@@ -290,13 +293,20 @@ class RefPanel(QWidget):
 
     def accept(self, v):
         key = self.cur_slot()
-        if key and self.tab.store.chosen_image(key):
-            self.tab.store.set_accepted(key, v)
-            self.tab.refresh(keep=True)
+        if not key or not self.tab.store:
+            return
+        self.tab.store.reload()  # 1.0.19: a stale copy of the index made "Akceptuj" a silent no-op
+        if not self.tab.store.chosen_image(key):
+            QMessageBox.information(self, "Akceptacja", "Ten widok nie ma jeszcze obrazu — nie można go zaakceptować.")
+            return
+        self.tab.store.set_accepted(key, v)
+        self.tab.refresh(keep=True)
 
     def lock(self, v):
         key = self.cur_slot()
-        if key and self.tab.store.chosen_image(key):
+        if key and self.tab.store:
+            self.tab.store.reload()
+        if key and self.tab.store and self.tab.store.chosen_image(key):
             self.tab.store.set_locked(key, v)
             self.tab.refresh(keep=True)
 
@@ -831,3 +841,12 @@ class ImagesTab(QWidget):
         if self.running():
             self.store.reload()
             self.fill_queue()
+            return
+        # 1.0.19: images made by another process (the simple view's storyboard worker) appear here too — before, this
+        # tab kept its old copy of image_assets.json and showed „Brak obrazu.” for finished references
+        try:
+            mt = self.store.file.stat().st_mtime_ns
+        except OSError:
+            return
+        if mt != getattr(self.store, "_mtime", None):
+            self.refresh(keep=True)

@@ -19,7 +19,7 @@ Qt, WSL) is redirected through the environment variables and is verified
 separately (scripts/monitor_c_writes.py).
 
 1.0.18: the LLM runs on the user's shared Ollama server; its model store
-(OLLAMA_MODELS, e.g. H:\Dysk512\Ollama\Models) is a user-approved exception
+(OLLAMA_MODELS, e.g. H:\\Dysk512\\Ollama\\Models) is a user-approved exception
 written only by the Ollama server. VClipMk itself may write there only inside
 ``shared_store_writes`` (explicit, confirmed model copy).
 """
@@ -288,7 +288,7 @@ def _allowed(path):
 
 class shared_store_writes:
     """1.0.18: allow writes into the user-approved shared Ollama model store (OLLAMA_MODELS, e.g.
-    ``H:\Dysk512\Ollama\Models``) for the current thread only, inside this ``with`` block.
+    ``H:\\Dysk512\\Ollama\\Models``) for the current thread only, inside this ``with`` block.
 
     It is not a global relaxation: other threads, other paths and code outside the block stay guarded. Used only by
     the explicit, confirmed model copy of ``scripts/ollama_shared_store.py --execute``; never by the GUI or the

@@ -795,8 +795,21 @@ class Orchestrator:
         budget = d.settings.get("budget") or {}
         if not CB.bank_settings(budget)["use_clip_bank"] or not perf:
             return {"enabled": False, "ok": True, "total": len(perf), "planned": {"blocked": 0}}
-        rep = CB.coverage_report(perf, m.get("shots") or [], ctx, budget, catalog=ctx.get("clip_bank"),
-                                 prefer_reuse=prefer_reuse)
+        # 1.0.19: the dry-run match is deterministic in (band clips, shots, budget, bank catalogue, prefer_reuse). The
+        # GUI asks for it after every task, on every scenario refresh and twice while accepting — it used to repeat the
+        # whole match (and its log block) 3–4 times per click with nothing changed. Same inputs -> the cached report.
+        import copy
+        import hashlib
+        key = hashlib.sha1(json.dumps([perf, m.get("shots") or [], budget, ctx.get("clip_bank"), bool(prefer_reuse)],
+                                      sort_keys=True, default=str, ensure_ascii=False).encode("utf-8")).hexdigest()
+        cache = getattr(self, "_bank_cov_cache", None) or {}
+        if key in cache:
+            rep = copy.deepcopy(cache[key])
+        else:
+            rep = CB.coverage_report(perf, m.get("shots") or [], ctx, budget, catalog=ctx.get("clip_bank"),
+                                     prefer_reuse=prefer_reuse)
+            cache = {**cache, key: copy.deepcopy(rep)}
+            self._bank_cov_cache = dict(list(cache.items())[-4:])  # prefer_reuse variants of the current / last plan
         blocked = [c["id"] for c in perf if c.get("material") == "bank_unavailable"]
         rep["planned"] = {"from_bank": sum(bool(c.get("bank_clip_id")) for c in perf), "blocked": len(blocked),
                           "blocked_clip_ids": blocked,
@@ -1272,9 +1285,22 @@ class Orchestrator:
         return ImageStore(self.pdir)
 
     def accept_images(self, slots, value=True):
+        """Accept (or un-accept) the CHOSEN existing image of each slot — never generates anything.
+        1.0.19: a slot without an image (a frame still waiting for its references) cannot be accepted: it used to be
+        marked "accepted" with no picture, which hid it from the queue for good."""
         s = self.image_store()
+        if value:
+            s.reload()
+            empty = [k for k in slots if not s.chosen_image(k)]
+            if empty:
+                raise ValueError("Nie można zaakceptować elementu bez obrazu: " + ", ".join(empty[:6])
+                                 + (" …" if len(empty) > 6 else "") + " — ten obraz jeszcze nie powstał.")
         for k in slots:
             s.set_accepted(k, value)
+        from src import logging_hub as LH
+        LH.log("production", "INFO", f"Storyboard: {'zaakceptowano' if value else 'cofnięto akceptację'} "
+                                     f"{len(slots)} obraz(ów) bez generowania: {', '.join(slots[:8])}"
+                                     + (" …" if len(slots) > 8 else ""))
 
     def accept_all_valid_images(self):
         """Accept every generated clip start frame / reference whose QC passed (not rejected, not stale)."""
@@ -1287,7 +1313,8 @@ class Orchestrator:
                 continue
             if (im.get("qc") or {}).get("pass", True):
                 acc.append(k)
-        self.accept_images(acc)
+        if acc:
+            self.accept_images(acc)
         return acc
 
     def accept_storyboard(self, kind="manual"):

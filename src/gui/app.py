@@ -1423,7 +1423,7 @@ class MainWindow(QMainWindow):
         self.log_panel.save_log()
 
     def analysis_folder(self):
-        """Results of the current audio: projects/<stem>_<sha8> inside J:\VClipMk (P3.0)."""
+        """Results of the current audio: projects/<stem>_<sha8> inside J:\\VClipMk (P3.0)."""
         return paths.project_dir(self.current)
 
 

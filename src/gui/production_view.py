@@ -1308,7 +1308,9 @@ class ProductionView(QWidget):
         self.sb_preview = QLabel("Wybierz obraz")
         self.sb_preview.setAlignment(Qt.AlignCenter)
         self.sb_preview.setMinimumSize(200, 160)
-        self.sb_preview.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        # 1.0.19: vertically "Minimum", not "Ignored" — the scroll area sizes this panel from the layout's height, and an
+        # ignored minimum (240 / 360 px) let the picture overlap the status, the version list and the prompt
+        self.sb_preview.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)
         sv.addWidget(self.sb_preview, 3)
         self.sb_info = wrap_label()
         sv.addWidget(self.sb_info)
@@ -1630,6 +1632,7 @@ class ProductionView(QWidget):
         pdir, audio = PRJ.open_project(project_dir, audio)
         self.pdir, self.audio = Path(pdir), Path(audio)
         self.orch = Orchestrator(self.pdir, self.audio, on_event=lambda ev: None)
+        self._sb_need_shown, self._sb_switched, self._sb_last_auto = None, False, None  # 1.0.19: per-project view state
         inp = self.orch.state.data.get("inputs") or {}
         self.audio_edit.setText(str(self.audio))
         self.lyrics.setPlainText(inp.get("lyrics_text") or "")
@@ -2227,7 +2230,24 @@ class ProductionView(QWidget):
         if f:
             self._dispatch(*f)
 
+    def _progress_mode(self, mode):
+        """1.0.19: running | waiting | idle. A storyboard waiting for the user's decision must not look like a
+        generation still in progress (the bar used to stand at 56 % with no hint that nothing was running)."""
+        if getattr(self, "_pmode", None) == mode:
+            return
+        self._pmode = mode
+        if mode == "waiting":
+            self.progress.setFormat("Czeka na Ciebie · %p%")
+            self.progress.setStyleSheet("QProgressBar::chunk {background:#c98a12;}")
+            self.progress.setToolTip("Nic się nie generuje: kolejka czeka na Twoją decyzję (akceptację lub odrzucenie).")
+        else:
+            self.progress.setFormat("%p%")
+            self.progress.setStyleSheet("")
+            self.progress.setToolTip("")
+
     def _set_running(self, on):
+        if on:
+            self._progress_mode("running")
         self.cancel_btn.setEnabled(on)
         try:
             if getattr(self, "_concept_use_btn", None) is not None:
@@ -2245,7 +2265,10 @@ class ProductionView(QWidget):
             self.btn_accept_sh.setEnabled(False)
             if on and self.task_stage == "scenario":
                 self.scn_check.setText("Trwa generowanie scenariusza…")
-            if not on:
+            if not on and STAGES[self.pages.currentIndex()] == "scenario":
+                # 1.0.19: the scenario check (Director state + ClipBank dry-run match) only where it is shown — after
+                # a storyboard task it repeated the whole bank match for a page nobody was looking at; the scenario
+                # page runs the check itself when it is opened (_refresh_scenario)
                 QTimer.singleShot(0, self._update_scenario_check)
 
     def cancel(self):
@@ -3067,13 +3090,20 @@ class ProductionView(QWidget):
         line = (f"<b>Referencje:</b> wygenerowane {rc['generated']}/{rc['total']}, zaakceptowane {rc['accepted']}/{rc['total']} · "
                 f"<b>Klatki:</b> wygenerowane {fc['generated']}/{fc['total']}, zaakceptowane {fc['accepted']}/{fc['total']} · "
                 f"<b>postęp obrazów {ov['percent']:.0f} %</b>")
+        need = ov["references_to_accept"]
+        waiting = not self.busy() and not ov["runnable"] and bool(ov["user_action_pl"])
         if self.busy():
             pass
         elif ov["runnable"]:
             line += (f"<br>W kolejce: {len(ov['runnable'])} — " + ("generowanie ruszy automatycznie." if self.orch.storyboard_auto_active()
                                                                   else "kliknij „Generuj brakujące”."))
         elif ov["user_action_pl"]:
-            line += f"<br><span style='color:#ffcf6b'><b>Wymagane działanie:</b> {ov['user_action_pl']}</span>"
+            # 1.0.19: an explicit waiting state — nothing is being generated, the queue waits for the user
+            line += (f"<br><span style='color:#ffcf6b'><b>Generowanie wstrzymane — czeka na Twoją decyzję.</b> "
+                     f"{ov['user_action_pl']}</span>")
+            if need:
+                line += ("<br>Zakładka <b>„Referencje”</b>: wybierz wariant w polu „Wersja” i kliknij „Akceptuj” albo "
+                         "„Akceptuj wszystkie poprawne” — gotowe obrazy są akceptowane bez ponownego generowania.")
         self.sb_count.setText(line)
         # 1.0.2: "Akceptuj i generuj ujęcia" only when every frame exists (it used to fail with "Brakujące klatki")
         sb_ok = bool(frames) and not (cnt["missing"] or cnt["rejected"] or any(i.get("format_mismatch") for i in frames))
@@ -3081,13 +3111,29 @@ class ProductionView(QWidget):
         self.btn_accept_sb.setToolTip("" if sb_ok else "Najpierw muszą powstać wszystkie klatki storyboardu.")
         if not self.busy():
             self.progress.setValue(int(ov["percent"]))
-        # after the last reference decision: show the video frames (once per session, the user can switch back)
-        if (rc["total"] and not ov["references_to_accept"] and self.sb_tabs.currentIndex() == 0
-                and not getattr(self, "_sb_switched", False) and fc["total"]):
-            self._sb_switched = True
-            self.sb_tabs.setCurrentIndex(1)
-        elif ov["references_to_accept"]:
+            self._progress_mode("waiting" if waiting else "idle")
+        if need and not self.busy():
+            # 1.0.19: references waiting for the user are shown, not hidden behind the "Storyboard" tab (the view used
+            # to stay on a frame without a picture — „Brak obrazu” — while 5 finished references waited elsewhere)
             self._sb_switched = False
+            if getattr(self, "_sb_need_shown", None) != tuple(need):
+                self._sb_need_shown = tuple(need)
+                self.sb_tabs.setCurrentIndex(0)
+                cur = self._sb_cur_in(self.sb_ref_gallery)
+                if not cur or cur.get("slot") not in need:
+                    for i in range(self.sb_ref_gallery.count()):
+                        if (self.sb_ref_gallery.item(i).data(Qt.UserRole) or {}).get("slot") == need[0]:
+                            self.sb_ref_gallery.setCurrentRow(i)
+                            break
+                if self.sb_ref_gallery.currentItem() is not None:
+                    self.sb_ref_gallery.scrollToItem(self.sb_ref_gallery.currentItem())
+        elif not need:
+            self._sb_need_shown = None
+            # after the last reference decision: show the video frames (once per session, the user can switch back)
+            if rc["total"] and self.sb_tabs.currentIndex() == 0 and not getattr(self, "_sb_switched", False) and fc["total"]:
+                self._sb_switched = True
+                self.sb_tabs.setCurrentIndex(1)
+        self._sb_selected()  # 1.0.19: the preview / versions always follow the refreshed data (worker -> GUI sync)
 
     def _add_item(self, gallery, path, text, data, status):
         it = QListWidgetItem(text)
@@ -3160,13 +3206,35 @@ class ProductionView(QWidget):
         for b in self.sb_image_actions:
             b.setVisible(not is_bank)
         if not d:
+            self.sb_preview.setPixmap(QPixmap())
+            self.sb_preview.setText("Wybierz obraz")
+            self.sb_info.setText("")
+            self.sb_versions.clear()
+            for b in self.sb_image_actions:
+                b.setEnabled(False)
             return
-        p = self._abs(d.get("path"))
-        pm = QPixmap(str(p)) if p and p.exists() else QPixmap()
-        self.sb_preview.setPixmap(pm.scaled(400, 240, Qt.KeepAspectRatio, Qt.SmoothTransformation) if not pm.isNull() else QPixmap())
-        if pm.isNull():
-            self.sb_preview.setText("Brak obrazu")
         g = d.get("graph") or (d if d.get("status_pl") else {})
+        # 1.0.19: the picture comes from the CURRENT image index (image_assets.json), not from the gallery item made at
+        # the last refresh — a worker may have chosen / moved a version (alternatives/) in the meantime
+        ia = (self.orch.state.images() or {}) if self.orch else {}
+        slot = (ia.get("slots") or {}).get(d["slot"]) or {}
+        im = (ia.get("images") or {}).get(slot.get("chosen")) or {} if not is_bank else {}
+        p = self._abs(im.get("path") or d.get("path"))
+        pm = QPixmap(str(p)) if p and p.exists() else QPixmap()
+        box = (max(400, min(self.sb_preview.width(), 640)), max(240, self.sb_preview.minimumHeight()))
+        self.sb_preview.setPixmap(pm.scaled(*box, Qt.KeepAspectRatio, Qt.SmoothTransformation) if not pm.isNull() else QPixmap())
+        if pm.isNull():
+            why = g.get("reason_pl") or ("plik obrazu nie istnieje: " + str(p) if p else "ten obraz jeszcze nie powstał")
+            hint = ("\nZaakceptuj referencje w zakładce „Referencje”." if "referencji" in why and self.sb_tabs.currentIndex() == 1
+                    else "")
+            self.sb_preview.setText(f"Brak obrazu — {why}{hint}")
+        has_img = not pm.isNull()
+        accepted = bool(slot.get("accepted") or slot.get("locked")) if not is_bank else d.get("status") == "accepted"
+        if not is_bank:  # Powiększ, Zapisz prompt…, Generuj ponownie, Zastąp…, Akceptuj, Odrzuć, Cofnij akceptację
+            for b, on in zip(self.sb_image_actions, (has_img, True, True, True, has_img and not accepted,
+                                                     has_img and not slot.get("locked"), accepted and not slot.get("locked"))):
+                b.setEnabled(on)
+            self.sb_image_actions[4].setToolTip("" if has_img else "Ten element nie ma jeszcze obrazu — nie można go zaakceptować.")
         info = (f"<b>{d.get('clip_id') or d.get('label_pl') or d['slot']}</b> · "
                 f"{g.get('status_pl') or ITEM_PL.get(d['status'], d['status'])}")
         if g.get("reason_pl"):
@@ -3179,12 +3247,19 @@ class ProductionView(QWidget):
         if d.get("locked"):
             info += " · zablokowany"
         self.sb_info.setText(info)
-        ia = self.orch.state.images() or {}
-        slot = (ia.get("slots") or {}).get(d["slot"]) or {}
+        imgs = ia.get("images") or {}
+        self.sb_versions.blockSignals(True)
         self.sb_versions.clear()
         for iid in slot.get("versions") or []:
-            self.sb_versions.addItem(iid + (" (wybrana)" if iid == slot.get("chosen") else ""), iid)
-        self.sb_prompt.setPlainText(slot.get("prompt_override") or d.get("prompt") or "")
+            q = (imgs.get(iid) or {}).get("qc") or {}
+            qc = (f" · QC {'OK' if q.get('pass', True) else 'ODRZ.'} {q['score']:.2f}"
+                  if isinstance(q.get("score"), (int, float)) else "")
+            self.sb_versions.addItem(iid + qc + (" (wybrana)" if iid == slot.get("chosen") else ""), iid)
+            if iid == slot.get("chosen"):
+                self.sb_versions.setCurrentIndex(self.sb_versions.count() - 1)
+        self.sb_versions.blockSignals(False)
+        if not self.sb_prompt.hasFocus():  # a refresh never overwrites a prompt being edited
+            self.sb_prompt.setPlainText(slot.get("prompt_override") or d.get("prompt") or im.get("prompt") or "")
 
     def _sb_bank_play(self):
         d = self._sb_cur() or {}
@@ -3324,10 +3399,10 @@ class ProductionView(QWidget):
             self.activity.setText(f"Kolejka storyboardu: {e}")
             return False
         if not nxt:
-            if after_run and self.orch.storyboard_auto_active():
-                ov = getattr(self.orch, "last_storyboard", {}).get("overview") or self.orch.storyboard_overview()
-                if not ov["complete"] and ov["user_action_pl"]:
-                    self.activity.setText("Kolejka czeka na Ciebie: " + ov["user_action_pl"])
+            if after_run:  # 1.0.19: also without the automatic session — the waiting state is always named
+                ov = (getattr(self.orch, "last_storyboard", None) or {}).get("overview") or self.orch.storyboard_overview()
+                if not ov["complete"] and ov["user_action_pl"] and not ov["runnable"]:
+                    self.activity.setText("Generowanie wstrzymane — kolejka czeka na Ciebie: " + ov["user_action_pl"])
             self._sb_last_auto = None
             return False
         made = (getattr(self.orch, "last_storyboard", {}) or {}).get("made", 0)
@@ -3363,8 +3438,15 @@ class ProductionView(QWidget):
             self._sb_after_decision()
 
     def _sb_accept_valid(self):
-        acc = self.orch.accept_all_valid_images()
-        self.activity.setText(f"Zaakceptowano {len(acc)} poprawnych obrazów (QC bez zastrzeżeń).")
+        if not self.orch:
+            return
+        try:
+            acc = self.orch.accept_all_valid_images()
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Akceptacja", str(e))
+            return
+        self.activity.setText(f"Zaakceptowano {len(acc)} poprawnych obrazów (QC bez zastrzeżeń) — bez ponownego generowania."
+                              if acc else "Brak gotowych obrazów oczekujących na akceptację.")
         self._sb_after_decision()  # 1.0.4: the queue continues by itself — no second „Generuj brakujące” click
 
     def _sb_play(self):

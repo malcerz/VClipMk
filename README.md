@@ -1,4 +1,6 @@
-# VClipMk 1.0.18
+# VClipMk 1.0.19
+
+Wersja 1.0.19 naprawia storyboard zatrzymany na 56%: gdy gotowe referencje czekają na decyzję, widok sam pokazuje zakładkę „Referencje” z obrazem (zamiast „Brak obrazu”). Pasek i komunikat wyraźnie mówią „Czeka na Ciebie — generowanie wstrzymane”. Wybrany wariant akceptuje się bez ponownego generowania, a kolejka rusza sama. Element bez obrazu nie może zostać zaakceptowany. Próbne dopasowanie Banku klipów nie powtarza się już przy niezmienionych ustawieniach, a `paths.py` nie zgłasza SyntaxWarning. Szczegóły: `reports/RAPORT_1_0_19_STORYBOARD_FIX.md`.
 
 Wersja 1.0.18 korzysta ze wspólnej instalacji Ollama użytkownika: serwer `127.0.0.1:11434` (adres opcjonalnie w zakładce Reżyser), lista modeli z `/api/tags`, rozwijana lista modelu reżysera P3 zapisywana w ustawieniach projektu (domyślnie Qwen3.5 9B Q4_K_M; Qwen4 35B A3B we wszystkich zainstalowanych kwantyzacjach). VClipMk nie uruchamia już serwera na porcie 11435, nie zamyka wspólnego serwera, nie pobiera i nie duplikuje modeli. Szczegóły: `reports/RAPORT_1_0_18_OLLAMA_SHARED.md`.
 

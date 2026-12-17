@@ -1,6 +1,6 @@
 """P7 §15: instrumental song (no lyrics) through the production orchestrator, cancel during P5 and resume.
 
-    .venv310\Scripts\python.exe scripts\run_p7_pipeline_test.py instrumental
+    .venv310\\Scripts\\python.exe scripts\\run_p7_pipeline_test.py instrumental
 
 Reduced scale on the user's request (2026-12-07): full P1/P3 analysis, 20–30 s fragment, at most 7 unique clips,
 ~480p video with the fastest verified profile ("Szybki": LTX-2.5 INT8 preview). The full-song test from scratch
