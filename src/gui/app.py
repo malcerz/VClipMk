@@ -1310,10 +1310,11 @@ class MainWindow(QMainWindow):
         self.theme.setText('Ciemny motyw' if dark else 'Jasny motyw')
 
     def refresh_models(self):
-        from src.llm.ollama_runtime import MODEL as QWEN, MODELS_DIR
+        from src.llm import ollama_runtime as OR
+        QWEN = OR.DEFAULT_MODEL
         rows = [('Music Flamingo 2601', 'nvidia/music-flamingo-2601-hf', 'NVIDIA OneWay Noncommercial'),
                 ('Beat This! final0', 'beat-this / final0', 'MIT'), ('SongFormer (WSL2)', 'ASLP-lab/SongFormer', 'CC BY 4.0'),
-                ('Qwen3.5 9B Q4_K_M (Ollama)', 'ollama:' + QWEN, 'Apache-2.0')]
+                ('Qwen3.5 9B Q4_K_M (Ollama, wspólny serwer)', 'ollama:' + QWEN, 'Apache-2.0')]
         repos = {}
         try:
             from huggingface_hub import scan_cache_dir
@@ -1332,10 +1333,13 @@ class MainWindow(QMainWindow):
                 size = ckpt.stat().st_size if ckpt.exists() else 0
                 precision = 'FP32'
             elif repo.startswith('ollama:'):
-                name_, tag = QWEN.split(':')
-                manifest = MODELS_DIR / 'manifests' / 'registry.ollama.ai' / 'library' / name_ / tag
-                status = 'Pobrany (J:)' if manifest.exists() else 'Niepobrany'
-                size = sum(p.stat().st_size for p in (MODELS_DIR / 'blobs').glob('*')) if manifest.exists() else 0
+                # 1.0.18: status from the shared Ollama server (/api/tags), not from a private store on J:
+                try:
+                    om = next((m for m in OR.list_models(timeout=2) if OR._same_tag(m['name'], QWEN)), None)
+                    status = 'Zainstalowany (wspólny serwer)' if om else 'Brak na wspólnym serwerze'
+                    size = om['size'] if om else 0
+                except Exception:
+                    status, size = 'Serwer Ollama nie odpowiada', 0
                 precision = 'Q4_K_M'
             else:
                 info = repos.get(repo)
@@ -1343,7 +1347,7 @@ class MainWindow(QMainWindow):
                 size = info.size_on_disk if info else 0
                 if 'SongFormer' in name:
                     precision = 'FP32'
-            backend = 'Ollama (proces serwera)' if repo.startswith('ollama:') else ('WSL2 CUDA' if 'SongFormer' in name else
+            backend = 'Ollama (wspólny serwer)' if repo.startswith('ollama:') else ('WSL2 CUDA' if 'SongFormer' in name else
                                                                                    ('CUDA (proces roboczy)' if self.cuda_available() else 'CPU'))
             fields = [name, status, backend, precision, license + (f' · {size / 1024 ** 3:.2f} GB' if size else '')]
             for col, val in enumerate(fields):
@@ -1374,13 +1378,10 @@ class MainWindow(QMainWindow):
                 torch.hub.load_state_dict_from_url('https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/final0.ckpt',
                                                    file_name='beat_this-final0.ckpt', map_location='cpu')
             elif repo.startswith('ollama:'):
-                from src.llm.ollama_runtime import OllamaRuntime
-                rt = OllamaRuntime()
-                rt.start()
-                try:
-                    rt.pull()
-                finally:
-                    rt.stop()
+                # 1.0.18: models of the shared Ollama store are never pulled by VClipMk
+                raise RuntimeError('VClipMk nie pobiera modeli Ollama automatycznie — model jest w magazynie wspólnej '
+                                   'instalacji Ollama; pobierz go samodzielnie (ollama pull) lub zobacz '
+                                   'RAPORT_1_0_18_OLLAMA_SHARED.md.')
             else:
                 from huggingface_hub import snapshot_download
                 # SongFormer (WSL worker) reads HF_HOME; transformers models read HF_HUB_CACHE.
@@ -1403,16 +1404,9 @@ class MainWindow(QMainWindow):
                 if target.exists():
                     target.unlink()
             elif repo.startswith('ollama:'):
-                from src.llm.ollama_runtime import OllamaRuntime
-                import urllib.request
-                rt = OllamaRuntime()
-                rt.start()
-                try:
-                    req = urllib.request.Request(rt.base + '/api/delete', data=json.dumps({'model': rt.model}).encode(),
-                                                 method='DELETE', headers={'Content-Type': 'application/json'})
-                    urllib.request.urlopen(req, timeout=60)
-                finally:
-                    rt.stop()
+                # 1.0.18: the shared Ollama store belongs to the user's installation — VClipMk never deletes from it
+                self.log('Modele wspólnej instalacji Ollama nie są usuwane przez VClipMk (zarządzaj nimi w Ollama).')
+                return
             else:
                 from huggingface_hub import scan_cache_dir
                 for folder in (ROOT / 'cache' / 'huggingface', ROOT / 'cache' / 'huggingface' / 'hub'):

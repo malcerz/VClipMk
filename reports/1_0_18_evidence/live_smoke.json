@@ -1,0 +1,42 @@
+{
+ "host": "http://127.0.0.1:11434",
+ "version_before": "0.40.21",
+ "backend_info": {
+  "backend": "Ollama (wspólny serwer)",
+  "model": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+  "server_version": "0.40.21",
+  "host": "http://127.0.0.1:11434",
+  "port": 11434,
+  "parameter_size": "56.4B",
+  "quantization": "IQ2_M"
+ },
+ "qwen4": {
+  "model": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+  "json": {
+   "mood_pl": "Mroczny, tęsknotowy, dramatyczny",
+   "shot_seconds": 8
+  },
+  "stats": {
+   "prompt_tokens": 65,
+   "output_tokens": 33,
+   "tokens_per_second": 56.0,
+   "wall_seconds": 16.12,
+   "done_reason": "stop"
+  },
+  "seconds": 16.1
+ },
+ "cancel": {
+  "cancelled": true,
+  "after_s": 4.2,
+  "message": "Analiza anulowana (generowanie modelu przerwane, serwer Ollama działa dalej).",
+  "server_alive_after": "0.40.21"
+ },
+ "stop_result": {
+  "unloaded": true,
+  "model": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+  "host": "http://127.0.0.1:11434"
+ },
+ "loaded_after_unload": [],
+ "ollama_pids_unchanged": true,
+ "version_after": "0.40.21"
+}

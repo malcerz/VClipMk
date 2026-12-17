@@ -156,6 +156,12 @@ class Director:
                 base = B.make(prof) if prof != s["budget"].get("profile") else s["budget"]
                 s["budget"] = {**base, **v}
             else:
+                if k == "model" and v != s.get(k) and self._llm is not None and self.backend is None:
+                    try:  # 1.0.18: another director model — release the previous one and build a new client
+                        self._llm.stop()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    self._llm = None
                 s[k] = v
         if save:
             self.save()

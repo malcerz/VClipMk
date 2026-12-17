@@ -1,9 +1,10 @@
 """LLM backend for the director (P3).
 
-Default: Qwen3.5 9B Q4_K_M through the dedicated VClipMk Ollama server
-(P1.2, models on J:, port 11435) — the model is never pulled again here.
-Other local models plug in by implementing ``LLMBackend.chat`` (or by
-passing another Ollama model tag).
+Default: Qwen3.5 9B Q4_K_M through the user's shared Ollama server
+(1.0.18: 127.0.0.1:11434 or the address from config/ollama.json). The model
+is chosen per project (settings["model"], GUI list from /api/tags) and is
+never pulled here. Other local models plug in by implementing
+``LLMBackend.chat``.
 
 Every response is requested with a JSON Schema (``format``) and ``think``
 off; calls are cached by (model, messages, schema, options), which also makes
@@ -36,9 +37,9 @@ class LLMBackend:
 
 
 class OllamaBackend(LLMBackend):
-    def __init__(self, model=None, port=None):
-        from src.llm.ollama_runtime import MODEL, OllamaRuntime, PORT
-        self.rt = OllamaRuntime(port=port or PORT, model=model or MODEL)
+    def __init__(self, model=None, port=None, host=None):
+        from src.llm.ollama_runtime import DEFAULT_MODEL, OllamaRuntime
+        self.rt = OllamaRuntime(model=model or DEFAULT_MODEL, host=host, port=port)
         self.name = f"ollama:{self.rt.model}"
         self.info = {}
 
@@ -46,13 +47,12 @@ class OllamaBackend(LLMBackend):
         info = self.rt.start()
         show = self.rt.show()
         if show is None:
-            self.rt.stop()
-            raise LLMError(f"Model {self.rt.model} nie jest pobrany do J:\\VClipMk\\models\\ollama — pobierz go w zakładce Modele "
-                           "(Reżyser nie pobiera modeli).")
+            raise LLMError(f"Model {self.rt.model} nie jest zainstalowany na serwerze Ollama {self.rt.base} — wybierz inny model "
+                           "reżysera w zakładce Reżyser albo pobierz go samodzielnie (VClipMk nie pobiera modeli).")
         det = show.get("details") or {}
-        self.info = {"backend": "Ollama (dedykowany serwer VClipMk)", "model": self.rt.model, "server_version": info.get("version"),
-                     "port": self.rt.port, "parameter_size": det.get("parameter_size"), "quantization": det.get("quantization_level"),
-                     "models_dir": str(paths.OLLAMA_MODELS)}
+        self.info = {"backend": "Ollama (wspólny serwer)", "model": self.rt.model, "server_version": info.get("version"),
+                     "host": self.rt.base, "port": self.rt.port, "parameter_size": det.get("parameter_size"),
+                     "quantization": det.get("quantization_level")}
         return self.info
 
     def chat(self, messages, schema, temperature=0.4, num_predict=2048, num_ctx=8192, cancelled=None):
@@ -71,8 +71,8 @@ class OllamaBackend(LLMBackend):
         return bool(self.rt.alive())
 
     def stop(self):
-        self.rt.unload()
-        return {"stopped_pids": self.rt.stop()}
+        # 1.0.18: shared server — release this model from VRAM, never stop the server
+        return {"unloaded": self.rt.unload(), "model": self.rt.model, "host": self.rt.base}
 
 
 class CachedLLM:

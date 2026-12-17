@@ -11,7 +11,7 @@ Features:
 * Atomic queue persistence (``assets/video_queue.json``) & crash/reboot resume.
 * Control via stdin pipe or ``assets/video_queue.control.json`` (pause/resume/cancel).
 * Windows sleep prevention (``src.power.keep_awake``), restored on exit.
-* Strict VRAM exclusivity: unloads Ollama Qwen (port 11435) before starting ComfyUI,
+* Strict VRAM exclusivity: unloads the Director's Ollama model (shared server, 1.0.18) before starting ComfyUI,
   calls ``/free`` and terminates ComfyUI tree on exit.
 * Detailed JSON progress events for GUI (step progress, current inference stage,
   latent preview JPG, GPU/VRAM/RAM/temp/power/energy, average clip time, ETA).

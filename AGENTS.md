@@ -22,7 +22,8 @@ Zasady pracy:
 - Jeżeli komponent nie pozwala zmienić lokalizacji zapisu, **wstrzymaj jego instalację i zgłoś problem** — nie instaluj go „na próbę”.
 - Nie ustawiaj zmiennych środowiskowych globalnie (rejestr, profil użytkownika). Obowiązują tylko w procesach VClipMk i ich procesach potomnych.
 - Nie ingeruj w mechanizmy Windows niezwiązane z projektem. Nie usuwaj cudzych modeli, środowisk, dystrybucji WSL ani cache.
-- Globalny Ollama użytkownika (port 11434, `OLLAMA_MODELS` użytkownika) jest nietykalny. VClipMk używa własnego `ollama serve` na porcie 11435 z `OLLAMA_MODELS=J:\VClipMk\models\ollama` i `USERPROFILE/HOME=J:\VClipMk\cache\ollama_home`.
+- **Ollama (1.0.18): wspólna instalacja użytkownika.** VClipMk korzysta z istniejącego serwera `127.0.0.1:11434` (opcjonalny inny adres: `config\ollama.json` lub `VCLIPMK_OLLAMA_HOST`) i listy modeli z `/api/tags`. Nie uruchamia własnej instancji, nie zamyka serwera, nie zmienia globalnej konfiguracji Ollama, nie wymusza `OLLAMA_MODELS` i nie pobiera ani nie usuwa modeli. Przed obrazami/wideo zwalnia z VRAM tylko modele, których sam używał.
+- **Wyjątek zatwierdzony przez użytkownika (1.0.18, 2026-12-17):** wspólny magazyn modeli Ollama `H:\Dysk512\Ollama\Models` (systemowa zmienna `OLLAMA_MODELS`, wolumin `\\?\Volume{cf6bffbf-2ac8-493b-92ad-3f44918df9de}\Ollama\Models`) jest poza J:. Zapisuje tam serwer Ollama. Kod VClipMk może tam zapisywać wyłącznie wewnątrz `paths.shared_store_writes(...)` (wyjątek ograniczony do wątku i bloku `with`, logowany jako `shared_store_exception`), używanym tylko przez `scripts/ollama_shared_store.py --execute` po wyraźnej zgodzie. Jeśli magazyn Ollama byłby na C:, zgłoś to przed jakąkolwiek migracją lub pobieraniem. Pozostałe modele, cache, projekty, logi i pliki tymczasowe VClipMk — nadal wyłącznie na J:. Dawny prywatny magazyn `models\ollama` (≤ 1.0.17) zostaje na J: do decyzji użytkownika.
 
 ### Mechanizm (nie omijaj go)
 
@@ -31,7 +32,7 @@ Zasady pracy:
   - ustawia zmienne: `HF_HOME`, `HF_HUB_CACHE`, `HF_DATASETS_CACHE`, `TORCH_HOME`, `OLLAMA_MODELS`, `PIP_CACHE_DIR`, `CONDA_PKGS_DIRS`, `CONDA_ENVS_PATH`, `TEMP/TMP/TMPDIR`, `XDG_CACHE_HOME`, `CUDA_CACHE_PATH`, `TRITON_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TORCH_EXTENSIONS_DIR`, `PYTHONPYCACHEPREFIX`, `MPLCONFIGDIR`, `NUMBA_CACHE_DIR`, `NLTK_DATA` i inne;
   - instaluje strażnika zapisu (Python audit hook). Każdy zapis poza `J:\VClipMk` (`open` do zapisu, `mkdir`, `rename`, `replace`, `remove`, `copy`, `rmtree`) przerywa operację wyjątkiem `ProjectWriteViolation` i trafia do `logs/write_guard.log`.
 - Nowy kod, skrypt lub proces roboczy musi zaczynać się od `import src` (albo uruchamiać się przez `run_job`, który przekazuje `paths.child_env()`).
-- Procesy potomne startuj z `env=paths.child_env()`, a serwer Ollama z `paths.ollama_env()`. Polecenia WSL poprzedzaj `paths.wsl_exports()`.
+- Procesy potomne startuj z `env=paths.child_env()`. VClipMk nie startuje serwera Ollama. Polecenia WSL poprzedzaj `paths.wsl_exports()`.
 - Przed pobraniem modelu, instalacją zależności lub startem procesu wywołaj `paths.ensure_inside(...)` lub `paths.require_env(...)`.
 - Skrypty instalacyjne PowerShell zaczynają się od `. "$PSScriptRoot\project_env.ps1"` (główny `setup.ps1`: `. "$PSScriptRoot\scripts\project_env.ps1"`). Ten plik ustawia zmienne z `src/paths.py` i udostępnia `Assert-InProject`. `VClipMk.bat` sprawdza lokalizację i uruchamia `python -m src.pathcheck --check`.
 - Wyniki projektu trafiają do `J:\VClipMk\projects\<nazwa>_<sha8>\`, nie obok pliku audio użytkownika.

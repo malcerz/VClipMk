@@ -281,6 +281,7 @@ class DirectorTab(QWidget):
             top.addWidget(w)
         top.addStretch(1)
         lay.addLayout(top)
+        lay.addLayout(self._build_llm_row())
         self.progress = QProgressBar()
         self.progress.setRange(0, 1000)
         self.status = QLabel("Wczytaj plik audio z analizą P1.")
@@ -353,7 +354,8 @@ class DirectorTab(QWidget):
         self._set_busy(False)
 
     def _set_busy(self, b):
-        for w in (self.btn_run, self.btn_until, self.btn_export, self.btn_unload, self.btn_replan):
+        for w in (self.btn_run, self.btn_until, self.btn_export, self.btn_unload, self.btn_replan,
+                  self.llm_model, self.btn_llm_refresh, self.btn_llm_host):
             w.setEnabled(not b)
         self.btn_cancel.setEnabled(b)
 
@@ -1249,6 +1251,113 @@ class DirectorTab(QWidget):
         self.lipsync_isolated.setChecked(bool(bs.get("lipsync_use_isolated_vocals", True)))
         self._band_enable()
 
+    # ------------------------------------------------------------------ 1.0.18: shared Ollama server, director model
+    def _build_llm_row(self):
+        from src.llm import ollama_runtime as OR
+        row = QHBoxLayout()
+        self._llm_rows = []
+        self.llm_model = QComboBox()
+        self.llm_model.setMinimumWidth(380)
+        self.llm_model.setToolTip("Model językowy reżysera P3 (lista z wspólnego serwera Ollama, /api/tags). Wybór jest zapisywany "
+                                  "w ustawieniach projektu. Domyślnie Qwen3.5 9B Q4_K_M; Qwen4 35B A3B dostępny we wszystkich "
+                                  "zainstalowanych kwantyzacjach. VClipMk nie pobiera modeli.")
+        self.llm_model.activated.connect(self._llm_model_chosen)
+        self.btn_llm_refresh = QPushButton("Odśwież modele")
+        self.btn_llm_refresh.clicked.connect(self.refresh_llm_models)
+        self.llm_host = QLineEdit()
+        self.llm_host.setPlaceholderText(OR.DEFAULT_HOST.replace("http://", "") + " (domyślnie)")
+        self.llm_host.setMaximumWidth(220)
+        self.llm_host.setText("" if not OR.load_config().get("host") else OR.load_config()["host"])
+        self.llm_host.setToolTip("Opcjonalny adres serwera Ollama (zapisywany w J:\\VClipMk\\config\\ollama.json). "
+                                 "Puste pole = 127.0.0.1:11434. VClipMk nie uruchamia ani nie zamyka serwera Ollama.")
+        self.btn_llm_host = QPushButton("Zapisz adres")
+        self.btn_llm_host.clicked.connect(self._save_llm_host)
+        self.llm_info = QLabel("Ollama: sprawdzanie…")
+        self.llm_info.setStyleSheet("color:#9aa;")
+        self.llm_info.setWordWrap(True)
+        for w in (QLabel("Model reżysera:"), self.llm_model, self.btn_llm_refresh, QLabel("Serwer Ollama:"), self.llm_host,
+                  self.btn_llm_host):
+            row.addWidget(w)
+        row.addWidget(self.llm_info, 1)
+        self.refresh_llm_models()
+        return row
+
+    def refresh_llm_models(self):
+        from src.llm import ollama_runtime as OR
+
+        def fn():
+            return OR.detect()
+        t = Task(fn)
+        t.sig.done.connect(self._fill_llm_models)
+        t.sig.error.connect(lambda e: self._fill_llm_models({"error": e, "models": [], "host": OR.server_url(), "warnings": []}))
+        self._llm_task = t
+        self.pool.start(t)
+
+    def _fill_llm_models(self, rep):
+        from src.llm import ollama_runtime as OR
+        self._llm_report = rep
+        self._llm_rows = OR.director_choices(rep.get("models") or [])
+        self.llm_model.blockSignals(True)
+        self.llm_model.clear()
+        for tag, label, installed in self._llm_rows:
+            self.llm_model.addItem(label, tag)
+            if not installed:
+                self.llm_model.setItemData(self.llm_model.count() - 1, QColor("#e0a050"), Qt.ForegroundRole)
+        self.llm_model.blockSignals(False)
+        cur = self.director.settings.get("model") if self.director is not None else None
+        self._select_llm_model(cur)
+        host = (rep.get("host") or "").replace("http://", "")
+        store = (rep.get("store") or {}).get("path")
+        if rep.get("version"):
+            txt = f"Ollama {rep['version']} · {host} · {len(rep.get('models') or [])} modeli" + (f" · magazyn {store}" if store else "")
+        else:
+            txt = f"⛔ Serwer Ollama nie odpowiada ({host}) — uruchom aplikację Ollama."
+        if rep.get("version") and not OR.is_installed(OR.DEFAULT_MODEL, rep.get("models")):
+            txt += f"<br>⚠ Domyślny {OR.DEFAULT_MODEL} nie jest zainstalowany na tym serwerze — wybierz inny model reżysera."
+        for w in rep.get("warnings") or []:
+            txt += "<br>⚠ " + _h(w)
+        self.llm_info.setTextFormat(Qt.RichText)
+        self.llm_info.setText(txt)
+
+    def _select_llm_model(self, tag):
+        from src.llm import ollama_runtime as OR
+        if not hasattr(self, "llm_model"):
+            return
+        tag = tag or OR.DEFAULT_MODEL
+        self.llm_model.blockSignals(True)
+        i = self.llm_model.findData(tag)
+        if i < 0 and self._llm_rows:
+            # model saved in the project but not on this server (removed, or another server address)
+            self.llm_model.addItem(f"{tag} — BRAK na serwerze Ollama", tag)
+            i = self.llm_model.count() - 1
+            self.llm_model.setItemData(i, QColor("#e0a050"), Qt.ForegroundRole)
+        if i >= 0:
+            self.llm_model.setCurrentIndex(i)
+        self.llm_model.blockSignals(False)
+
+    def _llm_model_chosen(self, i):
+        d = self._d()
+        tag = self.llm_model.itemData(i)
+        if d is None or not tag or self.busy:
+            return
+        if tag == (d.settings.get("model") or None):
+            return
+        d.update_settings({"model": tag})  # saved in the project's state.json
+        self.status.setText(f"Model reżysera dla tego projektu: {tag}")
+
+    def _save_llm_host(self):
+        from src.llm import ollama_runtime as OR
+        try:
+            url = OR.save_config(self.llm_host.text())
+        except ValueError as e:
+            QMessageBox.warning(self, "Serwer Ollama", str(e))
+            return
+        self.llm_host.setText("" if url == OR.DEFAULT_HOST else url)
+        if self.director is not None and not self.busy:
+            self.director._llm = None  # the next call uses the new address
+        self.status.setText(f"Adres serwera Ollama: {url}")
+        self.refresh_llm_models()
+
     def _settings_changed_elsewhere(self, d):
         import json
         try:
@@ -1256,7 +1365,7 @@ class DirectorTab(QWidget):
         except (OSError, ValueError):
             return False
         mem = d.settings
-        return any(disk.get(k) != mem.get(k) for k in ("video_type", "aesthetic", "directions", "concept_mode")) or             any((disk.get("budget") or {}).get(k) != (mem.get("budget") or {}).get(k)
+        return any(disk.get(k) != mem.get(k) for k in ("video_type", "aesthetic", "directions", "concept_mode", "model")) or             any((disk.get("budget") or {}).get(k) != (mem.get("budget") or {}).get(k)
                 for k in ("aspect", "width", "height", "profile", "max_clips", "excerpt_seconds", "excerpt_start",
                           "band_share", "band_venue", "band_concert_ratio", "band_a2v", "band_a2v_vocals",
                           "lipsync_enabled", "lipsync_engine", "lipsync_vocal_gender", "lipsync_vocal_share",
@@ -1274,6 +1383,7 @@ class DirectorTab(QWidget):
         b = s["budget"]
         self.bp.setCurrentIndex(max(0, self.bp.findData(b.get("profile"))))
         self._put_budget(b)
+        self._select_llm_model(s.get("model"))
         self._loading = False
         self._settings_for = self._audio
 

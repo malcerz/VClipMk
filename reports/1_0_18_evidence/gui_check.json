@@ -1,0 +1,45 @@
+{
+ "items": [
+  [
+   "Qwen3.5 9B Q4_K_M — domyślny — BRAK na serwerze Ollama",
+   "qwen3.5:9b-q4_K_M"
+  ],
+  [
+   "Qwen4 35B A3B · IQ2_M · 36.7 GB  (hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL)",
+   "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL"
+  ],
+  [
+   "deepseek-coder:6.7b-instruct · Q4_0 · 3.8 GB",
+   "deepseek-coder:6.7b-instruct"
+  ],
+  [
+   "gemma4:latest · Q4_K_M · 9.6 GB",
+   "gemma4:latest"
+  ],
+  [
+   "gpt-oss:20b · MXFP4 · 13.8 GB",
+   "gpt-oss:20b"
+  ],
+  [
+   "qwen2.5-coder:14b · Q4_K_M · 9.0 GB",
+   "qwen2.5-coder:14b"
+  ],
+  [
+   "qwen3.5:4b · Q4_K_M · 3.3 GB",
+   "qwen3.5:4b"
+  ],
+  [
+   "qwen3.6:27b · Q4_K_M · 17.4 GB",
+   "qwen3.6:27b"
+  ],
+  [
+   "qwen3:14b · Q4_K_M · 9.3 GB",
+   "qwen3:14b"
+  ]
+ ],
+ "current": "qwen3.5:9b-q4_K_M",
+ "info": "Ollama 0.40.21 · 127.0.0.1:11434 · 8 modeli · magazyn H:\\Dysk512\\Ollama\\Models<br>⚠ Domyślny qwen3.5:9b-q4_K_M nie jest zainstalowany na tym serwerze — wybierz inny model reżysera.<br>⚠ Działa jeszcze dawny prywatny serwer VClipMk na porcie 11435 (wersja ≤ 1.0.17). VClipMk 1.0.18 go nie używa ani nie zamyka — można go zakończyć ręcznie.",
+ "saved_model": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+ "after_reopen": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+ "host_saved_default": "http://127.0.0.1:11434"
+}

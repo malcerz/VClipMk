@@ -188,7 +188,7 @@ def run(facts, track_en, segments, segment_en, cache_get=None, cache_put=None, c
     ``facts``: measured track values; ``track_en``: MF whole-track answers;
     ``segments``: measured segment stats; ``segment_en``: {id: MF answers}."""
     rt = OllamaRuntime()
-    report = {"model": MODEL, "runtime": "Ollama (dedykowany serwer VClipMk)", "calls": [], "cache_hits": 0}
+    report = {"model": MODEL, "runtime": f"Ollama (wspólny serwer {rt.base})", "calls": [], "cache_hits": 0}
     baseline = global_vram()
     report["global_vram_before_bytes"] = baseline["used_bytes"] if baseline else None
     translations = {"model": MODEL, "track": {}, "segments": {},
@@ -227,7 +227,8 @@ def run(facts, track_en, segments, segment_en, cache_get=None, cache_put=None, c
         if pending:
             report["server"] = rt.start()
             if not rt.show():
-                raise RuntimeError(f"Model {MODEL} nie jest pobrany do {rt.base} (models/ollama na J:).")
+                raise RuntimeError(f"Model {MODEL} nie jest zainstalowany na serwerze Ollama {rt.base} "
+                                   "(VClipMk nie pobiera modeli automatycznie).")
             sampler = ResourceSampler(pid=rt.proc.pid if rt.proc else None, interval=0.2)
             sampler.start()
         for kind, sid, payload, key in pending:

@@ -37,7 +37,6 @@ from src.production import formats as FMT  # noqa: E402
 from src.imagegen.client import ComfyClient, ComfyError, Interrupted  # noqa: E402
 from src.imagegen.server import ComfyServer, comfy_version  # noqa: E402
 
-OLLAMA_VCLIPMK = "http://127.0.0.1:11435"
 
 
 def now():
@@ -115,21 +114,21 @@ class Telemetry:
 
 # ------------------------------------------------------------------ helpers
 def unload_ollama():
-    """Make sure the Director's Qwen (dedicated server, port 11435) is not in VRAM."""
-    import urllib.request
+    """Make sure the Director's LLM is not in VRAM. 1.0.18: on the shared Ollama server only the models VClipMk used
+    are unloaded; models of other applications stay loaded and the server is never stopped. Returns unloaded names."""
+    from src.llm.ollama_runtime import unload_vclipmk_models
     try:
-        with urllib.request.urlopen(OLLAMA_VCLIPMK + "/api/ps", timeout=2) as r:
-            models = [m["name"] for m in json.loads(r.read()).get("models") or []]
+        r = unload_vclipmk_models()
     except Exception:  # noqa: BLE001
         return []
-    for m in models:
-        req = urllib.request.Request(OLLAMA_VCLIPMK + "/api/generate", data=json.dumps({"model": m, "keep_alive": 0}).encode(),
-                                     headers={"Content-Type": "application/json"})
+    if r["foreign"]:
         try:
-            urllib.request.urlopen(req, timeout=30).read()
+            from src import logging_hub as LH
+            LH.log("ollama", "WARNING", "Na wspólnym serwerze Ollama pozostają modele innych aplikacji (zajmują VRAM): "
+                   + ", ".join(r["foreign"]))
         except Exception:  # noqa: BLE001
             pass
-    return models
+    return r["unloaded"]
 
 
 def prompt_sha(text):

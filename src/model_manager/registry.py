@@ -51,8 +51,12 @@ EXTRA = [
     ("music_flamingo", "NVIDIA Music Flamingo 2601", "P1", "Opis muzyki (nastrój, instrumenty)", "hf",
      "cache/huggingface/hub/models--nvidia--music-flamingo-2601-hf", "NVIDIA OneWay Noncommercial (tylko niekomercyjnie)", True, False,
      ["P1 analiza szczegółowa"]),
-    ("qwen35_9b", "Qwen3.5 9B Q4_K_M (Ollama :11435)", "P1/P3", "Reżyser AI, scenariusz, prompty", "ollama",
-     "models/ollama", "Apache-2.0", True, True, ["P1 opis PL", "P3 reżyser, scenariusz, storyboard"]),
+    ("qwen35_9b", "Qwen3.5 9B Q4_K_M — dawny prywatny magazyn VClipMk (J:, ≤ 1.0.17; 1.0.18 używa wspólnego serwera Ollama)",
+     "P1/P3", "Kopia źródłowa do ewentualnego przeniesienia do wspólnego magazynu Ollama", "ollama",
+     "models/ollama", "Apache-2.0", True, True, ["kopia źródłowa Qwen3.5 9B (bez ponownego pobierania)"]),
+    ("ollama_shared", "Ollama — wspólny serwer i magazyn użytkownika (modele z /api/tags)", "P1/P3",
+     "Reżyser AI, scenariusz, prompty (model wybierany w zakładce Reżyser)", "ollama_api", "", "zależnie od modelu", True, True,
+     ["P1 opis PL", "P3 reżyser, scenariusz, storyboard"]),
     ("dinov2_small", "DINOv2-small", "P4/P5", "QC podobieństwa wyglądu", "hf",
      "cache/huggingface/hub/models--facebook--dinov2-small", "Apache-2.0", True, True, ["P4/P5 kontrola jakości", "P6 dryf"]),
     ("siglip_base", "SigLIP base 224", "P4/P5", "QC zgodności z promptem", "hf",
@@ -206,6 +210,9 @@ def _profile_postprocess():
 def _extra_entries():
     out = []
     for mid, name, stage, purpose, kind, loc, lic, ver, default, used in EXTRA:
+        if kind == "ollama_api":
+            out.append(_ollama_shared_entry(mid, name, stage, purpose, lic, ver, default, used))
+            continue
         if kind == "glob":
             ps = _glob(loc)
         elif kind == "ollama":
@@ -226,6 +233,23 @@ def _extra_entries():
     return out
 
 
+def _ollama_shared_entry(mid, name, stage, purpose, lic, ver, default, used):
+    """1.0.18: the shared Ollama server — read-only (no paths: the manager never deletes anything from that store)."""
+    from src.llm import ollama_runtime as OR
+    size, status, version = 0, "brak", ""
+    try:
+        models = OR.list_models(timeout=2)
+        size = sum(m["size"] for m in models)
+        status = "zainstalowany" if OR.is_installed(OR.DEFAULT_MODEL, models) else ("bez modelu domyślnego" if models else "brak")
+        version = f"{OR.server_url()} · {len(models)} modeli"
+    except Exception:  # noqa: BLE001
+        version = f"{OR.server_url()} · serwer nie odpowiada"
+    return {"id": mid, "name": name, "stage": stage, "group": "other", "purpose": purpose, "kind": "ollama_api",
+            "version": version, "precision": "", "size_bytes": size, "expected_bytes": None, "paths": [], "real": set(),
+            "status": status, "license": lic, "license_verified": ver, "benchmark": BENCH.get(mid, ""),
+            "used_by": used, "shared_role": True, "default": default}
+
+
 def entries():
     """All models, JSON-ready (``real`` = resolved blob set, internal)."""
     return _comfy_entries() + _p7_entries() + _extra_entries()
@@ -233,13 +257,16 @@ def entries():
 
 def summary(es=None):
     es = es or entries()
-    tot = sum(e["size_bytes"] for e in es)
+    shared = [e for e in es if e.get("kind") == "ollama_api"]  # 1.0.18: the shared Ollama store is not on J:
+    local = [e for e in es if e not in shared]
+    tot = sum(e["size_bytes"] for e in local)
     by = {}
-    for e in es:
+    for e in local:
         by[e["stage"]] = by.get(e["stage"], 0) + e["size_bytes"]
     free = shutil.disk_usage(ROOT).free
     return {"models": len(es), "installed": sum(e["status"] == "zainstalowany" for e in es), "bytes": tot,
-            "by_stage": by, "free_bytes_j": free, "reserve_ok": free >= 100 * 2 ** 30}
+            "by_stage": by, "free_bytes_j": free, "reserve_ok": free >= 100 * 2 ** 30,
+            "shared_ollama_bytes": sum(e["size_bytes"] for e in shared)}
 
 
 def public(es=None):

@@ -1,4 +1,6 @@
-# VClipMk 1.0.17
+# VClipMk 1.0.18
+
+Wersja 1.0.18 korzysta ze wspólnej instalacji Ollama użytkownika: serwer `127.0.0.1:11434` (adres opcjonalnie w zakładce Reżyser), lista modeli z `/api/tags`, rozwijana lista modelu reżysera P3 zapisywana w ustawieniach projektu (domyślnie Qwen3.5 9B Q4_K_M; Qwen4 35B A3B we wszystkich zainstalowanych kwantyzacjach). VClipMk nie uruchamia już serwera na porcie 11435, nie zamyka wspólnego serwera, nie pobiera i nie duplikuje modeli. Szczegóły: `reports/RAPORT_1_0_18_OLLAMA_SHARED.md`.
 
 Wersja 1.0.17 naprawia wybór koncepcji scenariusza: ręcznie zaznaczona koncepcja (także pierwsza, „1. Dosłowny — 100%”) ma pierwszeństwo przed wyborem automatycznym, nie jest kasowana przez odświeżanie widoku, zapisuje się atomowo (`chosen_concept` + `concept_mode=manual`) i przetrwa ponowne otwarcie projektu. Zmiana koncepcji przebudowuje tylko zależne etapy P3 (Visual Bible → historia → plan ujęć → prompty) bez powtarzania P1, P2 i generowania koncepcji ([raport 1.0.17](reports/RAPORT_1_0_17_CONCEPT_SELECTION_FIX.md)).
 
@@ -26,7 +28,7 @@ Wszystkie dane VClipMk są wyłącznie w `J:\VClipMk\`: modele (`models\`), cach
 
 - `src/paths.py` ustawia zmienne zapisu (HF, Torch, Ollama, pip, Conda, TEMP/TMP/TMPDIR, XDG, CUDA, Triton, TorchInductor, pycache, matplotlib, numba, NLTK…) tylko dla procesów VClipMk i ich procesów potomnych, nigdy globalnie. Procesy WSL2 dostają odpowiedniki `/mnt/j/VClipMk/…`.
 - Strażnik zapisu (Python audit hook) przerywa każdy zapis poza `J:\VClipMk` błędem `ProjectWriteViolation` i loguje go w `logs\write_guard.log`. `VClipMk.bat` i skrypty instalacyjne sprawdzają lokalizację, zanim cokolwiek uruchomią lub zainstalują. `pip` działa tylko w venv (`PIP_REQUIRE_VIRTUALENV=1`).
-- Dedykowany serwer Ollama dostaje `OLLAMA_MODELS` i własny katalog domowy w `cache\ollama_home`, więc nie zapisuje w `%USERPROFILE%\.ollama`.
+- Ollama (1.0.18): VClipMk nie wymusza `OLLAMA_MODELS`; używa wspólnego serwera i magazynu użytkownika (świadomy wyjątek, np. `H:\Dysk512\Ollama\Models`).
 - Weryfikacja: `scripts\monitor_c_writes.py` rejestruje każdą zmianę na C: podczas uruchomienia polecenia i porównuje ją z oknem bazowym. Wynik: `reports/RAPORT_P3_0_DRIVE_C_CLEANUP.md`.
 - Zasady dla agentów: `AGENTS.md`, `.github/copilot-instructions.md`.
 
@@ -53,9 +55,9 @@ Synchronizacja tekstu (zakładka „Tekst piosenki”) wymaga osobnego środowis
 
 SongFormer wymaga WSL2 z Ubuntu. Jednorazowo uruchom w PowerShell: `wsl -d Ubuntu -- bash /mnt/j/VClipMk/scripts/setup_songformer_wsl.sh`. Pobranie wag nastąpi przy pierwszej inferencji.
 
-### Qwen3.5 9B (Ollama)
+### Modele językowe (wspólna instalacja Ollama)
 
-VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `VCLIPMK_OLLAMA_PORT`) z `OLLAMA_MODELS=J:\VClipMk\models\ollama`, więc globalna instalacja Ollama i jej modele nie są zmieniane. Ścieżkę do `ollama.exe` można wskazać zmienną `VCLIPMK_OLLAMA`. Model `qwen3.5:9b-q4_K_M` pobiera się w zakładce Modele. Serwer jest zatrzymywany po zakończeniu analizy, co zwalnia VRAM.
+Od 1.0.18 VClipMk korzysta z działającej aplikacji Ollama użytkownika (domyślnie `http://127.0.0.1:11434`; inny adres: pole „Serwer Ollama” w zakładce Reżyser → `config\ollama.json`, albo zmienna `VCLIPMK_OLLAMA_HOST`). Globalna konfiguracja Ollama nie jest zmieniana, serwer nie jest uruchamiany ani zamykany przez VClipMk, modele nie są pobierane automatycznie. Model reżysera wybiera się z listy (`/api/tags`) w zakładce Reżyser; wybór zapisuje się w ustawieniach projektu. Po pracy VClipMk zwalnia z VRAM tylko własny model (`keep_alive=0`). Analiza magazynów: `python scripts\ollama_shared_store.py`.
 
 ## Tryby i opcje
 
@@ -82,14 +84,14 @@ VClipMk uruchamia **własny** serwer `ollama serve` na porcie `11435` (zmienna `
 
 Zakładka „Reżyser” zamienia analizę muzyki (P1, `analysis.json`), synchronizację tekstu (P2, `lyrics_alignment.json`), tekst i wskazówki użytkownika w plan teledysku. Obrazy i wideo nie są generowane — powstaje tylko plan i prompty.
 
-- Model: Qwen3.5 9B (`qwen3.5:9b-q4_K_M`) na dedykowanym serwerze Ollama projektu (port 11435); model nie jest pobierany automatycznie. Backend LLM jest wymienny (`src/director/llm.py`).
+- Model: domyślnie Qwen3.5 9B (`qwen3.5:9b-q4_K_M`), wybierany per projekt z listy modeli wspólnego serwera Ollama (1.0.18); model nie jest pobierany automatycznie. Backend LLM jest wymienny (`src/director/llm.py`).
 - Etapy (każdy z odpowiedzią w JSON Schema i walidacją): 1. Interpretacja treści, 2. Trzy koncepcje, 3. Visual Bible (postacie, lokacje, rekwizyty, styl), 4. Scenariusz scen, *Montaż* (deterministyczny), 5. Plan ujęć, 6. Prompty klipów, 7. Kontrola spójności. Poprawki dotyczą tylko błędnych fragmentów (jednej koncepcji, jednej sceny, jednego klipu).
 - Czasy pochodzą wyłącznie z P1/P2: linie zsynchronizowane i ręczne są kotwicami, niepewne — przybliżeniem, niedopasowane — tylko znaczeniem (bez wymyślonych czasów). LLM nie podaje czasów. Przesunięcie globalne z P2 jest stosowane raz, a SHA audio jest sprawdzane.
 - Montaż: programowanie dynamiczne na kandydatach cięć (beaty, początki taktów, akcenty, granice segmentów, linie tekstu) z profilem tempa sceny (spokojny 3–8 s, standardowy 2–5 s, dynamiczny 1–3 s); cięcia wyrównane do klatek, bez luk i nakładek. Budżety: test (10 klipów, fragment 30 s), ekonomiczny (30), standardowy (50), wysoki (80), własny. Ponowne użycie klipów (np. refreny) w limicie profilu; konflikty budżetu są raportowane z sugestiami.
 - Prompty: osobny prompt obrazu (kadr statyczny) i wideo (ruch), negatywny, kamera, światło, stan akcji na początku i końcu, odwołania do Visual Bible. Format neutralny oraz adaptery Wan 2.2 TI2V / I2V i LTX-Video (oznaczone jako niezweryfikowane).
 - GUI: 7 podzakładek (Interpretacja, Koncepcja, Postacie i świat, Scenariusz, Storyboard, Prompty, Produkcja), oś czasu z falą, beatami, segmentami, liniami, scenami i ujęciami (klik = odtwarzanie, przeciąganie cięcia), blokady i zatwierdzenia, edycja i ponowne wygenerowanie pojedynczej sceny, postaci lub klipu, oznaczanie elementów wymagających aktualizacji. Postęp etapu, tokeny, tok/s, czas, VRAM; anulowanie i wznowienie (cache wywołań LLM).
 - Wyniki: `projects/<nazwa>_<sha8>/director/versions/v###/` — `interpretation.json`, `concepts.json`, `visual_bible.json`, `screenplay.json`, `screenplay.md`, `storyboard.json`, `generation_queue.json`, `editing_plan.json`, `prompts.csv`; każdy plik ma nagłówek (projekt, wersja, wejścia z SHA, model, ustawienia, status). Stare wersje nie są usuwane. Stan roboczy: `director/work/`.
-- Podczas pracy Reżysera system nie usypia się; serwer Ollama jest zatrzymywany po zakończeniu, co zwalnia VRAM.
+- Podczas pracy Reżysera system nie usypia się; po zakończeniu model jest zwalniany z VRAM (wspólny serwer Ollama działa dalej).
 - Poprawki 0.4.0: `camera_movement` musi zgadzać się z ruchem kamery z promptu wideo; obecność postaci rozróżnia osobę w kadrze, cień, odbicie, zdjęcie, rysunek i sylwetkę (cechy wyglądu i referencja twarzy tylko dla osoby w kadrze); czarny ekran, jednolity kolor i plansza tytułowa są materiałem proceduralnym. „Maks. liczba klipów” jest limitem, nie celem (opcja „Wykorzystaj cały limit klipów”). Produkcja → „Intensywność montażu” (bardzo spokojna … bardzo dynamiczna, niezależna od muzyki); tempo sceny wynika z intencji LLM, energii, akcentów i gęstości tekstu, a nie tylko z BPM; spokojny utwór dostaje spokojny montaż. „Akceptuj scenariusz” blokuje nadpisanie zaakceptowanej wersji. Montaże 0.3.0 pozostają aktualne (nowe ustawienia liczą się tylko po zmianie), więc poprawki nie wymagają ponownej pełnej analizy.
 
 ## Obrazy (P4)

@@ -110,11 +110,12 @@ def classify_error(exc_or_msg: Any) -> dict[str, Any]:
         }
 
     # 8. Ollama
-    if "ollama" in low or "11435" in low:
+    if "ollama" in low or "11435" in low or "11434" in low:
         return {
             "category": "ollama",
             "summary_pl": f"Błąd serwera modelu językowego Ollama: {detail}",
-            "hint_pl": "Model językowy nie odpowiada — ponów; aplikacja uruchomi własny serwer Qwen na porcie 11435.",
+            "hint_pl": ("Model językowy nie odpowiada — sprawdź, czy aplikacja Ollama działa (wspólny serwer, domyślnie "
+                        "127.0.0.1:11434) i czy wybrany model reżysera jest zainstalowany, potem ponów."),
             "offer_no_ai_export": False,
         }
 

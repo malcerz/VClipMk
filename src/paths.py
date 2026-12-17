@@ -15,8 +15,13 @@ every worker process and every script get:
   ``ProjectWriteViolation`` and records it in ``logs/write_guard.log``.
 
 The audit hook sees Python-level file operations. Native code (CUDA driver,
-Qt, ollama.exe, WSL) is redirected through the environment variables and is
-verified separately (scripts/monitor_c_writes.py).
+Qt, WSL) is redirected through the environment variables and is verified
+separately (scripts/monitor_c_writes.py).
+
+1.0.18: the LLM runs on the user's shared Ollama server; its model store
+(OLLAMA_MODELS, e.g. H:\Dysk512\Ollama\Models) is a user-approved exception
+written only by the Ollama server. VClipMk itself may write there only inside
+``shared_store_writes`` (explicit, confirmed model copy).
 """
 import os
 import sys
@@ -53,8 +58,10 @@ DATASETS = ROOT / "datasets"
 PROJECTS = ROOT / "projects"
 CLIP_BANK = ROOT / "ClipBank"
 CLIP_BANK_INCOMING = CLIP_BANK / "Incoming"
-OLLAMA_MODELS = MODELS / "ollama"
-OLLAMA_HOME = CACHE / "ollama_home"  # USERPROFILE/HOME of the dedicated ollama serve (keys, cache)
+# 1.0.18: Ollama runs as the user's shared installation (server 127.0.0.1:11434, its own OLLAMA_MODELS, e.g. H:);
+# VClipMk no longer forces OLLAMA_MODELS. The private store of <= 1.0.17 stays read-only on J: until the user decides.
+OLLAMA_MODELS_LEGACY = MODELS / "ollama"
+OLLAMA_HOME = CACHE / "ollama_home"  # USERPROFILE/HOME of the former dedicated ollama serve (<= 1.0.17)
 WSL_ROOT = "/mnt/" + ROOT.drive[:1].lower() + ROOT.as_posix()[2:] if ROOT.drive else ROOT.as_posix()
 
 
@@ -71,7 +78,6 @@ def _env_map(root, sep):
         "HF_DATASETS_CACHE": j("cache", "datasets"),
         "TORCH_HOME": j("cache", "torch"),
         "PYTORCH_KERNEL_CACHE_PATH": j("cache", "torch", "kernels"),
-        "OLLAMA_MODELS": j("models", "ollama"),
         "PIP_CACHE_DIR": j("cache", "pip"),
         "CONDA_PKGS_DIRS": j("cache", "conda"),
         "CONDA_ENVS_PATH": j("environments"),
@@ -190,12 +196,6 @@ def child_env(extra=None):
     return env
 
 
-def ollama_env(host):
-    """Environment for the dedicated ``ollama serve``: models and its ~/.ollama on J:."""
-    home = str(OLLAMA_HOME)
-    OLLAMA_HOME.mkdir(parents=True, exist_ok=True)
-    return child_env({"OLLAMA_HOST": host, "OLLAMA_MODELS": str(OLLAMA_MODELS), "OLLAMA_KEEP_ALIVE": "10m",
-                      "USERPROFILE": home, "HOME": home})
 
 
 def wsl_exports():
@@ -259,6 +259,7 @@ _PATH_EVENTS = {
 }
 _state = threading.local()
 _installed = False
+_shared = threading.local()  # 1.0.18: scoped write exception for the shared Ollama store (see shared_store_writes)
 _MODE = "enforce"
 
 
@@ -276,7 +277,43 @@ def _allowed(path):
     low = s.lower()
     if low in ("nul", "con", "/dev/null") or low.startswith(_ALLOWED_DEVICES):
         return True
-    return is_inside(s)
+    if is_inside(s):
+        return True
+    for root in getattr(_shared, "roots", ()):
+        if is_inside(s, root):
+            _record("shared_store_exception", s, "zapis dozwolony: wspólny magazyn Ollama (wyjątek 1.0.18)")
+            return True
+    return False
+
+
+class shared_store_writes:
+    """1.0.18: allow writes into the user-approved shared Ollama model store (OLLAMA_MODELS, e.g.
+    ``H:\Dysk512\Ollama\Models``) for the current thread only, inside this ``with`` block.
+
+    It is not a global relaxation: other threads, other paths and code outside the block stay guarded. Used only by
+    the explicit, confirmed model copy of ``scripts/ollama_shared_store.py --execute``; never by the GUI or the
+    production pipeline. The store must exist, must not be a drive root and must not be on the system drive.
+    Every allowed write is logged in logs/write_guard.log as ``shared_store_exception``."""
+
+    def __init__(self, root):
+        r = Path(os.fsdecode(os.fspath(root)))
+        sysdrive = (os.environ.get("SystemDrive") or "C:").lower()
+        if not r.is_absolute() or r.parent == r or str(r).lower().startswith(sysdrive) or not r.is_dir():
+            raise ProjectWriteViolation(f"VClipMk: wyjątek zapisu dla magazynu Ollama odrzucony: {root}")
+        self.root = str(r)
+
+    def __enter__(self):
+        _shared.roots = tuple(getattr(_shared, "roots", ())) + (self.root,)
+        _record("shared_store_exception", self.root, "początek")
+        return self
+
+    def __exit__(self, *exc):
+        roots = list(getattr(_shared, "roots", ()))
+        if self.root in roots:
+            roots.remove(self.root)
+        _shared.roots = tuple(roots)
+        _record("shared_store_exception", self.root, "koniec")
+        return False
 
 
 def _record(event, path, detail=""):
@@ -331,7 +368,7 @@ def apply_env():
         os.environ[key] = value
         if key not in _FLAG_VARS:
             Path(value).mkdir(parents=True, exist_ok=True)
-    for d in (TEMP, LOGS, PROJECTS, OLLAMA_HOME):
+    for d in (TEMP, LOGS, PROJECTS):
         d.mkdir(parents=True, exist_ok=True)
     import tempfile
     tempfile.tempdir = str(TEMP)

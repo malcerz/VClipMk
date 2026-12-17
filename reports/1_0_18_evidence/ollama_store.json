@@ -1,0 +1,205 @@
+{
+ "exe": "H:\\Ollama\\ollama.EXE",
+ "host": "http://127.0.0.1:11434",
+ "host_source": "default",
+ "version": "0.40.21",
+ "store": {
+  "raw": "\\\\?\\Volume{cf6bffbf-2ac8-493b-92ad-3f44918df9de}\\Ollama\\Models",
+  "path": "H:\\Dysk512\\Ollama\\Models",
+  "source": "user",
+  "registry": {
+   "machine": "H:\\Dysk512\\Ollama\\Models",
+   "user": "\\\\?\\Volume{cf6bffbf-2ac8-493b-92ad-3f44918df9de}\\Ollama\\Models"
+  },
+  "exists": true,
+  "on_system_drive": false,
+  "inside_project": false
+ },
+ "host_env": {},
+ "models": [
+  {
+   "name": "hf.co/ngquocvinh/Qwen4-35B-A3B-GGUF:IQ2_M_XL",
+   "size": 36691393453,
+   "family": "qwen4exp",
+   "parameter_size": "56.4B",
+   "quantization": "IQ2_M",
+   "capabilities": [
+    "tools",
+    "thinking",
+    "completion",
+    "vision"
+   ],
+   "modified_at": "2026-12-17T10:10:31.0473078+01:00",
+   "digest": "5ce3bb06258b30e293d72a24aa3ba310820ce22346e107de11bc1fd1d5f24f13",
+   "chat": true
+  },
+  {
+   "name": "gpt-oss:20b",
+   "size": 13793441566,
+   "family": "gpt-oss",
+   "parameter_size": "20.9B",
+   "quantization": "MXFP4",
+   "capabilities": [
+    "completion",
+    "tools",
+    "thinking"
+   ],
+   "modified_at": "2026-12-14T13:57:36.2519442+01:00",
+   "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+   "chat": true
+  },
+  {
+   "name": "qwen3.5:4b",
+   "size": 3324173934,
+   "family": "qwen35",
+   "parameter_size": "4.2B",
+   "quantization": "Q4_K_M",
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+   ],
+   "modified_at": "2026-12-01T13:41:06.1326825+01:00",
+   "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+   "chat": true
+  },
+  {
+   "name": "qwen3.6:27b",
+   "size": 17420432739,
+   "family": "qwen35",
+   "parameter_size": "27.8B",
+   "quantization": "Q4_K_M",
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+   ],
+   "modified_at": "2026-07-25T13:07:58.2340162+02:00",
+   "digest": "a50eda8ed977ab48a12431878896b27ffd5cef552c17af3317d9623b939a7f1e",
+   "chat": true
+  },
+  {
+   "name": "gemma4:latest",
+   "size": 9608350718,
+   "family": "gemma4",
+   "parameter_size": "8.0B",
+   "quantization": "Q4_K_M",
+   "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+   ],
+   "modified_at": "2026-06-19T10:29:49.9387237+02:00",
+   "digest": "c6eb396dbd5992bbe3f5cdb947e8bbc0ee413d7c17e2beaae69f5d569cf982eb",
+   "chat": true
+  },
+  {
+   "name": "deepseek-coder:6.7b-instruct",
+   "size": 3827834503,
+   "family": "llama",
+   "parameter_size": "7B",
+   "quantization": "Q4_0",
+   "capabilities": [
+    "completion"
+   ],
+   "modified_at": "2026-06-18T09:25:22.6336956+02:00",
+   "digest": "ce298d984115b93bb1b191b47fee6b39e4e9fbd5f18e651c02f9fa74e0edcd13",
+   "chat": true
+  },
+  {
+   "name": "qwen3:14b",
+   "size": 9276198565,
+   "family": "qwen3",
+   "parameter_size": "14.8B",
+   "quantization": "Q4_K_M",
+   "capabilities": [
+    "completion",
+    "tools",
+    "thinking"
+   ],
+   "modified_at": "2026-06-17T14:04:03.0864934+02:00",
+   "digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+   "chat": true
+  },
+  {
+   "name": "qwen2.5-coder:14b",
+   "size": 8988124298,
+   "family": "qwen2",
+   "parameter_size": "14.8B",
+   "quantization": "Q4_K_M",
+   "capabilities": [
+    "completion",
+    "tools",
+    "insert"
+   ],
+   "modified_at": "2026-06-17T14:01:40.8846709+02:00",
+   "digest": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+   "chat": true
+  }
+ ],
+ "error": null,
+ "processes": [
+  {
+   "pid": 35548,
+   "exe": "H:\\Ollama\\ollama app.exe",
+   "cmdline": "H:\\Ollama\\ollama app.exe"
+  },
+  {
+   "pid": 45392,
+   "exe": "H:\\Ollama\\ollama.exe",
+   "cmdline": "H:\\Ollama\\ollama.exe serve"
+  },
+  {
+   "pid": 50708,
+   "exe": "H:\\Ollama\\ollama.exe",
+   "cmdline": "H:\\Ollama\\ollama.exe serve"
+  }
+ ],
+ "legacy_server_version": "0.40.21",
+ "warnings": [
+  "Działa jeszcze dawny prywatny serwer VClipMk na porcie 11435 (wersja ≤ 1.0.17). VClipMk 1.0.18 go nie używa ani nie zamyka — można go zakończyć ręcznie."
+ ],
+ "legacy_store": "J:\\VClipMk\\models\\ollama",
+ "legacy_models": [
+  {
+   "tag": "qwen3.5:9b-q4_K_M",
+   "manifest_files": [
+    "manifests\\registry.ollama.ai\\library\\qwen3.5\\9b-q4_K_M",
+    "manifests-v2\\ollama.com\\library\\qwen3.5\\9b-q4_K_M"
+   ],
+   "already_in_shared_store": false,
+   "blobs_total": 7,
+   "blobs_present_in_shared": 3,
+   "blobs_missing": [
+    {
+     "digest": "sha256:02d45dc1cf451ba2475ac33b301c2dd8f985abe4c182ce04a1f2f5bf0260278d",
+     "bytes": 5629109120,
+     "source_exists": true
+    },
+    {
+     "digest": "sha256:08f9698c1116d2ba3d2c1751f6e98919823e13bb28ff5eb7451c7bc9b40907c5",
+     "bytes": 177,
+     "source_exists": true
+    },
+    {
+     "digest": "sha256:56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+     "bytes": 1088,
+     "source_exists": true
+    },
+    {
+     "digest": "sha256:f836f08f921193f4d6b6a6952dba0a6fb116759d26a757bcb395d570d73976ca",
+     "bytes": 921704832,
+     "source_exists": true
+    }
+   ],
+   "bytes_to_copy": 6550815217,
+   "source_complete": true
+  }
+ ],
+ "same_volume": false,
+ "shared_store_free_bytes": 320287670272
+}
